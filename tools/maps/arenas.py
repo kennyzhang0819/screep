@@ -1,5 +1,5 @@
 """The arenas of a round: pictures of one and the same ground. The three clearings in a wood (WOODS) are painted here;
-arena_strand.py and arena_desert.py paint the others on ground with heights (relief.py).
+arena_strand.py, arena_desert.py and arena_inferno.py paint the others on ground with heights (relief.py).
 Run: python3 -I tools/maps/arenas.py [name...] (writes art/rich/maps/arena_<name>.png, what stands on it and may sway,
 arena_<name>_things.png and .json, and data/missions/maps/arena.json)
 
@@ -38,6 +38,7 @@ THEMES = {
     "autumn": dict(void="120c0a"),
     "strand": dict(void="07141a"),
     "desert": dict(void="14100c"),
+    "inferno": dict(void="0e0a0a"),
 }
 
 # The clearings in a wood. `rim` creeps in over the earth from the edges; `heart` is what lies in the middle,

@@ -14,6 +14,10 @@ const LIFT: f64 = 10.0; // art pixels a flyer hovers
 const STRIKE: f64 = 0.1;
 const RECOVER: f64 = 0.26;
 const FLINCH: f64 = 0.16;
+const SPELL: f64 = 0.56; // Anim.SHOW
+const CRY: f64 = 0.6;
+const LANDS: f64 = 0.14;
+const LIFTS: f64 = 0.4;
 const CAST: f64 = 0.16;
 const LOADS: i32 = 4;
 const HIT_AT: [f64; 3] = [0.045, 0.1, 0.19];
@@ -257,7 +261,7 @@ pub struct Kind {
     plated: bool, // it sits on a plate in its other form
     rise: Option<(i64, i64, bool)>, // steps, sets of pictures, whether it attacks faster
     lays: Option<f64>,
-    leads: bool, // it lies above everybody else on the ground
+    top: f32, // how far above others on the ground it lies
     eggs: Vec<Color>,
     pub noted: bool, // the scripts have something to draw for it
     arts: [HashMap<i64, Art>; 2], // by side, and by how far it has risen
@@ -317,6 +321,9 @@ struct Art {
     s_walk: Clip,
     set: Clip,
     call: Clip,
+    cast: Clip,
+    lift: Clip,
+    lights: Vec<Vec<[i32; 4]>>, // by cell, what of it does not fade
     aimed: [[Clip; 10]; 5], // LOOP, WIND, HIT, REST, HOLD for every aim, then sieged
 }
 
@@ -410,6 +417,7 @@ struct Act {
 struct Camp {
     units: Vec<Seen>,
     acts: HashMap<i64, Act>,
+    shows: HashMap<i64, (bool, f64, f64)>, // Anim._shows: whether it is a cry, t, lands
     hurts: HashMap<i64, (f64, f64)>, // t, dir
     scent: i64,
     howl: f64,
@@ -498,7 +506,7 @@ impl RustPaint {
             plated: is("plated"),
             rise: more.contains_key("steps").then(|| (num("steps") as i64, num("looks") as i64, is("hot"))),
             lays: more.contains_key("lays").then(|| num("lays")),
-            leads: is("leads"),
+            top: num("top") as f32,
             eggs: more.get("eggs").and_then(|v| v.try_to::<PackedColorArray>().ok()).map_or(vec![], |c| c.to_vec()),
             noted: is("noted"),
             arts: Default::default(),
@@ -572,6 +580,9 @@ impl RustPaint {
             s_walk: clip("s_walk"),
             set: clip("set"),
             call: clip("call"),
+            cast: clip("cast"),
+            lift: clip("lift"),
+            lights: boxes(&info),
             aimed,
         };
         self.kinds[i].arts[seat as usize].insert(look, art);
@@ -670,6 +681,12 @@ impl RustPaint {
         self.camps[seat as usize].acts.insert(id, Act { t, dir, ranged, wind_only });
     }
 
+    /// Anim.play
+    #[func]
+    fn play(&mut self, seat: i64, id: i64, cry: bool, lands: f64) {
+        self.camps[seat as usize].shows.insert(id, (cry, 0.0, lands));
+    }
+
     #[func]
     fn stop(&mut self, seat: i64, id: i64) {
         self.camps[seat as usize].acts.remove(&id);
@@ -678,6 +695,7 @@ impl RustPaint {
     #[func]
     fn calm(&mut self, seat: i64) {
         self.camps[seat as usize].acts.clear();
+        self.camps[seat as usize].shows.clear();
         self.camps[seat as usize].hurts.clear();
     }
 
@@ -693,6 +711,10 @@ impl RustPaint {
             c.acts.retain(|_, a| {
                 a.t += dt;
                 !(a.t > STRIKE + RECOVER || a.t >= 0.0 && a.wind_only)
+            });
+            c.shows.retain(|_, s| {
+                s.1 += dt;
+                s.1 < if s.0 { CRY } else { SPELL + s.2 - LANDS }
             });
             c.hurts.retain(|_, h| {
                 h.0 += dt;
@@ -908,7 +930,7 @@ impl RustPaint {
         for (seat, houses) in [ours, theirs].iter().enumerate() {
             for (i, u) in self.camps[seat].units.iter().enumerate() {
                 if u.high <= 0.0 && u.shown && !self.kinds[u.kind].dug(u) {
-                    order.push((u.pos.y + if self.kinds[u.kind].leads { 1000.0 } else { 0.0 }, Step::Body(seat, i)));
+                    order.push((u.pos.y + self.kinds[u.kind].top, Step::Body(seat, i)));
                 }
             }
             order.extend(houses.as_slice().iter().enumerate().map(|(i, &y)| (y, Step::House((seat * 100000 + i) as i64))));
@@ -1196,6 +1218,13 @@ fn tint(camp: &Camp, u: &Seen, k: &Kind) -> Color {
     out
 }
 
+/// "lights" of an entry in Rich._info.
+fn boxes(info: &VarDictionary) -> Vec<Vec<[i32; 4]>> {
+    let list = |v: &Variant| v.try_to::<VarArray>().unwrap_or_default();
+    let all = info.get("lights").map(|v| list(&v)).unwrap_or_default();
+    all.iter_shared().map(|cell| list(&cell).iter_shared().map(|q| std::array::from_fn(|i| number(&list(&q).at(i)) as i32)).collect()).collect()
+}
+
 /// _draw_unit
 fn body(b: &mut Brush, now: &Now, camp: &Camp, u: &Seen, k: &Kind, art: &Art, dims: V2) {
     let (s, c, id) = (k.stat(u), u.top, u.id as f64);
@@ -1248,7 +1277,14 @@ fn body(b: &mut Brush, now: &Now, camp: &Camp, u: &Seen, k: &Kind, art: &Art, di
             let swim = middle + v2((now.time * 7.0 + id).sin() * 2.0 * T, 0.0);
             b.cut(Rect2::new(at(snap(swim - art.side.div(2.0), b.step)), size), sheet, from, rgba(0.4, 0.9, 1.0, 0.22));
         }
-        b.cut(Rect2::new(at(snap(middle - art.side.div(2.0), b.step)), size), sheet, from, p.tint);
+        let corner = at(snap(middle - art.side.div(2.0), b.step));
+        b.cut(Rect2::new(corner, size), sheet, from, p.tint);
+        for &[x, y, w, h] in art.lights.get(n as usize).filter(|_| u.fades).into_iter().flatten() { // Rich.draw_lights
+            let t = T as f32;
+            let to = corner + Vector2::new(if flip { art.cell - x - w } else { x } as f32, y as f32) * t;
+            let its = Vector2::new(w as f32, h as f32);
+            b.cut(Rect2::new(to, Vector2::new(if flip { -its.x } else { its.x }, its.y) * t), sheet, Rect2::new(from.position + Vector2::new(x as f32, y as f32), its), Color::WHITE);
+        }
     }
     if bigger {
         b.rs.canvas_item_add_set_transform(b.ci, Transform2D::from_cols(Vector2::RIGHT, Vector2::DOWN, at(now.base)));
@@ -1279,6 +1315,18 @@ fn clip(now: &Now, camp: &Camp, u: &Seen, k: &Kind, s: &Stat, art: &Art, ready: 
         let t = CALL_OPEN + if u.lay_cd > s.every * 0.5 { s.every - u.lay_cd } else { -u.lay_cd };
         if (0.0..CALL).contains(&t) {
             return (art.call, (t / CALL * art.call.many as f64) as i64);
+        }
+    }
+    if let (Some(&(cry, t, lands)), false) = (camp.shows.get(&u.id), pre) {
+        let its = if cry { art.call } else { art.cast };
+        let n = its.many as i64;
+        let at = if !cry && n > 4 {
+            if t < lands { ((t / lands * 4.0) as i64).min(3) } else { (4 + ((t - lands) / (SPELL - LANDS) * (n - 4) as f64) as i64).min(n - 1) }
+        } else {
+            ((t / if cry { CRY } else { SPELL } * n as f64) as i64).min(n - 1)
+        };
+        if n > 0 {
+            return (its, at);
         }
     }
     if let Some(a) = camp.acts.get(&u.id) {
@@ -1313,7 +1361,12 @@ fn clip(now: &Now, camp: &Camp, u: &Seen, k: &Kind, s: &Stat, art: &Art, ready: 
             return (walk, (gait(art, u.id, time, s.speed * if runs { rush } else { 1.0 }) * walk.many as f64) as i64);
         }
     }
-    let load = if s.role != Role::Ranged || s.rate <= 0.0 || s.rate > SLOW_GUN || u.walking || !u.aims || u.cd <= 0.0 { 0.0 } else { (1.0 - u.cd * u.rate).clamp(0.01, 1.0) };
+    let slow = s.role == Role::Ranged && s.rate <= SLOW_GUN || s.role == Role::Melee && art.lift.many > 0;
+    let load = if !slow || s.rate <= 0.0 || u.walking || !u.aims || u.cd <= 0.0 { 0.0 } else { (1.0 - u.cd * u.rate).clamp(0.01, 1.0) };
+    if load > LIFTS && art.lift.many > 0 {
+        let n = art.lift.many as i64;
+        return (art.lift, (n - 1).min(((load - LIFTS) / (1.0 - LIFTS) * n as f64) as i64));
+    }
     if load > 0.0 {
         let full = of(WIND, pre);
         if full.many >= LOADS {

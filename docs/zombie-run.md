@@ -4,12 +4,13 @@ Start on the title page: a run against fifteen armies of zombies in three acts, 
 
 ## A run
 
-- **Three acts of five rounds,** one army each, the last one a boss: the forest with the Alpha Hulk, the ocean with the Crawler, the desert (its own zombies and bosses are still to come; until then it has what there is). Whoever has beaten all fifteen has won. The land changes with the act and only then, and the act's name comes in over it for two seconds as it begins (`_draw_act` in `view/rounds_hud.gd`); nothing waits for that.
-- **An act is an entry of the data** with an `id`, a `name`, a `place` from 1 to 3 and an `arena`. A run draws one for each place, so another act can stand in the place of one by being written down there.
+- **Three acts of five rounds,** one army each, the last one a boss. Whoever has beaten all fifteen has won. The land changes with the act and only then, and the land's name comes in over it for two seconds as the act begins (`_draw_act` in `view/rounds_hud.gd`); nothing waits for that.
+- **Each act has two lands,** and a run draws one of them from its seed: forest or desert, ocean or autumn, snow or an inferno. Each land has its own few enemies and its own boss ([enemy-design.md](enemy-design.md)), and changes over to them once they are drawn: forest (orcs), autumn (zombies), snow (Ice Hunters) and the inferno (dragons) have. Desert and ocean are still played with the zombies of before (`until`).
+- **A land is an entry of the data** with an `id`, a `name`, its act as `place` (1 to 3), an `arena` and five `rounds`. A round that is the id of another land has the armies of that one, so a land can have as many rounds of its own as it likes.
 - **The next army stands on its side of the land while one shops,** alive, every unit where it will stand as the fight begins. Whatever one does in the shop, nobody over there stirs: his plots have the same numbers as ours, so what moves a house (`_moved_with` in `view/rounds_view.gd`) asks whose a body is. A press on somebody over there opens the box with his numbers and a plain line on what he does.
 - **Three lives.** A lost fight costs one, and so does a draw. Then there is another turn in the shop, with the copper of a round, growth and step towards the next tier, and the same army waits.
-- **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round (and which act, where there are several for a place), apart from the luck of the shop. The same seed is the same run.
-- **At the top** are the act and its name, five pips for its rounds with a skull on the boss, and the lives of the whole run beside them.
+- **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round (as are the lands), apart from the luck of the shop. The same seed is the same run.
+- **At the top** are the name of the land and five pips for its rounds with a skull on the boss; the word act is never on screen, nor how many rounds there are in all. The lives of the whole run are hearts at the top right. Versus shows its wins five at a time and its lives as hearts too.
 - **Every hero has his rule here too,** and none of them asks who the enemy was: Night Agent steals from other heroes, never from the zombies.
 - **Nothing is shared with Versus:** no town of a zombie run is kept for others to meet, `Rounds.fair` turns down an army of zombies, and the best run of a hero is written down under a name of its own (`best_key` in `view/rounds_view.gd`).
 

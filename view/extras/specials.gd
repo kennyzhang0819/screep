@@ -114,7 +114,7 @@ func _slam(at: Vector2) -> void:
 	v._shake = maxf(v._shake, 5.0)
 	v.fx.ring(at + Vector2(0, 8 * T), PALE, TILE * 0.5, TILE * 1.3, 0.35, 3.0)
 	if Rich.on:
-		v.atk.dust(at + Vector2(0, 7 * T), "stone", 16, 190.0, {"life": 0.6, "g": 420.0, "lift": -90.0, "wide": 20.0})
+		v.atk.dust(at + Vector2(0, 7 * T), "grit", 16, 190.0, {"life": 0.6, "g": 420.0, "lift": -90.0, "wide": 20.0})
 		v.atk.dust(at + Vector2(0, 7 * T), "gold", 8, 150.0, {"life": 0.7, "g": 300.0, "lift": -110.0, "wide": 16.0})
 		for s: float in [-1.0, 1.0]:
 			v.atk.puffs(at + Vector2(s * 8 * T, 7 * T), 3, 90.0, {"dir": 0.0 if s > 0.0 else PI, "cone": 0.5, "life": 0.6})

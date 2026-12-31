@@ -21,7 +21,7 @@ const STATUS := {"Frozen": "frozen", "Stunned": "stunned", "Lifted": "lifted", "
 	"Temporary": "temporary", "Changing": "changing", "Underground": "underground", "Anchor": "anchored", "Kill Circle": "anchored", "Walker Form": "landed", "Detected": "seen", "Stealth": "invisible",
 	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Blood Scent": "scent", "Shrouded": "guarded", "Hatching": "changing", "Brooding": "changing", "Scraps": "scraps", "Sewn Up": "sewn", "Health": "health", "Armor": "armor",
 	"Guarded": "guarded", "Recharge": "recharge", "Den": "den", "Fed": "fed", "Healed": "healed", "Web": "web", "Fortified": "fortified", "Growing": "growing", "Winding Up": "winding", "Surging": "surging", "Laying": "laying", "Calling": "calling", "Warm": "warm", "Asleep": "asleep",
-	"Shut down": "shut", "Blinded": "blinded", "Corroded": "corroded", "Poisoned": "poisoned", "Tangled": "tangled", "Last Stand": "laststand", "Mirage": "mirage", "Controlled": "controlled"}
+	"Shut down": "shut", "Blinded": "blinded", "Corroded": "corroded", "Poisoned": "poisoned", "Tangled": "tangled", "Last Stand": "laststand", "Mirage": "mirage", "Controlled": "controlled", "War Cry": "rate", "Bubble": "barrier", "Burning": "heat", "Cursed": "afraid", "Frost": "frozen"}
 const GAP := 16.0 # between two columns of numbers
 const SHORT := {"rate": "Rate", "speed": "Speed"} # beside the squares
 const TOLD := ["Damage", "Rate", "Health", "Armor"] # what the numbers in brackets say, and who gives it is by them: no status of its own

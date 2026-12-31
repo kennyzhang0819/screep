@@ -1,6 +1,6 @@
 extends SceneTree
 ## Draws moments of many fights twice, by the scripts and by the library (view/painter.gd), and says where the two pictures differ.
-## godot --path . -s tools/paint_check.gd -- [part=K/N: every Nth fight from the Kth on] [fights=60] [every=SECONDS 1.7] [picked: with forty units selected] [one_sheet: as the game does it; some pixels then show their neighbour] [round=N: only of that round] [zombies: against armies of the zombie run] [out=FOLDER for the pictures that differ] [win=WxH] [zoom=Z] [SETTING=VALUE]
+## godot --path . -s tools/paint_check.gd -- [part=K/N: every Nth fight from the Kth on] [fights=60] [every=SECONDS 1.7] [picked: with forty units selected] [one_sheet: as the game does it; some pixels then show their neighbour] [round=N: only of that round] [zombies=1: against armies of the zombie run] [stage=N: of that round of the run, not of the town's own] [land=ID: of that land, whatever its act] [out=FOLDER for the pictures that differ] [win=WxH] [zoom=Z] [SETTING=VALUE]
 
 const View := preload("res://view/rounds_view.gd")
 const Painter := preload("res://view/painter.gd")
@@ -53,7 +53,10 @@ func _run() -> void:
 		var foes := all.filter(func(t: Dictionary) -> bool: return t.round == left.round and t.id != left.id)
 		var right: Dictionary = foes[dice.randi() % foes.size()]
 		if opts.has("zombies"):
-			right = Zombies.army(int(left.round), n % Zombies.armies(int(left.round)).size())
+			Zombies.early = opts.has("land")
+			var of := [opts.land, opts.land, opts.land] if opts.has("land") else []
+			var stage := int(opts.get("stage", left.round))
+			right = Zombies.army(stage, n % Zombies.armies(stage, of).size(), of)
 		if n % int(part[1]) != int(part[0]):
 			continue
 		_open(left, right)

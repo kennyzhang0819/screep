@@ -63,6 +63,7 @@ impl Clash {
             s.sicken(c);
             s.honor(d);
             s.smell();
+            s.camp_work(c);
             s.knacks(c);
             s.move_units(c);
             s.pass_on(c);
@@ -98,14 +99,14 @@ impl Clash {
         self.result = if !x || !y {
             x as i32 - y as i32
         } else if out {
-            signf(a.army_share() - b.army_share())
+            signf(a.army_share(d) - b.army_share(d))
         } else if self.tick % R::TICK_HZ == 0 && !a.can_harm(d, b) && !b.can_harm(d, a) {
             if !a.asleep.is_empty() || !b.asleep.is_empty() {
                 a.rouse_all(d, &self.land, b);
                 b.rouse_all(d, &self.land, a);
                 return;
             }
-            signf(a.army_share() - b.army_share())
+            signf(a.army_share(d) - b.army_share(d))
         } else {
             return;
         };

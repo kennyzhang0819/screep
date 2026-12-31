@@ -1049,7 +1049,7 @@ func can_take(u: Dictionary, a: Dictionary, x: Dictionary) -> bool:
 		return MORE[8].can_take(self, u, a, x)
 	if a.name == "sew":
 		return x.has("rank") and not x.has("expires") and x.get("sewn", 0) < a.max and x.pos.distance_to(u.pos) <= a.reach
-	if a.name == "devour" and D.BUGS[x.kind].weight == "heavy" and x.hp > x.max_hp * a.giant:
+	if a.name == "devour" and (D.BUGS[x.kind].weight == "heavy" and x.hp > x.max_hp * a.giant or unbowed(x.kind)):
 		return false
 	if a.name == "fuse_bomb" and x.get("fused", false):
 		return false
@@ -1123,6 +1123,8 @@ func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 		_bleed(u, a.pays * rank_power(u))
 	var power: float = rank_power(u) * (1.0 + buffs.dmg)
 	events.append({"type": "cast", "id": u.id, "kind": u.kind, "ability": a.name, "pos": at, "from": u.pos})
+	if a.has("lands"): # it comes down so many seconds later, where he stands now
+		events[-1].lands = float(a.lands)
 	match a.name:
 		"brace":
 			u.brace = a.time
@@ -1161,6 +1163,8 @@ func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 				b.fear = a.time
 				b.target = -1
 				b.taunt_t = 0.0
+		"nova", "quake" when a.has("lands"):
+			zones.append({"kind": a.name, "owner": u.id, "pos": u.pos, "radius": a.radius, "dmg": a.dmg * power, "t": float(a.lands), "stun": a.stun, "low": a.get("hits", "") == "ground", "spell": true})
 		"nova", "quake":
 			for b: Dictionary in _low(near(u.pos, a.radius)) if a.get("hits", "") == "ground" else near(u.pos, a.radius):
 				b.stun = maxf(b.stun, a.stun)
@@ -3263,6 +3267,11 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}, spell := false) -> void:
 				x.raised = true # what burst never stands up to burst again
 
 
+## What is left of a shot from `from` at `b`, who may carry a door before him: only fights of two sides know that.
+func stopped(_b: Dictionary, _from: Vector2) -> float:
+	return 1.0
+
+
 ## How much more than its kind's thorns those of a unit do.
 func barbs(_x: Dictionary) -> float:
 	return 1.0
@@ -3812,6 +3821,9 @@ func _update_turrets() -> void:
 					events.append({"type": "laser", "id": t.id, "pos": t.pos, "to": end})
 
 
+var _author := -1 # the unit whose blow or shot is hitting somebody
+
+
 func _update_shots() -> void:
 	var hops: Array = []
 	for s: Dictionary in shots:
@@ -3824,6 +3836,7 @@ func _update_shots() -> void:
 		if k < 1.0:
 			continue
 		s.done = true
+		_author = s.get("by", -1)
 		if s.has("own"):
 			if not target.is_empty():
 				_hurt_squad(target, s.dmg)
@@ -3848,7 +3861,7 @@ func _update_shots() -> void:
 					_poison(b, s.venom)
 			events.append({"type": "boom", "pos": s.to, "radius": s.splash, "kind": s.kind})
 		elif not target.is_empty():
-			_hurt_bug(target, s.dmg * D.edge(s.get("edge", {}), D.BUGS[target.kind].weight), 1.0, spell)
+			_hurt_bug(target, s.dmg * D.edge(s.get("edge", {}), D.BUGS[target.kind].weight) * (1.0 if spell else stopped(target, s.from)), 1.0, spell)
 			if s.has("by"):
 				_provoke(target, s.by)
 			_afflict(target, s.get("chill", {}), s.get("stun", 0.0))
@@ -3860,6 +3873,7 @@ func _update_shots() -> void:
 			events.append({"type": "hit", "kind": s.kind, "pos": s.to, "dir": (s.to - s.from).angle()})
 		if s.get("bounce", 0) > 0:
 			_bounce(s, hops)
+	_author = -1
 	shots.append_array(hops)
 	shots = shots.filter(func(s: Dictionary) -> bool: return not s.get("done", false))
 
@@ -3958,6 +3972,8 @@ func _blow(z: Dictionary) -> void:
 
 ## A fallen unit stands up again, once a round, if one that revives is alive in its room with the energy.
 func _raise(u: Dictionary) -> void:
+	if unbowed(u.kind):
+		return
 	for v: Dictionary in units:
 		var p: Dictionary = ustats(v).get("passive", {}).get("revive", {})
 		if p.is_empty() or v.hp <= 0.0 or v.room != u.room or v.energy < p.energy or not may_raise(u, p):
@@ -3968,6 +3984,11 @@ func _raise(u: Dictionary) -> void:
 		u.cd = 0.0
 		events.append({"type": "raise", "id": u.id, "kind": u.kind, "pos": u.pos, "from": v.pos})
 		return
+
+
+## Bosses are neither eaten nor turned, and nobody but their own rule gets them up again.
+static func unbowed(kind: String) -> bool:
+	return D.UNITS.has(kind) and D.stats(kind).get("passive", {}).get("unbowed", false)
 
 
 ## Whether a trait `p` that revives is for a fallen unit `u`.

@@ -304,12 +304,13 @@ static func load_packs() -> void:
 				counts[k] = int(b.units[k])
 			b.units = counts
 			BUNDLES[name] = b
+	for kind: String in UNITS: # with the rules of another, and what it says itself laid over them
+		if UNITS[kind].has("like"):
+			UNITS[kind] = _ints(_over(UNITS[UNITS[kind].like], UNITS[kind]))
 	_first()
 	for kind: String in variants:
 		var v: Dictionary = variants[kind][1]
-		var s := _merge(UNITS[v.from], v)
-		if v.has("ability") != v.has("abilities"): # one form replaces the other
-			s.erase("abilities" if v.has("ability") else "ability")
+		var s := _over(UNITS[v.from], v)
 		s.erase("paths")
 		s.erase("shop")
 		s.pack = variants[kind][0]
@@ -321,6 +322,14 @@ static func load_packs() -> void:
 			if not UNITS[k].pack in need:
 				need.append(UNITS[k].pack)
 		BUNDLES[name].packs = need
+
+
+## What `v` changes about a unit.
+static func _over(base: Dictionary, v: Dictionary) -> Dictionary:
+	var s := _merge(base, v)
+	if v.has("ability") != v.has("abilities"): # one form replaces the other
+		s.erase("abilities" if v.has("ability") else "ability")
+	return s
 
 
 ## A unit with a list of abilities has the first of them as its `ability` too, for whoever knows only one.

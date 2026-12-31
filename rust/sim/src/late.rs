@@ -201,6 +201,8 @@ impl Side {
             v.fed_tick = tick;
             v.hp = minf(v.max_hp, v.hp + self.r.REPAIR_HEAL * power * self.r.SIP * DT);
             crate::venom::cure(v, self.r.REPAIR_HEAL * power * self.r.SIP * DT, self.r.VENOM_CURE);
+            let n = self.units[n];
+            self.thaw(n, self.r.REPAIR_HEAL * power * self.r.SIP * DT);
             self.all[i].served = tick + sip + 1;
         }
     }

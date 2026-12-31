@@ -73,7 +73,7 @@ func event(e: Dictionary) -> bool:
 			if not Rich.on:
 				return false
 			if e.expired:
-				v.atk.puffs(at, 5, 60.0, {"col": "leather", "wide": 12.0, "life": 0.7})
+				v.atk.puffs(at, 5, 60.0, {"col": "earth", "wide": 12.0, "life": 0.7})
 				v.atk.dust(at, "steel", 6, 90.0, {"life": 0.5, "g": 340.0, "lift": -90.0})
 			else:
 				v.atk._burst(at, TILE * 0.6, "fire")
@@ -89,8 +89,8 @@ func _lands(t: Dictionary) -> void:
 		return
 	v._shake = maxf(v._shake, 2.5)
 	v.atk.star(at + Vector2(0, 4 * T), "gold")
-	v.atk.dust(at + Vector2(0, 6 * T), "stone", 12, 210.0, {"life": 0.5, "g": 420.0, "lift": -120.0, "wide": 14.0})
-	v.atk.puffs(at + Vector2(0, 8 * T), 6, 130.0, {"col": "leather", "small": true, "wide": 18.0, "life": 0.5})
+	v.atk.dust(at + Vector2(0, 6 * T), "grit", 12, 210.0, {"life": 0.5, "g": 420.0, "lift": -120.0, "wide": 14.0})
+	v.atk.puffs(at + Vector2(0, 8 * T), 6, 130.0, {"col": "earth", "small": true, "wide": 18.0, "life": 0.5})
 
 
 ## How far above its place a gun is drawn, in board units.

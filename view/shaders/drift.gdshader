@@ -66,6 +66,12 @@ void vertex() {
 		bool over = p.x > land.x - 16.0 && p.x < land.z + 16.0 && p.y > land.y - 20.0 && p.y < land.w + 20.0;
 		frame = mod(floor(s * 5.0), 3.0);
 		shown = s < 2.6 && !over ? 0.3 : 0.0;
+	} else if (way == 7) { // an ember: rises off the lava, swinging, and goes out
+		float turn = t / (9.0 + 9.0 * h) + h * 13.0;
+		float n = floor(turn);
+		float s = (turn - n) * (9.0 + 9.0 * h);
+		p += vec2((hash(n + h * 31.0) - 0.5) * 24.0 + sin(s * 1.1 + h * 30.0) * 4.0 + s * 1.5, -s * (7.0 + 5.0 * h));
+		shown = s < 3.0 ? 0.85 : s < 5.0 && mod(floor(s * 5.0), 3.0) > 0.0 ? 0.5 : 0.0;
 	} else { // a dust devil: seldom, wandering beside the arena
 		float turn = t / 47.0 + h;
 		float n = floor(turn);

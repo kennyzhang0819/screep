@@ -811,6 +811,8 @@ func _cast_fx(e: Dictionary, at: Vector2) -> void:
 			fx.ring(at, Ui.GOOD, TILE * 0.4, TILE * 3.0, 0.5, 3.0)
 			fx.add("dots", at, 0.5, {"col": Ui.GOOD, "n": 10, "reach": TILE * 1.5, "r": 2.5})
 		"nova", "quake":
+			if e.has("lands"): # it has still to come down: Flair._later
+				return
 			fx.ring(at, col, TILE * 0.5, TILE * D.spell(D.stats(e.kind), e.ability).radius, 0.6, 6.0)
 			fx.discharge(at, col)
 			_shake = maxf(_shake, 7.0)
@@ -2252,7 +2254,7 @@ func _draw_hive(base: Transform2D) -> void:
 
 
 func _draw_zone(z: Dictionary) -> void:
-	if kits.draw_zone(self, z):
+	if kits.draw_zone(self, z) or z.kind in ["quake", "nova"]:
 		return
 	var c := px(z.pos)
 	var r: float = z.get("radius", 1.0) * TILE
@@ -2370,9 +2372,9 @@ func _turned(u: Dictionary) -> float:
 	return k if u.mode_to else 1.0 - k
 
 
-## How far a gun that takes long to reload has done so, 0 for any other.
+## How far a gun that takes long to reload has done so, or a heavy weapon that is slowly lifted, 0 for any other.
 func _reloaded(u: Dictionary, s: Dictionary) -> float:
-	if s.role != "ranged" or s.rate <= 0.0 or s.rate > SLOW_GUN or u.walking or u.target < 0 or u.cd <= 0.0:
+	if not (s.role == "ranged" and s.rate <= SLOW_GUN or s.role == "melee" and Rich.has(u.kind) and Rich.count(u.kind, "lift") > 0) or s.rate <= 0.0 or u.walking or u.target < 0 or u.cd <= 0.0:
 		return 0.0
 	return clampf(1.0 - u.cd * sim.unit_stat(u, "rate"), 0.01, 1.0)
 
@@ -2425,6 +2427,18 @@ func _draw_plain(u: Dictionary, base: Transform2D) -> void:
 	draw_set_transform_matrix(base)
 
 
+func _clip(u: Dictionary, s: Dictionary, art: String, ready: float, busy: bool, charging: bool) -> Array:
+	return anim.clip(art, u.id, {"face": u.face, "ready": ready, "walking": u.walking, "busy": busy, "loop": u.firing and s.role in ["cone", "heal", "beam"] or u.get("holding", -1) >= 0,
+		"sieged": u.moded or charging, "turn": _turned(u) if u.shift > 0.0 else -1.0, "load": _reloaded(u, s), "flying": u.air, "time": _time, "speed": s.speed, "call": _calling(u, s),
+		"rush": s.get("passive", {}).get("charge", {}).get("speed", 0.0) if u.dash > 0.0 else 0.0})
+
+
+## The clip a unit shows now and its frame, for what is drawn onto a part of its body.
+func clip_of(u: Dictionary) -> Array:
+	var s: Dictionary = sim.ustats(u)
+	return _clip(u, s, u.get("look", LateLook.art(u)), u.wind / D.WINDUP.get(s.role, 0.1) if u.wind > 0.0 else 0.0, u.firing or s.role in ["ranged", "lob"] and not u.walking and u.target >= 0 and u.cd > 0.0, false)
+
+
 func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	if not _on_screen(u):
 		return
@@ -2470,12 +2484,12 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	var busy: bool = u.firing or (s.role in ["ranged", "lob"] and not u.walking and u.target >= 0 and u.cd > 0.0)
 	if Rich.has(u.kind):
 		var art: String = u.get("look", LateLook.art(u)) # another set of sprites it wears for now
-		var k := anim.clip(art, u.id, {"face": u.face, "ready": ready, "walking": u.walking, "busy": busy, "loop": u.firing and s.role in ["cone", "heal", "beam"] or u.get("holding", -1) >= 0,
-			"sieged": u.moded or charge >= 0.0, "turn": _turned(u) if u.shift > 0.0 else -1.0, "load": _reloaded(u, s), "flying": u.air, "time": _time, "speed": s.speed, "call": _calling(u, s),
-			"rush": s.get("passive", {}).get("charge", {}).get("speed", 0.0) if u.dash > 0.0 else 0.0})
+		var k := _clip(u, s, art, ready, busy, charge >= 0.0)
 		if dim and u.veil > 0.0:
 			Rich.draw(self, art, k[0], k[1], c + pose.off + Vector2(sin(_time * 7.0 + u.id) * 2.0 * T, 0), Rich.left(u.face), base, Color(0.4, 0.9, 1.0, 0.22))
 		Rich.draw(self, art, k[0], k[1], c + pose.off, Rich.left(u.face), base, pose.tint)
+		if dim:
+			Rich.draw_lights(self, art, k[0], k[1], c + pose.off, Rich.left(u.face))
 		draw_set_transform_matrix(board)
 		return
 	Sprites.draw(self, u.kind, _pose_frame(anim.attack_pose(u.id, ready, busy), _frame(u.id, u.walking)), c + pose.off, r * 2.6, u.face, base, pose.tint, pose.tilt)

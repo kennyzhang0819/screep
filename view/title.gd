@@ -9,6 +9,7 @@ const SettingsMenu := preload("res://view/settings_menu.gd")
 const Fight := preload("res://view/title_fight.gd")
 const Ambience := preload("res://view/ambience.gd")
 const Arena := preload("res://view/arena.gd")
+const Rich := preload("res://view/rich.gd")
 const Motion := preload("res://view/motion.gd")
 const Hand := preload("res://view/hand.gd")
 const Web := preload("res://view/web.gd")
@@ -52,7 +53,9 @@ func _ready() -> void:
 	_scene.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_scene.draw.connect(_draw_scene)
 	add_child(_scene)
-	_land.open(Arena.ALL.pick_random(), LAND, PAD)
+	var land: String = Arena.ALL.pick_random()
+	_land.open(land, LAND, PAD)
+	Rich.land = Arena.DUST[land]
 	_from = _land.position
 	_scene.add_child(_land)
 	_layout()

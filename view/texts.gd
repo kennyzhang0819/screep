@@ -7,12 +7,19 @@ extends RefCounted
 const R := preload("res://sim/rounds_defs.gd")
 const GIVEN := ["feeds", "grows", "trains", "learns", "drills", "food", "scent", "lifts"] # of an entry of a pack: what makes a unit another one there
 
+const CAMP_ICONS := {"cry": "icon_rally", "infect": "icon_breeds", "frost": "icon_frost", "ignite": "icon_napalm", "curse": "icon_fear", "shield": "icon_dew"}
+
 static var ALL: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/texts.json"))
+
+
+## A kind's own entry, or that of the one whose rules it has.
+static func _its(kind: String) -> Dictionary:
+	return ALL.units.get(kind, ALL.units.get(R.D.UNITS.get(kind, {}).get("like", ""), {}))
 
 
 ## {says, tips} of a kind as this hero has it, {} for one that rounds do not know.
 static func of(who: Dictionary, kind: String) -> Dictionary:
-	var t: Dictionary = ALL.units.get(kind, {})
+	var t := _its(kind)
 	if not t.has("without"):
 		return t
 	var entry := R.entry(who, R.house_of(kind)) if who.has("stock") else {}
@@ -35,9 +42,14 @@ static func structure(kind: String) -> Dictionary:
 	return ALL.structures.get(kind, {})
 
 
+## The rule a faction of enemies has: [{icon, name, tip}], with the numbers still to be filled in, or [] without one.
+static func camp(foes: Dictionary) -> Array:
+	return foes.get("camp", {}).keys().map(func(k: String) -> Dictionary: return {"icon": CAMP_ICONS[k], "name": ALL.camps[k].name, "says": ALL.camps[k].says, "of": foes.camp[k]})
+
+
 ## A square that many units have.
 static func shared(kind: String, square: String) -> String:
-	return ALL.units.get(kind, {}).get("tips", {}).get(square, ALL.shared[square])
+	return _its(kind).get("tips", {}).get(square, ALL.shared[square])
 
 
 ## What a spell does, whoever has it now: the text of the one it is told of.

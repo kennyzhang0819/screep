@@ -43,7 +43,8 @@ def lined(px):
 
 
 # --- dust: three shapes per material, each in three sizes -----------------------------------------
-DUST = ["fire", "gold", "steel", "ice", "leaf", "cyan", "purple", "pink", "rot", "red", "leather", "stone", "smoke", "orange", "white", "wood"]
+DUST = ["fire", "gold", "steel", "ice", "leaf", "cyan", "purple", "pink", "rot", "red", "leather", "stone", "smoke", "orange", "white", "wood", "snow", "sand", "ash"]
+PUFFS = ["smoke", "leather", "leaf", "ice", "snow", "sand", "ash"]
 GLOW = {"fire", "gold", "ice", "leaf", "cyan", "purple", "pink", "orange", "white"}
 SHAPES = [
     [["..n..", "..o..", "nopon", "..o..", "..n.."], [".....", "..n..", ".npn.", "..n..", "....."], [".....", ".....", "..o..", ".....", "....."]],
@@ -100,7 +101,7 @@ def curls():
 def puffs():
     for name, c, R in (("puff", 17, 1.0), ("puff_s", 11, 0.55)):
         m, rows = c // 2, []
-        for ramp in ("smoke", "leather", "leaf", "ice"):
+        for ramp in PUFFS:
             for v in range(3):
                 row = []
                 lumps = [(R * 3.2 * math.cos(i * 1.26 + v), R * 2.8 * math.sin(i * 1.26 + v), R * (2.4 + 1.5 * rnd(i, v, 5))) for i in range(5)]
@@ -124,7 +125,7 @@ def puffs():
                             px[x, y] = (ramp, max(1, min(4, round(s))))
                     row.append(px)
                 rows.append(row)
-        sheet(name, c, rows, names=["smoke", "leather", "leaf", "ice"], variants=3)
+        sheet(name, c, rows, names=PUFFS, variants=3)
 
 
 # --- blasts --------------------------------------------------------------------------------------

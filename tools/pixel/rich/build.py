@@ -10,7 +10,7 @@ import core, fx
 
 MODULES = ["common", "humans", "machines", "structures", "beasts", "plants", "icons",
            "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new",
-           "zombies_big", "zombies_new", "zombies_run", "zombie_hulk", "zombie_crawler", "zombie_brute", "zombie_small",
+           "zombies_big", "zombies_new", "zombies_run", "zombie_hulk", "zombie_crawler", "zombie_brute", "zombie_small", "orcs", "ice", "dragons",
            "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "beast_titan", "beast_dragon", "beast_rhino", "unit_ambulance", "unit_bomber", "unit_rover", "unit_battle_bus", "unit_thunderer", "unit_seed_gate", "unit_bear", "humans_late", "humans_fort", "beasts_late", "beasts_brood", "beasts_wild", "plants_late", "plants_bond", "plants_more", "plants_grown", "icons_more", "plants_heroes", "specials", "specials_more", "commands", "missions", "missions_more", "annexes", "town_marshal", "town_shepherd", "town_fence", "town_stoker", "town_architect", "town_gardener",
            "army_marshal", "army_shepherd", "army_fence", "army_stoker", "army_architect", "army_gardener", "army_homes", "portraits"]
 

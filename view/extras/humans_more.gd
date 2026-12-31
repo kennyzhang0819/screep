@@ -41,7 +41,7 @@ func tick(dt: float) -> void:
 				v.atk.dust(c + Vector2(randf_range(-12, 12), randf_range(-6, 6)), "cyan", 1, 50.0, {"life": 0.3, "s": 1})
 		elif u.kind == "battle_bus" and u.walking and randf() < 14.0 * dt * room:
 			var back := 1.0 if Rich.left(u.face) else -1.0
-			v.atk.puffs(v.atk._feet(u) + Vector2(back * 66.0, -4), 1, 50.0, {"col": "leather", "small": true, "dir": PI if back < 0 else 0.0, "cone": 1.0, "wide": 6.0, "life": 0.5})
+			v.atk.puffs(v.atk._feet(u) + Vector2(back * 66.0, -4), 1, 50.0, {"col": "earth", "small": true, "dir": PI if back < 0 else 0.0, "cone": 1.0, "wide": 6.0, "life": 0.5})
 		if u.get("fed_tick", -99) >= v.sim.tick - Kit.SIP and randf() < 2.5 * dt:
 			v.atk._cross(v.px(v._unit_drawn(u)) + Vector2(randf_range(-9, 9), randf_range(-10, 4)), SOUP)
 	for t: Dictionary in v.sim.turrets:

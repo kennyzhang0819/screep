@@ -45,14 +45,14 @@ pub fn play(d: &Data, left: &Town, right: &Town, seed: u64) -> Result<Value, Str
             }
         }
         if c.tick % LOOK == 0 && !c.decided {
-            looks.push(look(&c));
+            looks.push(look(&c, d));
             prints = hash(prints, c.print_of());
         }
     }
     if let Some(why) = c.astray() {
         return Err(why.into());
     }
-    looks.push(look(&c));
+    looks.push(look(&c, d));
     Ok(json!({"r": c.result, "t": tidy(c.tick as f64 / R::TICK_HZ as f64, 0.1, 1), "looks": looks, "came": came.map(|all| all.into_iter().filter(|x| *x).count()),
         "left": c.sides.each_ref().map(|s| kinds(d, s)), "print": hash(prints, c.print_of())}))
 }
@@ -71,8 +71,8 @@ fn kinds(d: &Data, s: &Side) -> Value {
     Value::Object(out)
 }
 
-fn look(c: &Clash) -> Value {
-    let part = |s: &Side| tidy(s.share(), 0.0001, 4);
+fn look(c: &Clash, d: &Data) -> Value {
+    let part = |s: &Side| tidy(s.share(d), 0.0001, 4);
     let n = |s: &Side| if s.stands() { s.units.iter().filter(|&&i| s.all[i].hp > 0.0 && s.all[i].expires.is_none()).count().max(1) } else { 0 };
     json!([part(&c.sides[0]), n(&c.sides[0]), part(&c.sides[1]), n(&c.sides[1])])
 }

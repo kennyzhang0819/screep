@@ -118,6 +118,7 @@ func _new_sim(game_seed: int) -> Squad:
 	Flair.dress(m.who.id)
 	arena = run.act().arena if not run.ahead().is_empty() else Arena.of_round(run.stage())
 	ambience.open(arena, m.size, int(m.plan.pad))
+	Rich.land = Arena.DUST[arena]
 	Web.tint(Color(Arena.FOG[arena][0]))
 	if phase == "build" and not run.ahead().is_empty() and run.act().id != _act:
 		_act = run.act().id
@@ -487,6 +488,8 @@ func more_squares(u: Dictionary) -> Array:
 	if sim.keen(u):
 		var pack: Dictionary = R.PACKS[sim.who.pack]
 		out.append({"icon": "icon_scent", "name": pack.trait, "tip": Words.fill(Texts.shared(u.kind, "Blood Scent"), pack.scent)})
+	for c: Dictionary in Texts.camp(sim.who):
+		out.append({"icon": c.icon, "name": c.name, "tip": Words.fill(c.says, c.of)})
 	return out
 
 
@@ -742,14 +745,17 @@ func marked(i: int) -> bool:
 	return is_same(looked.get("of"), run.slot(i))
 
 
-## Buys what is in slot `i` for the free plot nearest the front, the top one first. It never merges.
+## Buys what is in slot `i`: into a house it merges with, the furthest merged first, else for the free plot nearest the front, the
+## top one first.
 func _buy_in_front(i: int) -> void:
 	if i < 0 or run.slot(i).is_empty():
 		return
-	var to := -1
-	for p: int in run.free_plots():
-		if to < 0 or R.plot_at(p)[0] > R.plot_at(to)[0]:
-			to = p
+	var mates := run.takers(run.slot(i).kind)
+	var to: int = -1 if mates.is_empty() else mates[0]
+	if to < 0:
+		for p: int in run.free_plots():
+			if to < 0 or R.plot_at(p)[0] > R.plot_at(to)[0]:
+				to = p
 	if run.buy(i, to):
 		_drop(to, Vector2(0, -1.6 * TILE), 6.0)
 		rebuild()
@@ -797,7 +803,7 @@ func _under(p: Vector2) -> int:
 		var off := (p - c) / half
 		var far: float = maxf(0.0, off.length() - 1.0) * minf(half.x, half.y)
 		if far == 0.0:
-			var at: float = x.pos.y + (2000.0 if up else 1000.0 if D.UNITS.has(x.kind) and D.stats(x.kind).get("passive", {}).get("leads", false) else 0.0)
+			var at: float = x.pos.y + (2000.0 if up else top_of(x.kind))
 			if at > front:
 				front = at
 				best = x.id
@@ -805,6 +811,44 @@ func _under(p: Vector2) -> int:
 			bd = far
 			near_by = x.id
 	return best if best != NOTHING else near_by
+
+
+## Of every boss they came with: {name, segs: [health, at most] for each of his parts or forms, t: seconds until he gets up again}.
+func bosses() -> Array:
+	var out: Array = []
+	var s: Mission = m.rival
+	for h: Dictionary in s.town.get("houses", []):
+		if not R.HOUSES.get(h.kind, {}).get("boss", false):
+			continue
+		var forms := [h.kind]
+		while D.stats(forms[-1]).get("passive", {}).has("next"):
+			forms.append(D.stats(forms[-1]).passive.next.kind)
+		var parts: Array = D.stats(h.kind).get("passive", {}).get("parts", []).map(func(p: Dictionary) -> String: return p.kind)
+		var now := {} # kind -> health
+		var each := {} # kind -> of every one, for parts of which he has several
+		var t := 0.0
+		for u: Dictionary in s.units:
+			now[u.kind] = now.get(u.kind, 0.0) + maxf(0.0, u.hp)
+			if u.kind in parts:
+				each.get_or_add(u.kind, []).append(maxf(0.0, u.hp))
+		var at := -1 # the form he has
+		for i in forms.size():
+			at = i if now.has(forms[i]) else at
+		for x: Dictionary in s.husks:
+			if x.kind in forms and x.has("hp"):
+				t = x.t
+				at = forms.find(x.kind) - (0 if x.has("twin") else 1)
+		var segs: Array = []
+		for i in forms.size() + parts.size():
+			var kind: String = (forms + parts)[i]
+			var most: float = s.evened(D.stats(kind).hp * s.rank_power({"kind": kind, "rank": h.level, "bulk": 1.0}))
+			if i >= forms.size():
+				var left: Variant = each.get(kind, []).pop_front()
+				segs.append([left if left != null else 0.0, most])
+			else:
+				segs.append([most if i > at and at >= 0 else now.get(kind, 0.0), most])
+		out.append({"name": D.UNITS[forms[maxi(at, 0)]].name, "segs": segs, "t": t})
+	return out
 
 
 ## A mine is no body: it is known by its place, as {mine: where, side}, empty for none within reach of `p`.
@@ -830,6 +874,12 @@ func mine_looked() -> Dictionary:
 
 func _draw_rings() -> void:
 	super()
+	# How far a building that protects its own does so.
+	_on_both(func() -> void:
+		for u: Dictionary in m.units:
+			var p: Dictionary = D.stats(u.kind).get("passive", {})
+			if u.hp > 0.0 and p.has("building") and p.get("aura", {}).has("cut"):
+				Pix.ring(self, px(u.pos), p.aura.radius * TILE, Color(THEIRS if theirs else SELECT, 0.45), 2))
 	var z := mine_looked()
 	if not z.is_empty():
 		Pix.ring(self, px(z.pos), 7 * T, SELECT if looked.side == seat else Ui.BAD, 1)

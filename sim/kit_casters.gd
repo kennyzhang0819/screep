@@ -299,7 +299,7 @@ static func can_take(sim: RefCounted, u: Dictionary, a: Dictionary, x: Dictionar
 		return false
 	match a.name:
 		"leash":
-			return not y.has("expires") and sim.rival.units.size() > 1
+			return not y.has("expires") and sim.rival.units.size() > 1 and not sim.unbowed(y.kind)
 		"backfire":
 			return D.casts(y.kind) and y.energy > 0.0
 		"cling":
@@ -456,12 +456,12 @@ static func _best(sim: RefCounted, u: Dictionary, a: Dictionary, mean: Array) ->
 	return best
 
 
-## Young come up just short of the nearest enemy.
+## Young come up just short of the nearest enemy, or on whoever is farthest back if they are thrown (`behind`).
 static func _beside(sim: RefCounted, u: Dictionary, a: Dictionary, mean: Array) -> Dictionary:
 	var best := {}
 	var bd := INF
 	for b: Dictionary in sim.near(u.pos, a.reach):
-		var d: float = b.pos.distance_to(u.pos)
+		var d: float = b.pos.distance_to(u.pos) if not a.get("behind", false) else -b.pos.x * sim.ahead.x
 		if d < bd:
 			bd = d
 			best = b
@@ -469,7 +469,7 @@ static func _beside(sim: RefCounted, u: Dictionary, a: Dictionary, mean: Array) 
 		return {}
 	var s := D.stats(a.sows)
 	var one: float = s.dmg * s.rate * D.ALLY_POWER * sim.rank_power({"kind": a.sows, "rank": u.rank, "bulk": u.get("bulk", 1.0)})
-	return {"at": best.pos.move_toward(u.pos, NEAR), "worth": one * a.n * a.life * PART.young / mean[1] * mean[0]}
+	return {"at": best.pos.move_toward(u.pos, NEAR if not a.get("behind", false) else 0.0), "worth": one * a.n * a.life * PART.young / mean[1] * mean[0]}
 
 
 ## The strongest of ours in reach that is in the fight, and has no likeness yet.

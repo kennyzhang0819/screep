@@ -53,6 +53,18 @@ impl Side {
         him.shock(&mut Ctx { d: c.d, land: c.land, other: self }, j);
     }
 
+    /// What is left of a shot at somebody who may carry a door before him.
+    pub fn stopped(&self, c: &Ctx, j: usize, from: V2) -> f64 {
+        let x = &c.other.all[j];
+        if !x.unit {
+            return 1.0;
+        }
+        match c.other.stats(c.d, j).door {
+            Some((cut, front)) if V2::from_angle(x.face).dot((from - x.pos).normalized()) >= front => 1.0 - cut,
+            _ => 1.0,
+        }
+    }
+
     /// _jolt, once it is ready.
     pub fn shock(&mut self, c: &mut Ctx, i: usize) {
         let k = self.stats(c.d, i);

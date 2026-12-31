@@ -55,7 +55,8 @@ TOWN = {
 }
 # The commanders' own looks (army_*.py) are drawn at their final size; these few reuse an older drawing.
 ARMIES = {"shepherd_whip_worm": 1.3, "shepherd_brood_pit": 1.4}
-SIZE = {**HUMANS, **BEASTS, **PLANTS, **SPECIALS, **ZOMBIES, **ARMIES, **TOWN}
+DRAGONS = dict.fromkeys(("dragon_whelp", "dragon_drake", "dragon_horn", "dragon_wyvern", "dragon_nest", "dragon_near", "dragon_far"), 1)  # drawn at their size; no looks of the Dragon
+SIZE = {**HUMANS, **BEASTS, **PLANTS, **SPECIALS, **ZOMBIES, **ARMIES, **TOWN, **DRAGONS}
 
 # The head's share of that: giants have small heads for their bodies, and plate makes a helmet look small.
 PART = {

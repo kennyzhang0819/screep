@@ -746,8 +746,9 @@ func check_own_targets() -> void:
 		var room: int = sim.homes()[0]
 		var c: Vector2 = sim.rooms[room].centre
 		var u := sim._add_unit(kind, c + Vector2(-2.5, 0), 1, room)
-		var foe := sim._add_unit("guard", c + Vector2(1.5, 0), 1, room)
-		var by := sim._add_unit("guard", c + Vector2(1.5, 2.0), 1, room)
+		var at := 1.5 if s.speed > 0.0 else 0.5 # who cannot walk has it in reach
+		var foe := sim._add_unit("guard", c + Vector2(at, 0), 1, room)
+		var by := sim._add_unit("guard", c + Vector2(at, 2.0), 1, room)
 		foe.hp = 20.0
 		foe.raised = true # nobody stands it up again
 		sim._index()

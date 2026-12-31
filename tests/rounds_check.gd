@@ -240,7 +240,7 @@ func check_texts() -> void:
 				wanted.append(a.sows)
 			if a.name == "changeling":
 				wanted.append("changeling")
-	expect(wanted.all(func(k: String) -> bool: return units.has(k)), "everybody one can buy or who comes out of him has his texts: %s" % [wanted.filter(func(k: String) -> bool: return not units.has(k))])
+	expect(wanted.all(func(k: String) -> bool: return not Texts._its(k).is_empty()), "everybody one can buy or who comes out of him has his texts: %s" % [wanted.filter(func(k: String) -> bool: return Texts._its(k).is_empty())])
 	for k: String in units:
 		expect(k in wanted, "%s has texts, and is a unit of the game" % k)
 		if not D.UNITS.has(k):
@@ -284,7 +284,7 @@ func check_data() -> void:
 	expect(R.HOUSES.keys().all(func(k: String) -> bool: return View.TIERS.has(R.tier_of({}, k))), "every tier has a colour")
 	for k: String in R.HOUSES:
 		var more: Dictionary = D.stats(k).get("bonus", D.stats(k).get("passive", {}).get("death", {}).get("bonus", {}))
-		for said: String in [Texts.ALL.units[k].says, Texts.says({}, k)]:
+		for said: String in [Texts._its(k).says, Texts.says({}, k)]:
 			expect(not range(10).any(func(n: int) -> bool: return str(n) in said) and not "house" in said, "%s is told without numbers: %s" % [k, said])
 			for w: String in Words.WEIGHTS:
 				expect(("Extra damage vs %s." % Words.WEIGHTS[w] in said) == (float(more.get(w, 0.0)) > 0.0), "%s says right what it is good against: %s" % [k, said])
@@ -2389,22 +2389,23 @@ func check_quick() -> void:
 		await click_with(slot.call(1), "ctrl")
 		await click_with(slot.call(2), "meta")
 		await click_with(slot.call(3), "ctrl", MOUSE_BUTTON_RIGHT)
-		expect(range(4).map(func(i: int) -> String: return v.run.houses.get(n - R.ROWS + i, {}).get("kind", "")) == ["guard", "guard", "archer", "wolf"], "%s: a Shift, Ctrl or Cmd click, and a right click with Ctrl, buys to the front, top to bottom, and two alike stay apart: %s" % [who, v.run.houses])
+		expect(range(4).map(func(i: int) -> String: return v.run.houses.get(n - R.ROWS + i, {}).get("kind", "")) == ["guard", "archer", "wolf", ""] and v.run._copies(n - R.ROWS) == 2, "%s: a Shift, Ctrl or Cmd click, and a right click with Ctrl, buys to the front, top to bottom, and two alike merge: %s" % [who, v.run.houses])
 		expect(v.run.copper == purse - 4 * R.PRICE and v.carry.is_empty() and v.looked.is_empty() and v._chosen().is_empty() and v._box.is_empty(), "%s: with nothing in the hand and nothing selected" % who)
-		v.run.gifts.append({"kind": "guard", "price": 0})
+		v.run.gifts.clear() # a new level of the Duplicator brings one
+		v.run.gifts.append({"kind": "puffer", "price": 0})
 		v.run.freeze(4)
 		await frames(2)
 		purse = v.run.copper
 		await click_with(slot.call(5), "shift")
-		expect(v.run.houses.get(n - 2 * R.ROWS, {}).get("kind", "") == "guard" and v.run.gifts.is_empty() and v.run.copper == purse, "%s: a gift goes to the next column, for nothing" % who)
+		expect(v.run.houses.get(n - 1, {}).get("kind", "") == "puffer" and v.run.gifts.is_empty() and v.run.copper == purse, "%s: a gift goes to the front too, for nothing" % who)
 		await click_with(slot.call(4), "shift")
-		expect(v.run.houses.get(n - 2 * R.ROWS + 1, {}).get("kind", "") == "medic", "%s: and a frozen one after it" % who)
+		expect(v.run.houses.get(n - 2 * R.ROWS, {}).get("kind", "") == "medic", "%s: and a frozen one after it, in the next column" % who)
 		v.run.gifts.append({"kind": "buggy", "price": R.PRICE})
 		await frames(2)
 		purse = v.run.copper
 		await click_with(slot.call(5), "shift")
-		expect(v.run.houses.get(n - 2 * R.ROWS + 2, {}).get("kind", "") == "buggy" and v.run.copper == purse - R.PRICE and v.run.gifts.is_empty(), "%s: what a new level offers too, at its price" % who)
-		v.run.houses.erase(n - 2 * R.ROWS + 2)
+		expect(v.run.houses.get(n - 2 * R.ROWS + 1, {}).get("kind", "") == "buggy" and v.run.copper == purse - R.PRICE and v.run.gifts.is_empty(), "%s: what a new level offers too, at its price" % who)
+		v.run.houses.erase(n - 2 * R.ROWS + 1)
 		v.run.houses.erase(n - 2)
 		offer.call(["buggy", "guard", "guard"])
 		v.run.copper = R.PRICE - 1
@@ -2419,16 +2420,20 @@ func check_quick() -> void:
 		for i in n:
 			if not v.run.houses.has(i):
 				v.run.houses[i] = {"kind": "archer", "makes": "archer", "level": 1, "parts": 1, "paid": 3}
-		offer.call(["buggy", "guard", "guard"])
+		offer.call(["guard", "wolf", "guard"])
 		v.rebuild()
 		await frames(2)
+		purse = v.run.copper
+		await click_with(slot.call(0), "ctrl")
+		expect(v.run.houses.size() == n and v.run._copies(n - R.ROWS) == 3 and v.run.copper == purse - R.PRICE, "%s: on a full board it still merges" % who)
 		was = v.run.houses.duplicate(true)
 		purse = v.run.copper
-		await click_with(slot.call(1), "shift")
-		await click_with(slot.call(1), "ctrl", MOUSE_BUTTON_RIGHT)
-		expect(v.run.houses == was and v.run.copper == purse and v.run.shop[1].kind == "guard" and not v.run.frozen(1) and v.hud._refused.text == "Board full", "%s: on a full board nothing happens, though it could merge" % who)
-		await right_click(slot.call(1))
-		expect(v.run.frozen(1), "%s: a plain right click still freezes" % who)
+		var wolf: int = range(3).filter(func(i: int) -> bool: return v.run.slot(i).get("kind", "") == "wolf")[0]
+		await click_with(slot.call(wolf), "shift")
+		await click_with(slot.call(wolf), "ctrl", MOUSE_BUTTON_RIGHT)
+		expect(v.run.houses == was and v.run.copper == purse and v.run.shop[wolf].kind == "wolf" and not v.run.frozen(wolf) and v.hud._refused.text == "Board full", "%s: but without one of its kind nothing happens there" % who)
+		await right_click(slot.call(wolf))
+		expect(v.run.frozen(wolf), "%s: a plain right click still freezes" % who)
 		v.queue_free()
 		await frames(2)
 

@@ -28,6 +28,7 @@ var _atlas: Atlas # what the last fight was drawn from
 var _pics := {} # name of an art -> its sheet as an Image, for the next fight
 var _packed := 0 # the fight it was made for
 var _armies: Array = [] # as whom both sides were dressed
+var _land := {} # whose dust it stirs up
 
 
 ## One for `view`, or nothing if the scripts have to draw.
@@ -47,8 +48,6 @@ static func of(view: Node2D) -> RefCounted:
 	if not off:
 		view.atk.swarm = _swarm()
 		view._other.atk.swarm = _swarm()
-	var dust := func(name: String) -> int: return Rich.fx_row("dust", name)
-	out.core.rows(dust.call("red"), dust.call("purple"), dust.call("leather"), dust.call("stone"), Rich.fx_row("puff", "leather"), Rich.fx_row("puff", "smoke"))
 	return out
 
 
@@ -72,7 +71,10 @@ func show(stepped: bool) -> void:
 		stepped = false
 		core.forget()
 		var armies: Array = v.duel.sides.map(func(s: RefCounted) -> String: return s.who.id)
-		if armies != _armies:
+		if armies != _armies or _land != Rich.land:
+			var dust := func(name: String) -> int: return Rich.fx_row("dust", name)
+			core.rows(dust.call("red"), dust.call("purple"), dust.call("earth"), dust.call("grit"), Rich.fx_row("puff", "earth"), Rich.fx_row("puff", "smoke"))
+			_land = Rich.land
 			core.undress()
 			_wear.clear()
 			_armies = armies
@@ -105,7 +107,7 @@ func _meet(kind: String) -> void:
 	var s := D.stats(kind)
 	var moded := D.stats(kind, true)
 	var p: Dictionary = s.get("passive", {})
-	var more := {"under": p.get("under", false), "s_under": moded.get("passive", {}).get("under", false), "noted": v.kits.notes(kind), "leads": p.get("leads", false)}
+	var more := {"under": p.get("under", false), "s_under": moded.get("passive", {}).get("under", false), "noted": v.kits.notes(kind), "top": v.top_of(kind)}
 	if s.has("mode"):
 		more.mode_time = s.mode.time
 		more.plated = not s.mode.name in v.NO_PLATE
@@ -254,7 +256,7 @@ static func _stirs(kind: String) -> Dictionary:
 	if Flair._jet(kind) != "":
 		out.fuel = Rich.fx_row("dust", Flair._jet(kind))
 	if way[2] == 1:
-		out.under = Rich.fx_row("dust", Flair.LOOK[kind].dust)
+		out.under = Rich.fx_row("dust", "earth")
 	return out
 
 

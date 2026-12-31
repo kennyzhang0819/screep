@@ -321,8 +321,8 @@ def leg(s, hip, foot, w, cloth, boot, dark, up, down, plate=None):
     s.stamp(boot, (round(foot[0]) - 1, round(foot[1])))
 
 
-def rigger(feet=((7, 0), (13, 0)), d=(0, 0), wrench=((8, 13), -130), torch=((18, 15), 0), flame=0, spark=None, over=False):
-    """`feet`: where along the ground and how high; `wrench`, `torch`: the hand that holds it and its turn; `over`: the wrench before his head."""
+def rigger(feet=((7, 0), (13, 0)), d=(0, 0), wrench=((13, 15), -134, (8, 17)), torch=((20, 15), 0, (15, 18)), flame=0, spark=None, over=False):
+    """`feet`: where along the ground and how high; `wrench`, `torch`: the hand that holds it, its turn and the elbow; `over`: the wrench before his head."""
     s = Iron()
     dx, dy = d
     s.stamp(r_pack(), (-2 + dx, 6 + dy))
@@ -331,23 +331,21 @@ def rigger(feet=((7, 0), (13, 0)), d=(0, 0), wrench=((8, 13), -130), torch=((18,
     s.lay({q: ("red", 3 if i % 3 else 2) for i, q in enumerate(dict.fromkeys((round(a[0] + (c[0] - a[0]) * i / 30), round(a[1] + (c[1] - a[1]) * i / 30 + 4 * math.sin(math.pi * i / 30))) for i in range(31)))}, 0)
     for foot, hx, dark in ((feet[1], 13, 1), (feet[0], 9, 0)):
         leg(s, (hx + dx * 0.5, 16 + dy), (foot[0] + 1, 21 - foot[1]), 4, "cloth_dark", r_boot(dark), dark, 3, 3, r_greave(dark))
-    sh = (14 + dx, 12 + dy)
-    limb(s, [sh, bent(sh, th, 4, 4, -1), th], "cloth", 3, 1)
     s.lay(dict(TORCH.at(th, tdeg)), 9)
     tip = TORCH.turn(TORCH.tip, th, tdeg)
     s.lay(dict(Tool(FLAMES[flame], ["ice"] * 4, (0, len(FLAMES[flame]) // 2)).at(tip, tdeg)), 0)
-    s.letters(round(th[0]) - 1, round(th[1]), ["cdd", "bcc"], ("leather", "leather"))
     wh, wdeg = (wrench[0][0] + dx, wrench[0][1] + dy), wrench[1]
     s.stamp(r_body(), (5 + dx, 8 + dy))
+    limb(s, [(14 + dx, 12 + dy), (torch[2][0] + dx, torch[2][1] + dy), th], "cloth", 3, 1)  # the far arm, before his chest
+    s.letters(round(th[0]) - 1, round(th[1]) - 1, ["cdd", "cdd", "bcc"], ("leather", "leather"))
     if not over:
         s.lay(dict(WRENCH.at(wh, wdeg)), 9)
     s.stamp(r_head(), (6 + dx, dy - 1))
     if over:
         s.lay(dict(WRENCH.at(wh, wdeg)), 9)
-    sh = (7 + dx, 12 + dy)
-    limb(s, [sh, bent(sh, wh, 4, 4, 1), wh], "cloth", 3, 0)
-    s.letters(round(wh[0]) - 1, round(wh[1]) - 1, ["cdd", "cdd", "bcc"], ("leather", "leather"))
+    limb(s, [(7 + dx, 12 + dy), (wrench[2][0] + dx, wrench[2][1] + dy), wh], "cloth", 3, 0)
     s.stamp(r_pads(), (3 + dx, 8 + dy))
+    s.letters(round(wh[0]) - 1, round(wh[1]) - 1, ["cdd", "cdd", "bcc"], ("leather", "leather"))
     if spark is not None:
         for i in range(5):
             u = (spark / 4 + i * 0.37) % 1
@@ -894,14 +892,14 @@ def build():
     sizes.SIZE["guard"] = guard
     ride = lambda k: dict(feet=tuple((base + x, up) for base, (x, up) in ((9, step_of(k, 4.0, 2.6)), (11, step_of(k + 0.5, 4.0, 2.6)))))
     bob = (0, 0, -1, -1, 0, 0, -1, -1)
-    low = ((15, 16), 25)
+    low = ((17, 17), 25, (14, 18))
     add("rigger", 1.0, R_N, {
         "idle": [rigger(), rigger(d=(0, 1))],
-        "walk": [rigger(d=(0, bob[i]), torch=((18 + round(0.8 * wave(i / 8)), 15), 0), **ride(i / 8)) for i in range(8)],
-        "wind": [rigger(d=(-1, 0), wrench=((7, 11), -120), torch=low), rigger(d=(-2, 0), feet=((6, 0), (13, 0)), wrench=((4, 8), -150), torch=low)],
-        "hit": [rigger(d=(1, -1), feet=((7, 0), (15, 0)), wrench=((17, 11), -52), torch=low, over=True), rigger(d=(2, 0), feet=((6, 0), (16, 0)), wrench=((17, 12), -4), torch=low, over=True),
-                rigger(d=(2, 1), feet=((6, 0), (16, 0)), wrench=((15, 13), 20), torch=low, over=True)],
-        "loop": [rigger(d=(1, (0, 0, 1, 1)[i]), feet=((6, 0), (14, 0)), torch=((19, 13 - (i == 1)), 0), flame=1 + i % 3, spark=i) for i in range(4)],
+        "walk": [rigger(d=(0, bob[i]), torch=((20 + round(0.8 * wave(i / 8)), 15), 0, (15, 18)), **ride(i / 8)) for i in range(8)],
+        "wind": [rigger(d=(-1, 0), wrench=((5, 9), -120, (2, 15)), torch=low), rigger(d=(-2, 0), feet=((6, 0), (13, 0)), wrench=((0, 6), -150, (1, 13)), torch=low)],
+        "hit": [rigger(d=(1, -1), feet=((7, 0), (15, 0)), wrench=((17, 10), -52, (12, 15)), torch=low, over=True), rigger(d=(2, 0), feet=((6, 0), (16, 0)), wrench=((18, 12), -4, (12, 15)), torch=low, over=True),
+                rigger(d=(2, 1), feet=((6, 0), (16, 0)), wrench=((16, 15), 20, (10, 17)), torch=low, over=True)],
+        "loop": [rigger(d=(1, (0, 0, 1, 1)[i]), feet=((6, 0), (14, 0)), torch=((20, 13 - (i == 1)), 0, (16, 17)), flame=1 + i % 3, spark=i) for i in range(4)],
     }, (28, 12))
     sneak = lambda k: dict(feet=tuple((base + x, up) for base, (x, up) in ((6, step_of(k, 4.0, 2.0)), (8, step_of(k + 0.5, 4.0, 2.0)))))
     add("saboteur", 1.0, S_N, {

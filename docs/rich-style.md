@@ -6,6 +6,17 @@ The game's art, in `art/rich/`: far-future, techno-gothic soldiers, war-beasts a
 - `godot --path . -s tools/pack_demo.gd -- pack=humans|beasts|plants` shows a pack squad by squad (left and right change squad, space pauses, F10 flips, Escape quits). `scene=NAME out=DIR secs=6 skip=2 fps=30` saves frames instead of opening for play; a beast or plant scene is named by its base unit's id.
 - `tools/squad_shot.gd -- out.png hall 10 guard` for a screenshot; `style=old` for the old art.
 
+## Hard rules
+
+The owner's, and no design is shown or built that breaks one of them. [good-art.png](images/good-art.png) has units that are right; look at it at full size before drawing anything, and put every new drawing beside it.
+
+1. **Everybody is seen from the side and faces right,** toward the enemy: head, chest, arms and feet. Nobody faces the screen, no small one, no boss, no spirit, no mask, no eye. The test: mirrored, it must look like another picture. What is the same on its left and its right is an emblem and not a creature. Only buildings may stand square.
+2. **A body, not a symbol.** It has weight, stands or flies on something, leans toward the enemy, and one sees how it walks and with what it hits. No floating icons, robes without a body, plain cubes, stars, rings or eyes.
+3. **Small units as in Terraria:** few pixels, each one placed; a big clear head, one weapon or feature one can name, three or four materials of five or six tones, a dark outline in the material's own colour, one bright spot. No lines one pixel thin that lead nowhere.
+4. **Large units are rich all over:** the body goes through sections that change (hide, plate, bone, moss, cloth, wounds), each part a thing of its own that overlaps the next, texture in clusters of 1 to 3 pixels. No large area of one colour, no plain tubes, balls or triangles, no joints of circles. The Titan, the Dragon, the Mammoth and the Crawler are the measure.
+5. **Small mouths, few teeth** (see Faces), and **nothing built on anybody's back**.
+6. **One finished thing before many:** a new family begins with one small unit and one large, finished and beside the units there are. The rest comes once the owner likes these.
+
 ## How it should look
 
 1. **Six steps per material** (outline, deep, shade, mid, light, glint) from `RAMPS` in `core.py`. Lights lean yellow or cyan. Each part is outlined in its own material's darkest step, which `Fig` does by itself; plain ink is only for eyes, mouths and slits.
@@ -71,6 +82,18 @@ One can tell a zombie by its face alone, whatever its body is ([zombie-faces.png
 
 `zombie_head` in `zombie_brush.py` draws it for heads from 11 pixels up. Hat, hair, scar, strap, cowl, body and tool make each himself, and one feature may be his own: the Seer's one great eye, the Ghoul's bald bone of a scalp, the Lurker's hood, the Crawler's long tan head with two more eyes and a sewn mouth (of the family it has eye and brow, not skull and skin), the Brute's low crown.
 
+### The orcs' face
+
+The forest's people ([orcs.png](images/orcs.png)), drawn by `orcs.py`, share one face from the Grunt to the Warlord: a low skull that runs flat into a heavy brow, a small yellow eye deep under it, a pug nose, a long ear swept back, an underjaw that stands out past the lip with one tusk, red paint across the cheek. Skin is the ramp `o_skin`, an earthy olive, away from the zombies' green; with it black iron, raw hide, fur, bone and rope, and one accent, red. `face()` draws it for the small ones, `orc_head` for the big. Hair, hat and beard tell them apart.
+
+### The hunters under the ice
+
+The people of the snow share wet blue-black hide, pale fur, bone, ice that is nearly grey, and one light from magenta to amber; no head is like another. The Picker has a long skull with a crest swept back, the Lampling is all jaw with two teeth standing up, the Lancer's face is a wall of bone with ice packed on it, the Ice Ray's a flat wedge, the Lamp Hunter wears a cracked mask over the brow and hangs his lamp before it. The ramps are `s_hide`, `s_belly`, `s_fur`, `s_bone`, `s_ice` and `s_lamp`; what the lamp falls on turns warm (`lit`).
+
+### The dragons' face
+
+The inferno's brood ([dragons.png](images/dragons.png)) shares a mask of pale bone over brow and nose, ringed horns, an ember eye deep under the brow and small shut jaws with one tooth; behind the mask is hide, along the throat plates with heat between them. Hides are obsidian (`wyrm_ob`) or smoke (`wyrm_smoke`), with cooled crust (`wyrm_crust`) that cracks into heat; the one strange colour is the teal of their wings (`wyrm_web`), which nobody else wears. Horns, build and hide tell them apart: Slag is low, dark and under crust, Cinder tall, pale and long in the neck. `skull()` in `dragon_brush.py` draws it for all but the Whelp and Slag, who have theirs written out.
+
 ## How it should move
 
 - **A part keeps its size, number and colours in every frame; only the pose changes.** Draw each part once, for the plain form and the other one (`s_`), and move, turn or bend it. What goes underground is hidden by the ground (`Fig.ground`), not made smaller.
@@ -96,6 +119,9 @@ One can tell a zombie by its face alone, whatever its body is ([zombie-faces.png
 | `beast_rhino.py`, `beast_rhino_relief.py` | the Rhino, drawn at its final size: back, skull, club and locks are drawn once and only moved, the legs are one relief with the trunk |
 | `beast_titan.py` | the Titan, drawn at the size he has in the game: parts drawn once and stamped, so that only the pose changes. Its brushes for angular pieces (slabs, tufts, cracks) are in `beast_titan_brush.py` |
 | `zombie_brush.py` | what the big zombies are made of, on top of the Titan's brushes: `flesh` (one relief of several forms), `patch`, `meat`, `ribs`, `stitch`, and what is nailed into it: `tomb`, `board`, `plate`, `chain`, `shelf` |
+| `orcs.py`, `orc_sketches.py` | the orcs, at their final size, and the black shapes they were chosen from. The small ones are pixels in letters, swung as they are (`swung`); the Warlord's parts are drawn turned about their joints (`Here`), arms and legs of two bones. `build` refuses to run if the first frame of `idle` is not the approved still, and notes where the eye is in every frame (`eyes`) |
+| `ice_hunter.py`, `ice.py`, `ice_sheet.py`, `later/snow_shapes.py` | the hunters from under the ice, at their final size ([snow-family.png](images/snow-family.png), [snow-clips.png](images/snow-clips.png)): the Lamp Hunter, his kin with the effects of Frost, the sheets to look at, and the black shapes they were chosen from. The boss is drawn from the same points in every pose, moved by `Here`: his trunk turns about the hind end and an arm bends as one piece of space. The small ones are letters cut into parts (`cut`), each with what it needs behind the next (`under`). `build` refuses as with the orcs. `eyes` are their lamps, for sparks and threads (`view/extras/ice.gd`) |
+| `dragons.py`, `dragon_rig.py` | all the dragons do, their fire and their face for the HUD. Each is drawn once as a still (`dragon_whelp.py`, `dragon_drake.py`, `dragon_wyvern.py`, `dragon_nest.py`, `dragon_bull.py`: Slag, `dragon_lean.py`: Cinder; brushes in `dragon_brush.py`), and `cut` names its parts as it is drawn. The rig takes those pixels and only moves, turns or bends them: legs of two bones that find their knee, necks and tails along a line, wings whose skin is stretched between their fingers. `build` refuses to run if the first frame of `idle` is not the approved still. `dragons_sheet.py` makes the picture for the owner, `dragon_shapes.py` has the black shapes they were chosen from |
 | `later/` | designs that are kept for later and built into nothing ([zombie-designs.md](zombie-designs.md)) |
 | `zombie_hulk.py`, `zombie_crawler.py`, `zombie_brute.py`, `zombie_small.py` | the Hulk with his bell, the Crawler (torsos strung on a line that each pose bends), the Brute, the Bloater and the Gravecaller, and the horde's face for the HUD, all drawn at their final size: parts drawn once and stamped, only the pose changes |
 | `unit_ambulance.py`, `unit_bomber.py`, `unit_flyer_plates.py` | two flyers drawn at their final size, and their plates, jets and muzzle fire. What turns (wings, jets, the great gun) is drawn from its corners at a few fixed tilts |
@@ -117,8 +143,8 @@ ASCII patches: each ramp passed to `g` owns a block of six letters in turn, `012
 ## Files
 
 - `<kind>.png`: a square cut of the first frame, for icons. `<kind>_sheet.png`: every frame in a row.
-- `<module>.json`: per kind the canvas, the cell, where each animation starts and how long it is, and where shots leave (`tip`; `aims`, one per gun angle; `s_tip` in its second mode), from the canvas centre. `up` is how far a kind stands out over its canvas, `s_up` in its second mode: bars go above that.
-- Animations: `idle`, `walk`, `run` (a charge, for who has one: the Rhino), `wind` (the wind-up), `hit` (blow or shot, 3 frames), `rest`, `hold` (aiming between shots), `loop` (streaming, healing). `set` is the change from the plain form to the other one (sieging, digging in, unfolding), played backwards on the way back; nothing round a unit counts it down. `call` is a gate that opens, lets somebody out and shuts (`_calling` in `view/squad_view.gd` starts it before they are there). A slow gun (two seconds a shot or more) shows its reload with `wind`, if that has four frames. A name ending `@0`..`@4` is aimed at -60, -30, 0, 30 or 60 degrees. `s_idle`, `s_wind`, `s_hit` are its second mode (sieged, burrowed). A missing one falls back to `idle`.
+- `<module>.json`: per kind the canvas, the cell, where each animation starts and how long it is, and where shots leave (`tip`; `aims`, one per gun angle; `s_tip` in its second mode), from the canvas centre. `up` is how far a kind stands out over its canvas, `s_up` in its second mode: bars go above that. `eyes`: the eye in every cell of the sheet, for what burns there (`Rich.eye`, `view/extras/orcs.gd`).
+- Animations: `idle`, `walk`, `run` (a charge, for who has one: the Rhino), `wind` (the wind-up), `hit` (blow or shot, 3 frames), `rest`, `hold` (aiming between shots), `loop` (streaming, healing). `set` is the change from the plain form to the other one (sieging, digging in, unfolding), played backwards on the way back; nothing round a unit counts it down. `call` is a gate that opens, lets somebody out and shuts (`_calling` in `view/squad_view.gd` starts it before they are there). A slow gun (two seconds a shot or more) shows its reload with `wind`, if that has four frames; a melee kind with a clip `lift` raises its weapon with it while it rests between blows. `cast` is played once at an ability (its fifth frame, the foot on the ground, 0.14 s after the event), and `call` also at an orc's war cry, and over and over while a Lampling holds somebody (`Anim.play`). `fall` and `rise` are the pair of dragons going down, lying there (its last frame) and getting up, `broke` what is left of their nest (`view/extras/dragons.gd`). A name ending `@0`..`@4` is aimed at -60, -30, 0, 30 or 60 degrees. `s_idle`, `s_wind`, `s_hit` are its second mode (sieged, burrowed). A missing one falls back to `idle`.
 - `fx/*.png` with `fx/<module>.json`: rows are materials or nine directions (straight up to straight down), columns are frames. A module's sheet names must be its own (`shot_beasts`, not `shot`).
 
 ## In the game
@@ -127,6 +153,10 @@ Commanders dress whole armies in one look: `army_*.py`, `Rich.army` and [mission
 
 - `view/rich.gd` loads and draws; `Rich.has(kind)` is false while the style is off.
 - `Anim.clip` picks the animation and frame from the unit's state, the sim's wind-up and the time since its last blow. `Anim.gait` paces the walk, and footstep dust keeps to it.
+- A `cast` clip reaches its fifth frame, the blow, after 0.14 s (`Anim.LANDS`), or after `lands` seconds if the `cast` event has that field, as the Lamp Hunter's smash: its first four frames then last as long as that, and dust, cracks and shake come with the fifth.
+- **Dust has the colour of the land.** Whatever feet, wheels, blows and burrows stir up is `"earth"`, and the stones they throw `"grit"`: never a material by name. `DUST` in `view/arena.gd` says which rows of the sheets of dust and puffs those are in each arena (snow, sand, ash, brown earth), and `Rich.land` holds the one that is on. The library is told the same rows by `view/painter.gd`. A look's own `dust` is what flies off whoever is hit, and keeps its colour.
+- **The one light of a body does not fade.** A kind with `lights` in its manifest (boxes in each cell, made by `boxes` in `tools/pixel/rich/ice.py`) shows those pixels at full strength while it is undetected and its body is see-through: `Rich.draw_lights`, and `body` in `paint.rs`.
+- **What holds a body is drawn straight after it, in the order of bodies**, so that whoever stands in front of him is in front of it too: `on_bug` of an extra, called on the kits of the side that laid it on him, for whom its `gripped` names.
 - `view/flair.gd` extends `view/attacks.gd` and replaces its effects. `view/looks/<pack>.gd` says what each kind fires, how it cuts and what colour it lands in; the fields are listed in `view/looks/humans.gd`. Kinds without an entry keep the old effect.
 - Portraits (shop, card, army) show the whole unit, scaled so that all have the same padding (`face` in `view/mission_hud.gd`). They are the one thing not drawn at whole-number scales, so they are averaged down to screen pixels once and kept.
 - `view/kits.gd` shows what single units do: circles, traps, fields, beams that lift, drones, burrowed bodies. Ability icons for these are in `icons_new.py`.

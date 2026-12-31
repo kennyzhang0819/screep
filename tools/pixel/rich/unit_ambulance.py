@@ -1,5 +1,5 @@
-"""The Ambulance: a winged rescue ship with a lit door, a medic waiting in it, the chalice on its roof and the lamp
-that heals on a boom ahead. Its two jets tilt back when it flies. See docs/rich-style.md."""
+"""The Ambulance: a winged rescue ship with a lit door, a medic waiting in it, the chalice on its roof. What heals
+comes from the point of its golden nose. Its two jets tilt back when it flies. See docs/rich-style.md."""
 import functools, math
 from core import Fig, RAMPS
 from unit_flyer_plates import Lit, dots, flame, lay, own, rod, seam, slab, still, tilt
@@ -52,14 +52,13 @@ def hull():
 
 
 CHALICE = ["  d   ", "  ed  ", " ceec ", " bddb ", "233444", " 2344 ", "  24  ", " 2344 "]
-LAMP = ["   3   ", "  243  ", " 23344 ", "2cdddc4", "2deeed4", "3deeed4", "2deeed4", "2cdddc3", " 22333 ", "  123  ", "   3   "]
-LIGHT = (43, 37)
+LIGHT = (50, 27)
 NURSE = [" 4445 ", "344bb5", "3hiA# ", " hii  ", " 444  ", "bc445 ", "bc4445", "bc34hi", "ab34  ", "ab344 ", "aa334 "]
 
 
-def frame(t=0.0, dy=0, thrust=0, burn=7, wing=0, swing=0, heal=None):
+def frame(t=0.0, dy=0, thrust=0, burn=7, wing=0, heal=None):
     """`t`: the clock of the jets. `thrust`: how far the jets are turned back. `wing`: how far the wings are laid
-    back, `swing`: the lamp, in pixels. `heal`: the clock of its light while it burns for somebody."""
+    back. `heal`: the clock of its light while it burns for somebody."""
     f = Lit()
     wing_(f, 8, dy - 1, wing, 1)
     nozzle(f, (30, 29 + dy), thrust, burn, t + 0.4, 1)
@@ -68,15 +67,13 @@ def frame(t=0.0, dy=0, thrust=0, burn=7, wing=0, swing=0, heal=None):
     f.g(17, dy, CHALICE, G, "red", rim=True)
     wing_(f, 0, dy, wing, 0)
     nozzle(f, (7, 27 + dy), thrust, burn, t, 0)
-    # the lamp on its boom
-    rod(f, [(38, 28 + dy), (44, 31 + dy)], D, 3); rod(f, [(37, 29 + dy), (43, 32 + dy)], D, 2)
-    f.g(40 + swing, 32 + dy, LAMP, G, GLOW, rim=True)
     if heal is not None:
-        x, y = LIGHT[0] + swing, LIGHT[1] + dy
+        x, y = LIGHT[0], LIGHT[1] + dy
+        f.over[x, y] = f.over[x - 1, y] = (GLOW, 5)
         for i in range(8):
             ca, sa = math.cos(i * math.pi / 4), math.sin(i * math.pi / 4)
-            r = (5.4, 7.0, 8.6, 7.0)[int(heal * 8 + (i % 2) * 2) % 4] * (1 if i % 2 == 0 else 0.8)
-            for j in range(4, int(r) + 1):
+            r = (2.4, 3.6, 4.8, 3.6)[int(heal * 8 + (i % 2) * 2) % 4] * (1 if i % 2 == 0 else 0.8)
+            for j in range(1, int(r) + 1):
                 f.over[round(x + j * ca), round(y + j * sa)] = (GLOW, 5 if j < r - 1.6 else 4 if j < r - 0.6 else 3)
         for i in range(3):  # sparks that rise off it
             k = (heal + i / 3) % 1
@@ -120,7 +117,7 @@ def nozzle(f, at, deg, burn, t, far):
 def build():
     turn = lambda i, n, lag=0.0: math.sin(2 * math.pi * (i / n - lag))
     own("ambulance", N, 1.35, {
-        "idle": [frame(2 * i / 12, round(0.9 * turn(i, 12)), 0, 7, 3 * round(turn(i, 12, 0.2)), round(0.6 * turn(i, 12, 0.3))) for i in range(12)],
-        "walk": [frame(i / 8, round(0.6 * turn(i, 8)), 35, 10, -12 + 3 * round(turn(i, 8, 0.2)), -1 - (i % 8 > 3)) for i in range(8)],
-        "loop": [frame(i / 8, 0, 0, 7, 6 + 3 * round(turn(i, 8)), 0, i / 8) for i in range(8)],
+        "idle": [frame(2 * i / 12, round(0.9 * turn(i, 12)), 0, 7, 3 * round(turn(i, 12, 0.2))) for i in range(12)],
+        "walk": [frame(i / 8, round(0.6 * turn(i, 8)), 35, 10, -12 + 3 * round(turn(i, 8, 0.2))) for i in range(8)],
+        "loop": [frame(i / 8, 0, 0, 7, 6 + 3 * round(turn(i, 8)), i / 8) for i in range(8)],
     }, LIGHT)

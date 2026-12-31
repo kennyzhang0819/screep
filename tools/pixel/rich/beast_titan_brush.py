@@ -62,7 +62,7 @@ class Sheet:
         if dark:
             for q in {q for x, y in cells for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))}:
                 c = self.px.get(q)
-                if c and q not in cells:
+                if isinstance(c, tuple) and q not in cells:
                     self.px[q] = (c[0], max(0, c[1] - dark))
         self.px.update(cells)
 

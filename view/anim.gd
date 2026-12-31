@@ -23,6 +23,9 @@ const CAST := 0.16 # seconds an unarmed caster winds up before its throw shows
 const PLANT := 0.24 # seconds of the stomp when a unit takes up Hold
 const SETTLE := 0.8 # seconds the fresh crack takes to fade to the lasting stance mark
 
+const SHOW := {"cast": 0.56, "call": 0.6} # seconds of a clip that is played once, over whatever else a body does: an ability, a war cry
+const LANDS := 0.14 # seconds into a cast at which its fifth frame comes, the foot is down, unless its event says "lands"
+var _shows := {} # body id -> {clip, t, lands}
 var _act := {} # attacker id -> {t, dir, ranged}
 var _hurt := {} # body id -> {t, dir}
 var _claws: Array = [] # {pos (pixels), dir, t}
@@ -39,6 +42,23 @@ func begin(id: int, dir: float, ranged: bool, t := 0.0, wind_only := false) -> v
 		_act[id].wind_only = true
 	if painter != null:
 		painter.act(seat, id, t, dir, ranged, wind_only)
+
+
+## Plays a clip of SHOW once, if the kind has it.
+func play(id: int, kind: String, clip_: String, lands := LANDS) -> bool:
+	if not Rich.has(kind) or Rich.count(kind, clip_) == 0:
+		return false
+	_shows[id] = {"clip": clip_, "t": 0.0, "lands": lands}
+	if painter != null:
+		painter.play(seat, id, clip_ == "call", lands)
+	return true
+
+
+## Which frame of `n` a clip of SHOW is at.
+static func shown(clip_: String, t: float, n: int, lands := LANDS) -> int:
+	if clip_ == "cast" and n > 4:
+		return mini(3, int(t / lands * 4.0)) if t < lands else mini(n - 1, 4 + int((t - lands) / (SHOW.cast - LANDS) * (n - 4)))
+	return mini(n - 1, int(t / SHOW[clip_] * n))
 
 
 func stop(id: int) -> void:
@@ -68,6 +88,8 @@ func event(e: Dictionary, at_px: Vector2, to_px: Vector2) -> void:
 			if e.get("target", -1) >= 0:
 				_wince(e.target, d)
 		"cast":
+			if play(e.id, e.kind, "cast", e.get("lands", LANDS)):
+				return
 			# Units with no gun keep their blow for casting.
 			if Rich.has(e.kind) and D.UNITS.has(e.kind) and D.UNITS[e.kind].get("dmg", 0.0) <= 0.0 and Rich.count(e.kind, "hit") > 0:
 				# An abductor only winds up: its blow has a tongue drawn in, and the real one is drawn by kits.gd.
@@ -97,6 +119,10 @@ func advance(dt: float) -> void:
 		_hurt[id].t += dt
 		if _hurt[id].t > FLINCH:
 			_hurt.erase(id)
+	for id: int in _shows.keys():
+		_shows[id].t += dt
+		if _shows[id].t >= SHOW[_shows[id].clip] + _shows[id].lands - LANDS:
+			_shows.erase(id)
 	for c: Dictionary in _claws:
 		c.t += dt
 	_claws = _claws.filter(func(c: Dictionary) -> bool: return c.t < CLAW)
@@ -108,6 +134,7 @@ func clear() -> void:
 	if painter != null:
 		painter.calm(seat)
 	_act.clear()
+	_shows.clear()
 	_hurt.clear()
 	_claws.clear()
 	_held.clear()
@@ -133,6 +160,7 @@ func attack_pose(id: int, ready: float, busy: bool) -> int:
 	return 0
 
 
+const LIFTS := 0.4 # how far through its rest a heavy weapon (a kind with a clip `lift`) begins to go up
 const LOADS := 4 # frames a wind-up needs to show a whole reload
 const HIT_AT := [0.045, 0.1, 0.19] # seconds into a blow at which each of its frames gives way to the next
 
@@ -140,6 +168,10 @@ const HIT_AT := [0.045, 0.1, 0.19] # seconds into a blow at which each of its fr
 ## Strides a walking body has taken, whole cycles: feet and their dust keep step by it. Long legs take fewer.
 static func gait(kind: String, id: int, time: float, speed: float) -> float:
 	return time * speed * 0.62 / Rich.grown(kind) + id * 0.37
+
+
+static func lifted(load: float, n: int) -> int:
+	return mini(n - 1, int((load - LIFTS) / (1.0 - LIFTS) * n))
 
 
 ## Which animation of a rich sheet a body shows, and its frame. `o`: face, ready (the sim's wind-up
@@ -164,6 +196,9 @@ func clip(kind: String, id: int, o: Dictionary) -> Array:
 	var call: float = o.get("call", -1.0)
 	if call >= 0.0 and not pre and Rich.count(kind, "call") > 0:
 		return ["call", int(call * Rich.count(kind, "call"))]
+	if _shows.has(id) and not pre:
+		var show: Dictionary = _shows[id]
+		return [show.clip, shown(show.clip, show.t, Rich.count(kind, show.clip), show.lands)]
 	if _act.has(id):
 		var t: float = _act[id].t
 		var draw := _clip(kind, "wind", aim, pre) if t < 0.0 else []
@@ -189,6 +224,8 @@ func clip(kind: String, id: int, o: Dictionary) -> Array:
 		if n > 0:
 			return [walk, int(gait(kind, id, time, o.get("speed", 3.0) * (rush if runs else 1.0)) * n)]
 	var load: float = o.get("load", 0.0)
+	if load > LIFTS and Rich.count(kind, "lift") > 0:
+		return ["lift", lifted(load, Rich.count(kind, "lift"))]
 	if load > 0.0:
 		var full := _clip(kind, "wind", aim, pre)
 		if full[1] >= LOADS:
@@ -207,6 +244,8 @@ func plain(kind: String, id: int, face: float, walking: bool, load: float, busy:
 		var n := Rich.count(kind, "walk")
 		if n > 0:
 			return ["walk", int(gait(kind, id, time, speed) * n)]
+	if load > LIFTS and Rich.count(kind, "lift") > 0:
+		return ["lift", lifted(load, Rich.count(kind, "lift"))]
 	if load > 0.0:
 		var full := _clip(kind, "wind", Rich.aim(face), false)
 		if full[1] >= LOADS:
@@ -239,7 +278,7 @@ static func _clip(kind: String, name: String, aim: int, sieged: bool) -> Array:
 
 ## Whether a body is neither striking, flinching nor taking a stance: it only stands or walks.
 func calm(id: int) -> bool:
-	return not (_act.has(id) or _hurt.has(id) or _held.has(id))
+	return not (_act.has(id) or _shows.has(id) or _hurt.has(id) or _held.has(id))
 
 
 ## Offset (pixels), tilt (radians) and tint for a body this frame; `tile` is one tile in pixels.

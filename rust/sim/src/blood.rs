@@ -84,7 +84,7 @@ pub fn swathe(k: &Kind, power: f64, x: &mut Body, healed: f64) {
 }
 
 pub fn hurry(k: &Kind, x: &Body) -> f64 {
-    k.rushes.map_or(1.0, |more| 1.0 + more * (1.0 - x.hp / x.max_hp))
+    k.rushes.map_or(1.0, |more| 1.0 + more * (1.0 - maxf(0.0, x.hp) / x.max_hp))
 }
 
 pub const NEVER: i64 = -9;

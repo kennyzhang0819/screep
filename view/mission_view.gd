@@ -841,6 +841,12 @@ func place_some(_core: RefCounted) -> void:
 
 
 ## Everything that stands on the ground, from the back to the front.
+## How far above others on the ground a kind is drawn: a boss over all, and what hangs on him over himself.
+func top_of(kind: String) -> float:
+	var p: Dictionary = D.stats(kind).get("passive", {}) if D.UNITS.has(kind) else {}
+	return 1000.0 if p.get("leads", false) else 1001.0 if p.get("part", false) else 0.0
+
+
 func _draw_bodies(_doomed: Array, base: Transform2D) -> void:
 	if drawer != null:
 		var houses := [[], []]
@@ -857,7 +863,7 @@ func _draw_bodies(_doomed: Array, base: Transform2D) -> void:
 	_on_both(func() -> void:
 		for u: Dictionary in sim.units:
 			if kits.high(u) <= 0.0 and not sim.under(u) and _on_screen(u):
-				order.append(Vector2(u.pos.y + (1000.0 if D.stats(u.kind).get("passive", {}).get("leads", false) else 0.0), rows.size()))
+				order.append(Vector2(u.pos.y + top_of(u.kind), rows.size()))
 				rows.append([false, theirs, u])
 		for t: Dictionary in m.turrets:
 			if atk.view.grow(TILE * 2.0).has_point(px(t.pos)) and t.hp > 0.0:
@@ -948,7 +954,7 @@ func _draw_grip(u: Dictionary) -> void:
 	if b.is_empty() or not _on_screen(u):
 		return
 	var c := px(_unit_drawn(u))
-	kits.on_bug(self, b, c)
+	_other.kits.on_bug(self, b, c) # what they have laid on him is in their book
 	if b.stun > 0.0 and b.get("stasis", 0.0) <= 0.0:
 		var top := c - Vector2(0, _unit_dims(u).y * 0.5)
 		for i in 3:

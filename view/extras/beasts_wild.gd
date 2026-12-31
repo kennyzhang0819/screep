@@ -4,6 +4,7 @@ extends RefCounted
 
 const Pix := preload("res://view/pix.gd")
 const Rich := preload("res://view/rich.gd")
+const Flair := preload("res://view/flair.gd")
 const D := preload("res://sim/squad_defs.gd")
 const Wild := preload("res://sim/kit_beasts_wild.gd")
 const TILE := 48.0
@@ -26,12 +27,12 @@ func tick(dt: float) -> void:
 	var room: float = minf(1.0, v.atk._room())
 	for u: Dictionary in v.special():
 		var p: Dictionary = D.stats(u.kind).get("passive", {}).get("drags", {})
-		if p.is_empty() or not v._on_screen(u) or not Wild.drags(v.sim, u):
+		if p.is_empty() or Flair.LOOK.get(u.kind, {}).has("pulls") or not v._on_screen(u) or not Wild.drags(v.sim, u):
 			continue
 		# Sand runs over the floor to its jaws, from as far as it pulls.
 		for i in int(GRAINS * dt * room + randf()):
 			var off: Vector2 = Vector2.from_angle(randf() * TAU) * sqrt(randf_range(0.1, 1.0)) * p.radius * TILE
-			v.atk.dust(v.px(u.pos) + off, "leather" if randf() < 0.7 else "gold", 1, off.length() / FLOW * 0.9, {"dir": (-off).angle(), "cone": 0.15, "life": FLOW, "drag": 0.0})
+			v.atk.dust(v.px(u.pos) + off, "earth" if randf() < 0.7 else "grit", 1, off.length() / FLOW * 0.9, {"dir": (-off).angle(), "cone": 0.15, "life": FLOW, "drag": 0.0})
 
 
 func event(e: Dictionary) -> bool:

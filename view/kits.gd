@@ -39,12 +39,13 @@ const RAYS := {
 }
 const ZONES := ["fungus", "nuke", "yamato", "nova_ball", "stasis", "timewarp"] # drawn here, not in squad_view
 
-const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd"), preload("res://view/extras/casters.gd"), preload("res://view/extras/finishers.gd"), preload("res://view/extras/scent.gd"), preload("res://view/extras/guns.gd"), preload("res://view/extras/grows.gd"), preload("res://view/extras/late.gd"), preload("res://view/extras/beasts_wild.gd"), preload("res://view/extras/humans_fort.gd"), preload("res://view/extras/plants_bonds.gd"), preload("res://view/extras/humans_blood.gd")]
+const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd"), preload("res://view/extras/casters.gd"), preload("res://view/extras/finishers.gd"), preload("res://view/extras/scent.gd"), preload("res://view/extras/guns.gd"), preload("res://view/extras/grows.gd"), preload("res://view/extras/late.gd"), preload("res://view/extras/beasts_wild.gd"), preload("res://view/extras/humans_fort.gd"), preload("res://view/extras/plants_bonds.gd"), preload("res://view/extras/humans_blood.gd"), preload("res://view/extras/orcs.gd"), preload("res://view/extras/camps.gd"), preload("res://view/extras/ice.gd"), preload("res://view/extras/dragons.gd")]
 
 const GUNS_AT := 11 # guns.gd in EXTRAS
 const SCENT_AT := 10
 const LATE_AT := 13
 const ROLLS_AT := 7
+const ICE_AT := 20
 
 var v: Node2D:
 	set(to):
@@ -56,6 +57,8 @@ var v: Node2D:
 var _markers: Array = [] # the extras that draw something on bugs
 var _guns: RefCounted:
 	get: return extras[GUNS_AT]
+var ice: RefCounted:
+	get: return extras[ICE_AT]
 var _tinters: Array = [] # and those that colour units
 var extras: Array = EXTRAS.map(func(x: GDScript) -> RefCounted: return x.new()) # the later units' own looks
 var _time := 0.0
@@ -191,7 +194,7 @@ func event(e: Dictionary) -> bool:
 				if Rich.on:
 					v.atk.dust(at, "pink", 8, 120.0, {"life": 0.4, "delay": WIND + LASH})
 			elif Rich.on:
-				v.atk.dust(at + Vector2(0, 14), "leather", 3, 110.0, {"life": 0.35, "lift": -40.0, "g": 240.0})
+				v.atk.dust(at + Vector2(0, 14), "earth", 3, 110.0, {"life": 0.35, "lift": -40.0, "g": 240.0})
 			_yank = -1
 			return true
 		"sweep":
@@ -321,13 +324,15 @@ func _boom(e: Dictionary, at: Vector2) -> bool:
 		return false
 	var r: float = e.radius * TILE
 	match e.kind:
+		"quake", "nova": # of a cast that takes a while to come down, which has shown it all
+			return true
 		"nuke":
 			_clouds.append({"p": at, "r": r, "t": 0.0})
 			v.atk._quake(at, r)
 			v.fx.ring(at, Color.WHITE, r * 0.2, r * 1.3, 0.35, 5.0)
 			v.fx.ring(at, Color("ff9d2e"), r * 0.1, r * 1.1, 0.6, 4.0)
 			v.atk.dust(at, "fire", 60, r * 4.6, {"life": 1.0, "g": 200.0, "lift": -120.0})
-			v.atk.dust(at, "stone", 26, r * 3.4, {"life": 0.9, "g": 460.0, "lift": -170.0})
+			v.atk.dust(at, "grit", 26, r * 3.4, {"life": 0.9, "g": 460.0, "lift": -170.0})
 			for i in 22:
 				var out := Vector2.from_angle(i * TAU / 22.0) * Vector2(1.0, 0.6)
 				v.atk.puffs(at + out * r * 0.5, 1, r * 1.6, {"dir": out.angle(), "cone": 0.3, "life": 1.0, "delay": 0.05})
@@ -480,7 +485,7 @@ func _unit_tick(u: Dictionary, dt: float, room: float) -> void:
 		if u.shift > 0.0 and md.name == "siege" and randf() < 9.0 * dt * room:
 			v.atk.puffs(v.px(u.pos) + Vector2(randf_range(-34, 34), 26), 1, 40.0, {"small": true, "life": 0.5})
 		if u.shift > 0.0 and md.name == "burrow" and randf() < 26.0 * dt * room:
-			v.atk.dust(v.px(u.pos) + Vector2(randf_range(-14, 14), 18), "leather", 2, 130.0, {"dir": -PI / 2.0, "cone": 1.8, "life": 0.5, "g": 420.0, "lift": -50.0})
+			v.atk.dust(v.px(u.pos) + Vector2(randf_range(-14, 14), 18), "earth", 2, 130.0, {"dir": -PI / 2.0, "cone": 1.8, "life": 0.5, "g": 420.0, "lift": -50.0})
 	var sh: Dictionary = u.get("shade", {})
 	if not sh.is_empty() and sh.get("t", 1.0) > 0.0:
 		if randf() < 24.0 * dt * room:
@@ -520,7 +525,7 @@ func _changed(u: Dictionary, name: String) -> void:
 			v.atk._dig(at)
 		"land":
 			if u.air:
-				v.atk.puffs(at + Vector2(0, 24), 6, 120.0, {"col": "leather", "wide": 14.0, "life": 0.6})
+				v.atk.puffs(at + Vector2(0, 24), 6, 120.0, {"col": "earth", "wide": 14.0, "life": 0.6})
 			else:
 				v.atk._quake(at + Vector2(0, TILE * 0.35), TILE * 1.1)
 				v._shake = maxf(v._shake, 3.0)
@@ -546,7 +551,7 @@ static var _noted := {} # kind -> notes()
 static func notes(kind: String) -> bool:
 	var got: Variant = _noted.get(kind)
 	if got == null:
-		got = kind in NAMED or _stirs(kind) or [D.stats(kind), D.stats(kind, true)].any(func(s: Dictionary) -> bool:
+		got = kind in NAMED or _stirs(kind) or kind.begins_with("sea_") or [D.stats(kind), D.stats(kind, true)].any(func(s: Dictionary) -> bool:
 			var p: Dictionary = s.get("passive", {})
 			return TRAITS.any(func(t: String) -> bool: return p.has(t)) or p.get("aura", {}).has("for"))
 		_noted[kind] = got
@@ -556,7 +561,7 @@ static func notes(kind: String) -> bool:
 ## Whether the loops over units here and in extras/ may have something for this one: they ask v.special() for them. The library says the
 ## same after a tick (`noted` in rust/gd/src/lib.rs), and tools/paint_check.gd and tests/rust_check.gd that it leaves nobody out.
 static func special(u: Dictionary) -> bool:
-	return notes(u.kind) or u.firing or u.veil > 0.0 or u.get("holding", -1) >= 0 or u.get("ember", -1) >= 0 or u.get("court", 0) > 0 or not u.cargo.is_empty() or not u.get("links", []).is_empty() or MARKS.any(func(k: String) -> bool: return u.has(k))
+	return notes(u.kind) or u.firing or u.veil > 0.0 or u.get("holding", -1) >= 0 or u.get("ember", -1) >= 0 or u.get("court", 0) > 0 or u.get("wild", 0.0) > 0.0 or u.get("ablaze", 0.0) > 0.0 or u.get("frost", 0.0) > 0.0 or u.get("curse", 0) > 0 or not u.cargo.is_empty() or not u.get("links", []).is_empty() or MARKS.any(func(k: String) -> bool: return u.has(k))
 
 
 ## Whom an extra keeps in motion, by id.
@@ -735,7 +740,7 @@ func _horde(e: Dictionary, at: Vector2) -> void:
 			a.dust(at, "steel", 6, 140.0, {"life": 0.3, "g": 260.0})
 		"smash":
 			a._quake(at + Vector2(0, TILE * 0.3), e.radius * TILE)
-			a.dust(at, "stone", 16, 260.0, {"life": 0.6, "g": 420.0, "lift": -120.0, "wide": 20.0})
+			a.dust(at, "grit", 16, 260.0, {"life": 0.6, "g": 420.0, "lift": -120.0, "wide": 20.0})
 			v._shake = maxf(v._shake, 5.0)
 		"bile":
 			a.sheet("zb_burst", at, 0.45)
@@ -745,7 +750,7 @@ func _horde(e: Dictionary, at: Vector2) -> void:
 		"risen":
 			if Rich.has_fx("grave_open"):
 				a.sheet("grave_open", at + Vector2(0, 6 * T), 0.9)
-			a.dust(at + Vector2(0, 20), "leather", 10, 120.0, {"life": 0.6, "g": 320.0, "lift": -110.0})
+			a.dust(at + Vector2(0, 20), "earth", 10, 120.0, {"life": 0.6, "g": 320.0, "lift": -110.0})
 		"call":
 			a.star(at - Vector2(0, TILE * 0.5), "purple", true)
 			a.dust(at, "purple", 14, 110.0, {"life": 0.7, "lift": -40.0, "wide": 14.0})

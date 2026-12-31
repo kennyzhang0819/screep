@@ -4,6 +4,8 @@ extends RefCounted
 ## art it is drawn at TEXEL board units per art pixel, gliding by screen pixels, facing right, only mirrored.
 
 const Pix := preload("res://view/pix.gd")
+const D := preload("res://sim/squad_defs.gd")
+const Arena := preload("res://view/arena.gd")
 const DIR := "res://art/rich/"
 const T := 3.0 # board units per art pixel, as Pix.T
 const AIMS := [-60.0, -30.0, 0.0, 30.0, 60.0] # degrees a gun can point, facing right
@@ -11,12 +13,15 @@ const INKS := {"leaf": "1f5132", "cyan": "165f86", "gold": "864617", "leather": 
 const DIRS := 9 # directions of a turned effect, from straight up to straight down
 
 const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons",
-	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_new", "zombies_run", "zombie_hulk", "zombie_crawler", "zombie_brute", "zombie_small", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "beast_titan", "beast_dragon", "beast_rhino", "unit_ambulance", "unit_bomber", "unit_rover", "unit_battle_bus", "unit_thunderer", "unit_seed_gate", "unit_bear", "humans_late", "humans_fort", "beasts_late", "beasts_brood", "beasts_wild", "plants_late", "plants_bond", "plants_grown", "icons_more", "plants_more", "plants_heroes", "specials", "specials_more", "commands", "missions", "missions_more", "annexes", "town_marshal", "town_shepherd", "town_fence", "town_stoker", "town_architect", "town_gardener",
+	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_new", "zombies_run", "zombie_hulk", "zombie_crawler", "zombie_brute", "zombie_small", "orcs", "ice", "dragons", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "beast_titan", "beast_dragon", "beast_rhino", "unit_ambulance", "unit_bomber", "unit_rover", "unit_battle_bus", "unit_thunderer", "unit_seed_gate", "unit_bear", "humans_late", "humans_fort", "beasts_late", "beasts_brood", "beasts_wild", "plants_late", "plants_bond", "plants_grown", "icons_more", "plants_more", "plants_heroes", "specials", "specials_more", "commands", "missions", "missions_more", "annexes", "town_marshal", "town_shepherd", "town_fence", "town_stoker", "town_architect", "town_gardener",
 	"army_marshal", "army_shepherd", "army_fence", "army_stoker", "army_architect", "army_gardener", "army_homes", "portraits"] # manifests of kinds
-const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "beasts_brood", "beasts_wild", "humans_fort", "plants_bond", "plants_grown", "plants_more", "plants_heroes", "specials", "specials_more", "structures", "humans_late"] # manifests of effect sheets
+const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "beasts_brood", "beasts_wild", "humans_fort", "plants_bond", "plants_grown", "plants_more", "plants_heroes", "specials", "specials_more", "structures", "humans_late", "orcs", "ice", "dragons"] # manifests of effect sheets
 
 const SAME := {"slinger": "basic_b", "zombie": "basic", "zombie_c": "basic_c", "zombie_slinger": "basic_b", "zombie_runner": "runner", "zombie_brute": "brute",
-	"zombie_seer": "seer", "zombie_bloater": "bloater", "zombie_ghoul": "ghoul", "zombie_caller": "caller", "zombie_hulk": "hulk", "zombie_alpha": "hulk", "zombie_gravemaw": "crawler", "gravemaw": "crawler"} # a kind drawn with another's sheets
+	"zombie_seer": "seer", "zombie_bloater": "bloater", "zombie_ghoul": "ghoul", "zombie_caller": "caller", "zombie_hulk": "hulk", "zombie_alpha": "hulk", 
+	# waiting for their own sheets: their land is opened by taking its `until` out of data/rounds/zombies.json
+	"tomb_guard": "basic", "tomb_royal": "brute", "tomb_archer": "basic_b", "tomb_scarab": "runner", "tomb_cobra": "bloater", "tomb_worm": "brute", "tomb_scorpion": "crawler", "tomb_claw": "brute", "tomb_tail": "brute", "sea_crab": "brute", "sea_trident": "brute", "sea_jelly": "ghoul", "sea_siren": "seer", "sea_king": "hulk", "sea_hermit": "hulk", "sea_hermit_bare": "brute", 
+	"zombie_gravemaw": "crawler", "gravemaw": "crawler"} # a kind drawn with another's sheets
 
 ## The commander whose army is on screen, or "". A kind he has drawings of his own for, `<army>_<kind>`, wears them
 ## wherever it is shown (docs/missions/commanders.md).
@@ -37,6 +42,7 @@ static var _info := {} # kind -> its entry in a pack's manifest
 static var _fx := {} # effect sheet -> its entry in an effects manifest
 static var _tex := {} # file -> Texture2D
 static var keeps := false # whether somebody wants the pictures of the sheets for one of his own
+static var _like := {} # a kind with the rules of another and no sheets of its own -> whose it wears
 static var fresh := {} # file -> Image of those loaded since he took them
 static var _sheets := {} # name of a kind's art -> [its entry, its sheet, its still], looked up for every body in every frame
 static var _fx_sheets := {} # effect sheet -> [its cell, its picture]
@@ -52,6 +58,10 @@ static func enable(yes: bool) -> void:
 		on = not _info.is_empty()
 		for k: String in SAME if on else {}:
 			_info[k] = _info[SAME[k]]
+		for k: String in D.UNITS if on else {}:
+			if D.UNITS[k].has("like") and not _info.has(k):
+				_like[k] = SAME.get(D.UNITS[k].like, D.UNITS[k].like)
+				_info[k] = _info[_like[k]]
 
 
 static func _json(file: String) -> Dictionary:
@@ -103,7 +113,7 @@ static func cell_at(sheet: Texture2D, n: int, cell: int) -> Vector2:
 static func art(kind: String) -> String:
 	var name: Variant = _worn.get(kind)
 	if name == null:
-		name = army + "_" + kind if army != "" and _info.has(army + "_" + kind) else SAME.get(kind, kind)
+		name = army + "_" + kind if army != "" and _info.has(army + "_" + kind) else SAME.get(kind, _like.get(kind, kind))
 		_worn[kind] = name
 	return name
 
@@ -180,6 +190,30 @@ static func point(kind: String, what: String, angle: float) -> Vector2:
 	return Vector2(-p[0] if left(angle) else p[0], p[1]) * T
 
 
+## Where the eye of a body is in this frame of its clip, from its centre, or INF if nobody has marked it.
+static func eye(kind: String, anim: String, frame: int, angle: float) -> Vector2:
+	var i: Dictionary = _info[art(kind)]
+	if not i.has("eyes") or not i.anims.has(anim):
+		return Vector2.INF
+	var p: Array = i.eyes[int(i.anims[anim][0]) + posmod(frame, int(i.anims[anim][1]))]
+	return Vector2(-p[0] if left(angle) else p[0], p[1]) * T
+
+
+## What glows on a body that is hard to see: those pixels once more, at full strength. For nobody without "lights".
+static func draw_lights(ci: CanvasItem, kind: String, anim: String, frame: int, at: Vector2, flip: bool) -> void:
+	var i: Dictionary = _info[art(kind)]
+	if not i.has("lights") or not i.anims.has(anim):
+		return
+	var its := _cut(kind)
+	var n: int = int(i.anims[anim][0]) + posmod(frame, int(i.anims[anim][1]))
+	var cell: int = its[2]
+	var corner := Pix.snap(at - its[4] / 2.0)
+	for q: Array in i.lights[n]:
+		var from := Rect2(q[0], q[1], q[2], q[3])
+		var to := Vector2(cell - q[0] - q[2] if flip else q[0], q[1])
+		ci.draw_texture_rect_region(its[0], Rect2(corner + to * T, Vector2(-q[2] if flip else q[2], q[3]) * T), Rect2(from.position + Vector2(n % its[3], n / its[3]) * cell, from.size))
+
+
 static func has_point(kind: String, what: String) -> bool:
 	return _info[art(kind)].has(what)
 
@@ -224,6 +258,9 @@ static func _blit(ci: CanvasItem, t: Texture2D, src: Rect2, at: Vector2, flip: b
 
 # --- effect sheets ---
 
+static var land: Dictionary = Arena.DUST.grove # what "earth" and "grit" are where one fights
+
+
 static func has_fx(sheet: String) -> bool:
 	return _fx.has(sheet)
 
@@ -237,7 +274,7 @@ static func fx_cell(sheet: String) -> float:
 
 
 static func fx_row(sheet: String, name: String) -> int:
-	return maxi(0, (_fx[sheet].names as Array).find(name))
+	return maxi(0, (_fx[sheet].names as Array).find(land.get(name, name)))
 
 
 static func fx_frames(sheet: String) -> int:

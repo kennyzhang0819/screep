@@ -108,7 +108,7 @@ static func pay(sim: RefCounted, u: Dictionary, n: float) -> void:
 ## How much more a healer gives somebody by how little he has left.
 static func hurry(s: Dictionary, x: Dictionary) -> float:
 	var p: Dictionary = s.get("passive", {}).get("rushes", {})
-	return 1.0 if p.is_empty() else 1.0 + p.more * (1.0 - x.hp / x.max_hp)
+	return 1.0 if p.is_empty() else 1.0 + p.more * (1.0 - maxf(0.0, x.hp) / x.max_hp)
 
 
 ## A part of what he heals stays on the healed as a shield.

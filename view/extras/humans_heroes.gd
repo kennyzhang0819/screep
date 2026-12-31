@@ -156,8 +156,8 @@ func event(e: Dictionary) -> bool:
 		"reel":
 			var to: Vector2 = v.px(e.to)
 			v.atk.star(to, "white", true)
-			v.atk.dust(to, "stone", 12, 190.0, {"life": 0.5, "g": 420.0, "lift": -110.0})
-			v.atk.puffs(at + Vector2(0, 28), 5, 130.0, {"col": "leather", "wide": 12.0, "life": 0.6})
+			v.atk.dust(to, "grit", 12, 190.0, {"life": 0.5, "g": 420.0, "lift": -110.0})
+			v.atk.puffs(at + Vector2(0, 28), 5, 130.0, {"col": "earth", "wide": 12.0, "life": 0.6})
 			return true
 		"ignite":
 			var r: float = e.radius * TILE
