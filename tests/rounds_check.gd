@@ -721,7 +721,10 @@ func check_worth() -> void:
 	for n in range(1, 7):
 		expect(R.HOUSES.keys().all(func(k: String) -> bool: return R.units(k, R.stage({}, n)[0], R.stage({}, n)[1]) == n * R.HOUSES[k].units), "%d copies send the units of %d" % [n, n])
 		var two := R.stage(R.COMMANDERS.duplicator, mini(n, 4))
-		expect(R.units("wolf", two[0], two[1], 2) == mini(n, 4) * R.HOUSES.wolf.units, "with the Duplicator too")
+		expect(R.units("wolf", two[0], two[1], 2) == (n if n < 4 else 6) * R.HOUSES.wolf.units, "with the Duplicator too, and his level 3 is as many as anybody's (%d)" % n)
+	for level in range(1, R.LEVELS + 1):
+		var his: int = a_clash(a_town("duplicator", [[8, "thornblade", level]]), a_town("marshal", [[8, "guard"]]), 0.0).sides[0].units.size()
+		expect(his == R.HOUSES.thornblade.units * [1, 2, 6][level - 1], "a level %d of his sends %d to a fight" % [level, his])
 	for k: String in ["wolf", "archer", "bear", "mammoth", "conscript", "titan"] + by_head:
 		var was := 0.0
 		var units := 0

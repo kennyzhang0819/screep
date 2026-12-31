@@ -28,7 +28,7 @@ class Bench(balance.Bench):
     def wants(self, town):
         """How many units a town would send if there were no limit."""
         m = self.who[town["who"]].get("merge", self.rules["MERGE"])
-        return sum(self.houses[h["makes"]]["units"] * ((m * (int(h["level"]) - 1) or 1) + int(h.get("parts", 1)) - 1) for h in town["houses"] if h["makes"] in self.houses)
+        return sum(self.houses[h["makes"]]["units"] * (((self.rules["MERGE"] if int(h["level"]) >= self.rules["LEVELS"] else m) * (int(h["level"]) - 1) or 1) + int(h.get("parts", 1)) - 1) for h in town["houses"] if h["makes"] in self.houses)
 
 
 def looks(b, town):

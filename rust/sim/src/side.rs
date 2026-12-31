@@ -485,7 +485,8 @@ impl Side {
         let house = d.house(&d.kinds[h.makes].name).unwrap();
         let n = house.units;
         let twice = 1 + (self.who.brood.is_some() && d.kinds[h.makes].light) as i64;
-        let some = if h.level == 1 { [(1, h.parts), (1, 0)] } else { [(h.level, self.who.merge * (h.level - 1)), (1, h.parts - 1)] };
+        let of = if h.level >= self.r.LEVELS as i64 { self.r.MERGE as i64 } else { self.who.merge }; // R.level_units
+        let some = if h.level == 1 { [(1, h.parts), (1, 0)] } else { [(h.level, of * (h.level - 1)), (1, h.parts - 1)] };
         some.into_iter().filter(|g| g.1 > 0).map(|(level, times)| (level, n * times * twice)).collect()
     }
 

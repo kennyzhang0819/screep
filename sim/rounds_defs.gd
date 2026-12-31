@@ -265,9 +265,10 @@ static func most_parts(who: Dictionary, level: int) -> int:
 	return 1 if level >= LEVELS else merge(who) - int(level == 1)
 
 
-## Times the units of one copy that a level sends: those of every copy that is in it, `of` of which make a level (`merge`).
+## Times the units of one copy that a level sends: those of every copy that is in it, `of` of which make a level (`merge`). The highest is the same
+## for everybody, however few copies it took.
 static func level_units(level: int, of := MERGE) -> int:
-	return of * (level - 1) if level > 1 else 1
+	return (MERGE if level >= LEVELS else of) * (level - 1) if level > 1 else 1
 
 
 static func level_mult(level: int) -> float:
