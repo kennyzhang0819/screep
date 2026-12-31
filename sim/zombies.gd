@@ -17,10 +17,15 @@ func start(commander: String, game_seed: int, pack := "") -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash([game_seed, "zombies"])
 	acts = range(1, how_many() + 1).map(func(place: int) -> String:
-		var some := R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return int(a.place) == place) as Array
+		var some := lands(place)
 		return some[dice.randi_range(0, some.size() - 1)].id)
 	picks = range(1, goal() + 1).map(func(n: int) -> int: return dice.randi_range(0, armies(n, acts).size() - 1))
 	super(commander, game_seed, pack)
+
+
+## The lands a run may draw for an act: all but the parked ones.
+static func lands(place: int) -> Array:
+	return R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return int(a.place) == place and not a.get("parked", false))
 
 
 ## How many acts one after the other make a run.
@@ -40,7 +45,7 @@ func act() -> Dictionary:
 ## The act a stage is in; without `of`, ids by place, the first there is for it.
 static func act_at(n: int, of: Array = []) -> Dictionary:
 	var place := (n - 1) / LONG + 1
-	return R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return a.id == of[place - 1] if not of.is_empty() else int(a.place) == place)[0]
+	return lands(place)[0] if of.is_empty() else R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return a.id == of[place - 1])[0]
 
 
 ## Whether the enemies of a land are those of another time, as its own are not drawn yet.

@@ -79,7 +79,7 @@
 			]
 		},
 		{
-			"id": "desert", "name": "Desert", "place": 1, "arena": "desert",
+			"id": "desert", "name": "Desert", "place": 1, "parked": true, "arena": "desert",
 			"foes": {"name": "Tomb Guard", "face": "face_tomb", "color": "c8a24a", "camp": {"curse": {"less": 0.05, "most": 8}}},
 			"rounds": [
 				[
@@ -127,7 +127,7 @@
 			]
 		},
 		{
-			"id": "ocean", "name": "Ocean", "place": 2, "arena": "strand",
+			"id": "ocean", "name": "Ocean", "place": 2, "parked": true, "arena": "strand",
 			"foes": {"name": "The Deep", "face": "face_deep", "color": "3a8a9a", "camp": {"shield": {}}},
 			"rounds": [
 				[
@@ -202,7 +202,7 @@
 			]
 		},
 		{
-			"id": "snow", "name": "Snow", "place": 3, "arena": "snow",
+			"id": "snow", "name": "Snow", "place": 3, "parked": true, "arena": "snow",
 			"foes": {"name": "Ice Hunters", "face": "face_ice", "color": "6c89a3", "camp": {"frost": {"gap": 0.5, "most": 10, "less": 0.04, "time": 2.0, "rest": 4.0, "cure": 0.03}}},
 			"rounds": [
 				[

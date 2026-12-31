@@ -108,6 +108,8 @@ func check_armies() -> void:
 	expect(homes.values().all(func(l: Dictionary) -> bool: return l.size() == 1), "every enemy has one land")
 	var lands := func(place: int) -> Array: return R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return int(a.place) == place).map(func(a: Dictionary) -> String: return a.id)
 	expect(lands.call(1) == ["forest", "desert"] and lands.call(2) == ["ocean", "autumn"] and lands.call(3) == ["snow", "inferno"], "the lands of the three acts")
+	expect(range(1, 4).map(func(place: int) -> Array: return Zombies.lands(place).map(func(a: Dictionary) -> String: return a.id)) == [["forest"], ["autumn"], ["inferno"]], "of which one each is played, the others are parked")
+	expect(range(1, 4).all(func(place: int) -> bool: return Zombies.lands(place).all(func(a: Dictionary) -> bool: return not a.has("until"))), "and those have enemies of their own")
 	expect(Zombies.how_many() == 3 and a_run().goal() == 15, "three acts of five")
 	var used := {}
 	for r: Array in all:
@@ -183,8 +185,7 @@ func check_run() -> void:
 	var ways := {}
 	for i in 200:
 		ways["-".join(a_run("stoker", i).acts)] = true
-	var some := func(place: int) -> Array: return R.ZOMBIES.acts.filter(func(x: Dictionary) -> bool: return int(x.place) == place)
-	expect(ways.size() == some.call(1).size() * some.call(2).size() * some.call(3).size(), "every way through the lands comes to somebody (%s)" % [ways.keys()])
+	expect(ways.size() == Zombies.lands(1).size() * Zombies.lands(2).size() * Zombies.lands(3).size(), "every way through the lands comes to somebody (%s)" % [ways.keys()])
 	expect(a_run("stoker", 77).acts.size() == 3 and range(3).all(func(i: int) -> bool: return int(Zombies.act_at(i * 5 + 1, a.acts).place) == i + 1), "one land for each act")
 	for stage in range(1, 16):
 		var came := {}
@@ -289,7 +290,7 @@ func check_giants() -> void:
 
 ## The boss leads: he stands before all others, and his own do not stream past him while he fights.
 func check_boss() -> void:
-	for at: Array in [[5, 0], [5, 1], [10, 0], [10, 1], [10, 2]]:
+	for at: Array in [[5, 0], [5, 1], [10, 0], [10, 1]]:
 		var i: int = at[1]
 		var c := Clash.new()
 		c.open(a_run("marshal", 9).town().merged({"houses": range(12).map(func(p: int) -> Dictionary: return {"plot": p, "kind": "guard" if p > 7 else "archer", "makes": "guard" if p > 7 else "archer", "level": 3})}, true), Zombies.army(at[0], i), 4)
@@ -765,11 +766,13 @@ func check_still() -> void:
 	root.add_child(v)
 	await frames(3)
 	var at := [0, 0]
+	var through := ["forest", "autumn", "snow"] # where there are some who hide
 	for stage in range(1, 16):
-		for i: int in Zombies.armies(stage).size():
-			if at[0] == 0 and Zombies.army(stage, i).houses.any(func(h: Dictionary) -> bool: return h.kind == "zombie_lurker"):
+		for i: int in Zombies.armies(stage, through).size():
+			var its: Array = Zombies.army(stage, i, through).houses
+			if at[0] == 0 and its.size() >= 6 and its.any(func(h: Dictionary) -> bool: return h.kind == "ice_picker"):
 				at = [stage, i]
-	v.run.acts = ["forest", "ocean", "snow"]
+	v.run.acts = through
 	v.run.wins = at[0] - 1
 	v.run.round = at[0]
 	v.run.picks[at[0] - 1] = at[1]
@@ -783,7 +786,7 @@ func check_still() -> void:
 	var plots := {}
 	for u: Dictionary in bodies:
 		plots[u.plot] = true
-	expect(plots.size() >= 6 and bodies.any(func(u: Dictionary) -> bool: return u.kind == "zombie_lurker"), "an army on many plots, with some who hide")
+	expect(plots.size() >= 6 and bodies.any(func(u: Dictionary) -> bool: return u.kind == "ice_picker"), "an army on many plots, with some who hide")
 	var stirred := [0]
 	var watch := func(n: int) -> void:
 		for i in n:

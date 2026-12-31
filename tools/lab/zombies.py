@@ -38,7 +38,7 @@ def played(acts, lands):
         return [ruled(a, r) for l in lands.split(",") for a in acts if a["id"] == l for r in a["rounds"]]
     by, out = {x["id"]: x for x in acts}, []
     for place in range(1, 4):
-        a = next(x for x in acts if x["place"] == place)
+        a = next(x for x in acts if x["place"] == place and not x.get("parked"))
         if "until" in a:
             out += [by[r]["until"][i] if isinstance(r, str) else r for i, r in enumerate(a["until"])]
         else:
