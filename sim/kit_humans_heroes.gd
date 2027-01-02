@@ -284,7 +284,8 @@ static func _haul(sim: RefCounted, u: Dictionary, s: Dictionary) -> void:
 	sim._blink(u, r.to, r.room)
 	var a := D.spell(s, "harpoon")
 	for b: Dictionary in sim.within(s, r.to, a.radius):
-		b.stun = maxf(b.stun, a.stun)
+		if not sim.unbowed(b.kind):
+			b.stun = maxf(b.stun, a.stun)
 		sim._hurt_bug(b, r.dmg, 1.0, true)
 	sim.events.append({"type": "boom", "pos": r.to, "radius": a.radius, "kind": "harpooner"})
 	if not r.then.is_empty():

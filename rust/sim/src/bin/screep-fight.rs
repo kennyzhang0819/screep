@@ -1,12 +1,13 @@
 //! Plays fights without Godot.
 //!   screep-fight GAME fights JOBS OUT [threads]    answers the fights in JOBS, a JSON to a line, as tools/lab/worker.gd does
+//!   screep-fight GAME idle JOBS OUT                who stood about in them (tools/lab/idle.py)
 //!   screep-fight GAME compare JOBS FOLDER          holds them against the traces FOLDER/<line>.bin (tools/rust/trace.gd)
 //!   screep-fight GAME ported                       the houses whose units are ported
 //!   screep-fight GAME scripts                      one word for the scripts of a fight, but for the numbers read from them
 //!   screep-fight GAME shop                         one word for the script of the shop, if it can be played
 //!   screep-fight GAME numbers                      the numbers of the rules that are read from the scripts
 //!   screep-fight port                              which port this was built from
-use screep_sim::{fight, godot, trace, Data};
+use screep_sim::{data::Town, fight, godot, idle, trace, Data};
 use serde_json::{json, Value};
 use std::io::Write;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -80,6 +81,21 @@ fn run(args: &[String]) -> Result<bool, String> {
             f.flush().map_err(|e| e.to_string())?;
             let bad = rows.iter().filter(|r| r.get("error").is_some()).count();
             println!("{} fights in {took:.3} s on {threads} threads, {bad} refused", rows.len() - bad);
+        }
+        "idle" => {
+            // Who stood about in the fights of JOBS: tools/lab/idle.py.
+            let jobs = jobs(arg(2)?)?;
+            let rows = spread(jobs.len(), cores, |i| {
+                let one = || -> Result<Value, String> { Ok(idle::watch(&data, &Town::read(&data, &jobs[i]["a"])?, &Town::read(&data, &jobs[i]["b"])?, fight::seed_of(&jobs[i])?)) };
+                let mut row = one().unwrap_or_else(|why| json!({"error": why}));
+                row["key"] = jobs[i]["key"].clone();
+                row
+            });
+            let mut f = std::io::BufWriter::new(std::fs::File::create(arg(3)?).map_err(|e| e.to_string())?);
+            for r in &rows {
+                writeln!(f, "{r}").map_err(|e| e.to_string())?;
+            }
+            f.flush().map_err(|e| e.to_string())?;
         }
         "compare" => {
             let jobs = jobs(arg(2)?)?;

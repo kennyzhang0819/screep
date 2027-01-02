@@ -80,7 +80,7 @@ static func drags(sim: RefCounted, u: Dictionary) -> bool:
 static func _drag(sim: RefCounted, u: Dictionary, s: Dictionary, p: Dictionary) -> void:
 	for b: Dictionary in sim.near(u.pos, p.radius):
 		var x: Dictionary = b.body
-		if not x.has("rank") or x.air or x.moded or b.get("lift", 0.0) > 0.0 or b.get("hauled", -1) == sim.tick or D.stats(x.kind).speed <= 0.0:
+		if not x.has("rank") or x.air or x.moded or sim.unbowed(x.kind) or b.get("lift", 0.0) > 0.0 or b.get("hauled", -1) == sim.tick or D.stats(x.kind).speed <= 0.0:
 			continue
 		var k: Dictionary = D.BUGS[b.kind]
 		var gap: float = b.pos.distance_to(u.pos) - k.r - s.r - CLOSE

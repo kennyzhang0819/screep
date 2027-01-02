@@ -141,6 +141,17 @@ All in `sim/kit_bosses.gd`, and a rule of the unit's data, so any land can use a
 - **`returns`** is no boss's: whoever has it gets up once by himself, after `time` seconds with the share `hp` of his health, and is then as dead as anybody.
 - **`unbowed`:** nobody takes control of a boss, eats it whole or raises it again, or the fight would be over before it is one, and a form eaten would have no next.
 
+  **Nothing keeps a boss from attacking either, or moves it** (the owner, 2 January 2027: "immune to freeze effects or like effects that stop it from attacking"). It says so in its box. `check_steady` in `tests/zombies_check.gd` tries everybody who can do such a thing on every boss, and names a new unit that can and is not tried.
+
+  | A boss ignores | Of |
+  |---|---|
+  | stuns | Rhino, Mammoth, Pack Alpha, Thornblade, Titan, Sky Eagle, Harpooner, War Engine, Elder Bloom, Ironthorn and all others with a stun |
+  | freezing, sleep, fear, webs | Snapvine, Drowsebell, Gobbler, Hush Moss |
+  | being shut down, blinded, rooted | Hacker; Bloodsucker's haze; Sporecap's fungus |
+  | being lifted, pulled, dragged, thrown, led astray, eaten | Kite Bloom, Bloodsucker, Antlion, Raider, Sporecap, Mind Leech, Devourer |
+
+  **What still works:** all their damage; slows (Sapper, oil, Canopy Ark); poison; less armor; marks that add damage; Tangle Lily's shared damage; taunts, as it goes on attacking; lost energy and shields. Whoever casts for himself does not count a boss for what only stops: no trap, web, scream or sleep for it alone, and no lift or hook on it; what deals damage too is still used on it.
+
 Their health is a bar for each of them under the army's (`_draw_bosses` in `view/rounds_hud.gd`), in pieces for parts and forms.
 
 ## How hard it is

@@ -18,6 +18,7 @@ const Pairs := preload("res://tests/rounds_pairs.gd")
 const Heroes := preload("res://tests/rounds_heroes.gd")
 const Tips := preload("res://tests/rounds_tips.gd")
 const Picks := preload("res://tests/rounds_picks.gd")
+const Idle := preload("res://tests/rounds_idle.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
@@ -77,6 +78,7 @@ func _initialize() -> void:
 		check_pool()
 		Pairs.run(self)
 		Heroes.run(self)
+		Idle.check(self)
 	if part in ["", "rules"]:
 		Tips.all(self)
 		check_saves()
@@ -2705,6 +2707,8 @@ func check_view() -> void:
 			var n: Dictionary = v.card.numbers(got[1])
 			expect(n.has_all(["hp", "armor", "speed"]) and n.values().all(func(x: Dictionary) -> bool: return v.card.parts_of(x)[2] == 0), "%s as it is bought has nothing in brackets: %s" % [k, n.values().map(v.card.said_of)])
 			expect(v.card.squares_of(got[1]).all(func(q: Dictionary) -> bool: return not "From:" in q.tip), "%s has nothing from anybody" % k)
+			var tips := "\n".join(v.card.squares_of(got[1]).map(func(q: Dictionary) -> String: return q.tip))
+			expect(n.values().all(func(x: Dictionary) -> bool: return "%s: %s" % [x.name, v.card.said_of(x)] in tips), "%s has every number under a square" % k)
 			var last: float = v.card.TEXT_X + names.size() * (v.card.SQUARE + 6.0)
 			expect(last <= v.card.seat.size.x - v.card.aside, "and room for them"))
 	expect(not v.hud.mid_block().intersects(v.hud.shop_rect()) and v.hud.list_rect().end.y <= v.screen.end.y - v.hud.UNDER, "and nothing on top of another")
@@ -2897,7 +2901,7 @@ func check_view() -> void:
 	laid.dim = false
 	laid.erase("hush")
 	laid.merge({"slow_t": 0.0, "stun": 0.0, "pin": 0.0}, true)
-	_numbers(v, ours, laid)
+	await _numbers(v, ours, laid)
 	expect(Ui.board_px(Ui.HEAD, 2.0) > Ui.board_px(Ui.HEAD, 1.0) and Ui.board_px(Ui.HEAD, 1.0) > Ui.board_px(Ui.HEAD, 0.3) and Ui.board_px(Ui.BODY, 0.1) == 1, "numbers over units shrink with them as one zooms out")
 	foe.veil = 1e6
 	v.duel._watch()
@@ -3048,6 +3052,25 @@ func _numbers(v: Node2D, u: Dictionary, laid: Dictionary) -> void:
 	u.max_hp += 40.0
 	expect(said.call("hp") == "%s (+%s)" % [Words.num(base.hp.base), Words.num(40.0 + base.hp.now - base.hp.base)], "health is raw too, never a percentage (%s)" % said.call("hp"))
 	u.max_hp = kept[3]
+	# An open square keeps up, and the pointer on it does not bring back what a click has put away.
+	v._take([u.id])
+	await frames(2)
+	var at := func() -> Vector2: return v._hits.filter(func(h: Array) -> bool: return h[1] == "square:Defense")[0][0].get_center()
+	var told := func() -> bool:
+		Ui.seen_text = []
+		v.ui.queue_redraw()
+		await frames(3)
+		var out := "".join(Ui.seen_text.map(func(t: Array) -> String: return Ui.bare(t[0]))) # a bracket is written by itself
+		Ui.seen_text = null
+		return ("Health: " + said.call("hp")) in out
+	await click_at(at.call())
+	expect(v.card.opened() == "Defense" and v.selected == [u.id] and await told.call(), "a click on Defense shows its numbers")
+	var first: String = said.call("hp")
+	u.max_hp += 40.0
+	expect(await told.call() and said.call("hp") != first, "as they are now (%s)" % said.call("hp"))
+	u.max_hp = kept[3]
+	await click_at(at.call())
+	expect(v.card.opened() == "" and not await told.call(), "and another puts them away, with the pointer still there")
 	# Who gives it is in the tooltip of the square, and the statuses say nothing twice.
 	var ark: Dictionary = v.m._add_unit("canopy_ark", u.pos, 1, 0)
 	var flyer: Dictionary = v.m._add_unit("bat", u.pos, 1, 0)

@@ -54,6 +54,7 @@ struct Scratch {
     cap: Vec<f32>,
     sent: Vec<u8>,
     rolls: Vec<bool>,
+    slips: Vec<bool>,
     span: Vec<i32>,
     cell: Vec<i32>,
     moved: Vec<V2>,
@@ -119,6 +120,7 @@ pub struct Side {
     pub kills: i64, // of theirs that we saw fall
     serial: i64,
     pub routed: (i64, bool), // the tick it was last looked at, and what was seen
+    pub ways: crate::paths::Ways,
     bucket: Chains,
     s: Scratch,
 }
@@ -197,6 +199,7 @@ impl Side {
             cosy: (0.0, -9),
             serial: 0,
             routed: (-1, false),
+            ways: Default::default(),
             bucket: Chains::default(),
             s: Scratch::default(),
         }
@@ -317,7 +320,6 @@ impl Side {
             relit: false,
             limb: None,
             gone: false,
-            waited: false,
             idle: 0.0,
             holding: NONE,
             hold_t: 0.0,
@@ -382,9 +384,11 @@ impl Side {
             since: 0.0,
             left: INF,
             returning: false,
-            round: None,
+            path: None,
             trail: None,
-            veer: 0.0,
+            shut: 0,
+            tries: 0,
+            slips: 0,
         }
     }
 
@@ -1044,13 +1048,19 @@ impl Side {
         }
     }
 
-    pub fn afflict(&mut self, j: usize, chill: Option<(f64, f64)>, stun: f64) {
+    /// unbowed: one of theirs whom nothing keeps from attacking.
+    pub fn steady(&self, d: &Data, j: usize) -> bool {
+        d.kinds[self.shades[j].kind].unbowed
+    }
+
+    pub fn afflict(&mut self, d: &Data, j: usize, chill: Option<(f64, f64)>, stun: f64) {
+        let steady = self.steady(d, j);
         let b = &mut self.shades[j];
         if let Some((slow, time)) = chill {
             b.slow = maxf(if b.slow_t > 0.0 { b.slow } else { 0.0 }, slow);
             b.slow_t = maxf(b.slow_t, time);
         }
-        if stun > 0.0 {
+        if stun > 0.0 && !steady {
             b.stun = maxf(b.stun, stun);
         }
     }
@@ -1067,7 +1077,7 @@ impl Side {
 
     /// Throws one of theirs to `to`, or as near as there is floor on the way.
     pub fn fling(&mut self, c: &Ctx, j: usize, to: V2) {
-        if !c.other.all[j].unit {
+        if !c.other.all[j].unit || self.steady(c.d, j) {
             return;
         }
         let from = self.shades[j].pos;
@@ -1123,6 +1133,7 @@ impl Side {
         s.doze.clear();
         s.sent.clear();
         s.rolls.clear();
+        s.slips.clear();
         s.left_out.clear();
         let mut gone = 0;
         for &i in &self.bugs {
@@ -1147,6 +1158,7 @@ impl Side {
             s.doze.push(true);
             s.cross.push(if b.biting { 0.0 } else { 1.0 });
             s.sent.push(0);
+            s.slips.push(false);
             s.rolls.push(false);
             s.cap.push((k.speed * DT * self.r.PUSH_SPEED) as f32);
         }
@@ -1164,6 +1176,7 @@ impl Side {
                 s.side.push(2);
                 s.cross.push(0.0);
                 s.sent.push(0);
+                s.slips.push(false);
                 s.rolls.push(false);
                 s.cap.push(0.0);
                 continue;
@@ -1187,6 +1200,7 @@ impl Side {
             } else {
                 1
             });
+            s.slips.push(u.slips > self.tick);
             s.rolls.push(self.rolling(d, i));
             s.cap.push((k.speed * DT * self.r.PUSH_SPEED) as f32);
         }
@@ -1236,7 +1250,7 @@ impl Side {
                             continue;
                         }
                         let sj = s.side[j];
-                        if sj == 4 || si != sj && (si >= 3 || sj >= 3) || si == 1 && sj == 1 && s.rolls[i] != s.rolls[j] {
+                        if sj == 4 || si != sj && (si >= 3 || sj >= 3) || si == 1 && sj == 1 && s.rolls[i] != s.rolls[j] || si > 0 && sj > 0 && (s.slips[i] || s.slips[j]) {
                             continue;
                         }
                         let len = len2.sqrt();
@@ -1402,7 +1416,9 @@ impl Side {
             }
             let u = &mut self.all[i];
             let k = &d.kinds[u.kind];
-            let grid = if roll {
+            let grid = if u.slips > self.tick {
+                &s.foes
+            } else if roll {
                 &s.ahead
             } else if u.walking {
                 &s.stop

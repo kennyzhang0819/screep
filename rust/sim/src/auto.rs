@@ -33,18 +33,19 @@ impl Side {
             let u = &self.all[i];
             if !self.fights(d, i) {
                 self.follow(c, i, lead);
-            } else if !self.out(c, i) {
-                self.gather(c, i);
             } else if (d.kinds[u.kind].drones.is_some() || !u.cargo.is_empty()) && u.target != NONE {
                 // _carry_on: a carrier stands while its drones or riders have somebody.
                 if u.order != Order::Stop {
                     let at = u.pos;
                     self.order(c, i, Order::Stop, at);
                 }
-            } else if u.order == Order::Stop || u.waited {
-                self.all[i].waited = false;
+            } else if u.order == Order::Stop || u.target == NONE && u.order == Order::March && !self.marching {
+                // _go_on: after whoever is nearest now, not after where somebody was.
+                let (old, fresh) = (u.order_at, u.order == Order::Stop);
                 let at = self.goal(c, i);
-                self.order(c, i, Order::March, at);
+                if fresh || c.land.room_point(at).distance_to(old) > 1.5 {
+                    self.order(c, i, Order::March, at);
+                }
             }
         }
     }
@@ -54,7 +55,7 @@ impl Side {
         let goal = self.theirs(c);
         let (mut front, mut lead) = (INF, None);
         for &i in &self.units {
-            if self.fights(c.d, i) && self.out(c, i) {
+            if self.fights(c.d, i) {
                 let left = self.all[i].pos.distance_squared_to(goal);
                 if left < front {
                     front = left;
@@ -63,11 +64,6 @@ impl Side {
             }
         }
         lead
-    }
-
-    fn out(&self, c: &Ctx, i: usize) -> bool {
-        let u = &self.all[i];
-        u.gone || u.expires.is_some() || (u.pos.x as f64 - self.spot(c.land, c.d.gather.0, c.d.gather.1).x as f64) * self.ahead.x as f64 > 8.0
     }
 
     /// order(): one unit is told to go somewhere.
@@ -87,17 +83,6 @@ impl Side {
         if what == Order::Move {
             u.wind = 0.0;
         }
-    }
-
-    /// A place of its own among those who wait for the wave.
-    fn gather(&mut self, c: &Ctx, i: usize) {
-        if self.all[i].waited {
-            return;
-        }
-        self.all[i].waited = true;
-        let n = self.sent + self.all[i].id;
-        let at = self.spot(c.land, c.d.gather.0, c.d.gather.1) + v2(-self.ahead.x as f64 * (n / 7 % 4) as f64, (n % 7 - 3) as f64).mul(self.r.GATHER_APART);
-        self.order(c, i, Order::March, c.land.room_point(at));
     }
 
     /// Behind the first of the army, if there is one.
@@ -169,7 +154,7 @@ impl Side {
         let pos = u.pos;
         let mut foe = false;
         if let Some((reach, radius)) = mode.circle {
-            if let Some(at) = self.crowd(c, pos, reach, radius, 1, true) {
+            if let Some(at) = self.crowd(c, pos, reach, radius, 1, true, false) {
                 self.all[i].idle = 0.0;
                 if !self.all[i].moded || self.near(c, self.all[i].mark, radius).is_empty() {
                     self.set_mode(c, i, true, Some(at));
@@ -220,7 +205,7 @@ impl Side {
     }
 
     /// The place within `reach` of `mid` with the most enemies round it, if there are `least`.
-    fn crowd(&self, c: &mut Ctx, mid: V2, reach: f64, r: f64, least: i64, low: bool) -> Option<V2> {
+    fn crowd(&self, c: &mut Ctx, mid: V2, reach: f64, r: f64, least: i64, low: bool, stops: bool) -> Option<V2> {
         let mut foes = self.near(c, mid, reach);
         if low {
             foes = self.low(c, foes);
@@ -228,7 +213,7 @@ impl Side {
         let (mut best, mut most) = (None, least - 1);
         for n in (0..foes.len()).step_by((foes.len() / 10).max(1)) {
             let at = self.shades[foes[n]].pos;
-            let all = self.near(c, at, r).len() as i64;
+            let all = self.near(c, at, r).into_iter().filter(|&j| !stops || !self.steady(c.d, j)).count() as i64;
             if all > most && at.distance_to(mid) <= reach {
                 most = all;
                 best = Some(at);
@@ -305,13 +290,13 @@ impl Side {
         let u = &self.all[i];
         let reach = a.reach.unwrap_or(0.0);
         match a.spell {
-            Spell::Barrage | Spell::Meteor | Spell::Timewarp | Spell::NovaBall => self.crowd(c, u.pos, reach, a.radius, some, false),
-            Spell::Harpoon => self.crowd(c, u.pos, reach, a.radius, some, true).filter(|at| at.distance_to(u.pos) >= 1.5),
+            Spell::Barrage | Spell::Meteor | Spell::Timewarp | Spell::NovaBall => self.crowd(c, u.pos, reach, a.radius, some, false, false),
+            Spell::Harpoon => self.crowd(c, u.pos, reach, a.radius, some, true, false).filter(|at| at.distance_to(u.pos) >= 1.5),
             Spell::Yamato | Spell::Lift | Spell::FuseBomb => {
                 // Whoever in reach has the most health left that the ability can take.
                 let (mut best, mut most) = (None, if a.spell == Spell::FuseBomb { 100.0 } else { 150.0 });
                 self.each_near(c.d, c.land, u.pos, reach, |j, b| {
-                    let fits = b.pos.distance_to(u.pos) <= reach + c.d.kinds[b.kind].r && (a.spell != Spell::Lift || !b.lifted()) && (a.spell != Spell::FuseBomb || !b.fused);
+                    let fits = b.pos.distance_to(u.pos) <= reach + c.d.kinds[b.kind].r && (a.spell != Spell::Lift || !b.lifted() && !c.d.kinds[b.kind].unbowed) && (a.spell != Spell::FuseBomb || !b.fused);
                     if c.other.all[j].unit && b.hp > most && fits {
                         most = b.hp;
                         best = Some(b.pos);
@@ -319,7 +304,8 @@ impl Side {
                 });
                 best
             }
-            Spell::Nova | Spell::Fear => (self.near(c, u.pos, a.radius).len() as i64 >= some).then_some(u.pos),
+            Spell::Nova => (self.near(c, u.pos, a.radius).len() as i64 >= some).then_some(u.pos),
+            Spell::Fear => (self.near(c, u.pos, a.radius).into_iter().filter(|&j| !self.steady(c.d, j)).count() as i64 >= some).then_some(u.pos),
             Spell::Devour => {
                 let (mut best, mut most) = (None, 0.0);
                 for j in self.near(c, u.pos, reach) {
@@ -344,11 +330,11 @@ impl Side {
             Spell::Murk => self.shelter(c, i, reach, a.radius),
             Spell::Hush => self.quiet(c, i, reach, a.radius),
             Spell::Stasis => {
-                let at = self.crowd(c, u.pos, reach, a.radius, some, true)?;
+                let at = self.crowd(c, u.pos, reach, a.radius, some, true, true)?;
                 (!self.zones.iter().any(|z| z.does == Does::Trap && z.pos.distance_to(at) < z.radius * 2.0)).then_some(at)
             }
             Spell::Oil => {
-                let at = self.crowd(c, u.pos, reach, a.radius, some, true)?;
+                let at = self.crowd(c, u.pos, reach, a.radius, some, true, false)?;
                 (!self.zones.iter().any(|z| z.does == Does::Oil && z.pos.distance_to(at) < z.radius + a.radius * 0.5)).then_some(at)
             }
             Spell::Changeling => (!self.near(c, u.pos, 10.0).is_empty()).then_some(u.pos),

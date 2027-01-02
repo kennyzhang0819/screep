@@ -199,7 +199,7 @@ impl Side {
         u.walking = false;
         if self.held(c, i) || self.flees(c, i) {
             let u = &mut self.all[i];
-            u.push = 0.0;
+            u.push = if u.walking { 0.15 } else { 0.0 }; // whoever runs is no wall
             u.wind = 0.0;
             return;
         }
@@ -253,7 +253,12 @@ impl Side {
             let u = &mut self.all[i];
             let gap = u.pos.distance_to(at) - k.r - wide;
             u.aim = (at - u.pos).angle();
-            if gap <= reach + farther {
+            let lean = if self.held_up(i) { self.lean(k) } else { 0.0 };
+            let u = &mut self.all[i];
+            if gap <= reach + farther + lean {
+                if gap > reach + farther {
+                    u.shut = self.tick + self.r.WAY_WAITS as i64;
+                }
                 if u.dash > 0.0 {
                     self.land(c, i, k);
                 }
@@ -262,6 +267,8 @@ impl Side {
                     self.all[i].walking = true;
                     self.walk(c, i, k, at, k.speed, true);
                 }
+                self.all[i].tries = 0;
+                self.all[i].slips = 0;
                 self.attack(c, i, k, f);
                 return;
             }
@@ -366,7 +373,7 @@ impl Side {
         let (id, kind) = (u.id, u.kind);
         let at = u.pos + V2::from_angle(u.aim).mul(k.r);
         for j in self.within(c, Some(k), at, radius) {
-            self.afflict(j, None, stun);
+            self.afflict(c.d, j, None, stun);
         }
         tell!(self, "land", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "radius" => Val::Num(radius));
     }
@@ -436,6 +443,24 @@ impl Side {
             }
         }
         let (at, air) = (u.pos, u.air);
+        // Who is held up takes whom he has in reach, rather than go on for somebody he cannot get at.
+        if rank < 0 && !self.marching && self.held_up(i) {
+            let mut near_by = INF;
+            let mut best = None;
+            let able = [k.can_hit(false), k.can_hit(true) || k.armed() && c.other.routed(d)];
+            let lean = self.lean(k);
+            self.each_near(d, c.land, at, span + lean, |j, b| {
+                let far = b.pos.distance_to(at);
+                if able[d.kinds[b.kind].air as usize] && !(melee && b.lifted()) && far >= least && far < near_by {
+                    near_by = far;
+                    best = Some(j);
+                }
+            });
+            if best.is_some() {
+                self.all[i].target = self.foe_id(best.unwrap());
+                return best;
+            }
+        }
         let mut best = foe;
         let mut near_by = INF;
         let able = [k.can_hit(false), k.can_hit(true) || k.armed() && c.other.routed(d)];
@@ -583,7 +608,7 @@ impl Side {
                     if angle_difference(aim, (b.pos - pos).angle()).abs() < 0.55 {
                         let light = d.kinds[b.kind].light;
                         self.hurt(c, j, dps * DT * (1.0 + self.focus(i, k, light)) * k.edge(light), DT);
-                        self.afflict(j, k.chill, 0.0);
+                        self.afflict(c.d, j, k.chill, 0.0);
                     }
                 }
                 return;
@@ -636,7 +661,7 @@ impl Side {
                 let e = &d.kinds[b.kind];
                 if closest_on(b.pos, pos, end).distance_to(b.pos) <= width + e.r {
                     self.hurt(c, j, dmg * k.edge(e.light), 1.0);
-                    self.afflict(j, k.chill, k.stun);
+                    self.afflict(c.d, j, k.chill, k.stun);
                 }
             }
             tell!(self, "line", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(end), "dir" => Val::Num(aim), "width" => Val::Num(width));
@@ -649,7 +674,7 @@ impl Side {
                 if !self.shades[j].lifted() {
                     let light = d.kinds[self.shades[j].kind].light;
                     self.hurt(c, j, dmg * k.edge(light), 1.0);
-                    self.afflict(j, None, k.stun);
+                    self.afflict(c.d, j, None, k.stun);
                     self.envenom(c, i, k, j);
                 }
             }
@@ -737,8 +762,7 @@ impl Side {
         let mut speed = if self.marching && !k.leads { minf(speed, self.pace) } else { speed };
         speed *= self.haste(c, i);
         if self.all[i].air || k.stride {
-            let r = c.d.kinds[self.all[i].kind].r;
-            let to = if k.stride && !self.marching { self.bear_off(c.d, c.land, i, r, to) } else { to };
+            let to = self.round_them(c, i, to, to, speed);
             let u = &mut self.all[i];
             let dir = to - u.pos;
             u.pos = u.pos + dir.limit_length(speed * DT);
@@ -750,8 +774,7 @@ impl Side {
         let r = c.d.kinds[self.all[i].kind].r;
         let to = c.land.clamp_to_room(to, 0.35);
         let aim = self.waypoint(c.land, i, to, minf(r, self.r.WALL_R) - 0.03);
-        let aim = if self.marching { aim } else { self.bear_off(c.d, c.land, i, r, aim) };
-        let aim = self.way_round(c.d, c.land, i, r, aim, speed);
+        let aim = self.round_them(c, i, aim, to, speed);
         let u = &mut self.all[i];
         let dir = aim - u.pos;
         let step = u.pos + dir.limit_length(speed * DT);
@@ -803,155 +826,5 @@ impl Side {
         }
         u.left = far;
         p
-    }
-
-    /// Behind allies who stand and fight nobody queues: he bears off until his way is clear (sim/clash_side.gd).
-    fn bear_off(&mut self, d: &Data, land: &Land, i: usize, r: f64, aim: V2) -> V2 {
-        let (me, id) = (self.all[i].pos, self.all[i].id);
-        let way = aim - me;
-        let far = way.length();
-        if far < 0.5 {
-            return aim;
-        }
-        let span = minf(far, self.r.VEER_SEES);
-        if (self.tick + id) % self.r.VEER_LOOKS as i64 == 0 {
-            self.all[i].veer = self.veer(d, land, i, r, way, span);
-        }
-        let veer = self.all[i].veer;
-        if veer == 0.0 {
-            return aim;
-        }
-        me + V2::from_angle(way.angle() + veer).mul(span)
-    }
-
-    fn veer(&self, d: &Data, land: &Land, i: usize, r: f64, way: V2, span: f64) -> f64 {
-        let u = &self.all[i];
-        let over = self.stats(d, i).stride;
-        let mut posts: Vec<(V2, f64)> = vec![];
-        for &j in self.units.iter().chain(&self.turrets) {
-            let x = &self.all[j];
-            if j == i || if x.unit { x.push > 0.0 || x.air || self.untouched(d, j) || self.stats(d, j).stride != over } else { over } {
-                continue;
-            }
-            let keep = r + d.kinds[x.kind].r - self.r.HUG;
-            if x.pos.distance_to(u.pos) < span + keep {
-                posts.push((x.pos - u.pos, keep));
-            }
-        }
-        if posts.is_empty() {
-            return 0.0;
-        }
-        let side = if u.veer != 0.0 {
-            signf(u.veer) as f64
-        } else {
-            (if (u.pos.y as f64) < self.r.MIDDLE { -1.0 } else { 1.0 }) * if way.x > 0.0 { 1.0 } else { -1.0 }
-        };
-        let ahead = way.angle();
-        for n in 0..=self.r.VEER_STEPS as i64 {
-            for turn in [side, -side].into_iter().take(if n == 0 { 1 } else { 2 }) {
-                let off = turn * n as f64 * self.r.VEER_STEP;
-                let to = V2::from_angle(ahead + off);
-                if n > 0 && !land.open((u.pos + to.mul(span)).floor()) {
-                    continue;
-                }
-                let clear = posts.iter().all(|&(p, keep)| {
-                    let along = p.dot(to);
-                    !(along > 0.0 && along <= span && (p - to.mul(along)).length() < keep)
-                });
-                if clear {
-                    return off;
-                }
-            }
-        }
-        0.0
-    }
-
-    /// Where a walker heads: `aim`, or the next step round those who stand in its way.
-    fn way_round(&mut self, d: &Data, land: &Land, i: usize, r: f64, aim: V2, speed: f64) -> V2 {
-        let tick = self.tick;
-        let u = &mut self.all[i];
-        u.still = if u.pos.distance_to(u.trod) < speed * DT * 0.3 { u.still + DT } else { minf(u.still, 0.0) };
-        u.trod = u.pos;
-        if let Some(w) = &mut u.round {
-            while w.i < w.pts.len() && u.pos.distance_to(w.pts[w.i]) < if w.i < w.pts.len() - 1 { 0.3 } else { 0.1 } {
-                w.i += 1;
-            }
-            u.best = INF;
-            u.since = 0.0;
-            if w.i < w.pts.len() && tick < w.until && u.still < 0.4 {
-                return w.pts[w.i];
-            }
-            u.round = None;
-            return aim;
-        }
-        if u.still < 0.1 {
-            return aim;
-        }
-        u.still = -0.5;
-        let pts = self.outline(d, land, i, r, aim);
-        if pts.is_empty() {
-            return aim;
-        }
-        let until = tick + (pts.len() as f64 * self.r.STRIDE / speed * R::TICK_HZ as f64 * 2.0) as i64 + R::TICK_HZ;
-        let first = pts[0];
-        self.all[i].round = Some(Round { pts, i: 0, until });
-        first
-    }
-
-    /// The shorter way round the solid bodies touching `u` on its way to `aim`, in steps of STRIDE.
-    fn outline(&self, d: &Data, land: &Land, i: usize, r: f64, aim: V2) -> Vec<V2> {
-        let me = self.all[i].pos;
-        let mut posts: Vec<(V2, f64)> = vec![];
-        let mut first: Option<usize> = None;
-        for &j in self.units.iter().chain(&self.turrets) {
-            let x = &self.all[j];
-            if j == i || x.unit && (x.push > 0.0 || x.walking || x.air || self.untouched(d, j) || self.stats(d, j).stride) {
-                continue;
-            }
-            let keep = r + d.kinds[x.kind].r - self.r.HUG;
-            let gap = me.distance_to(x.pos) - keep;
-            if gap < 0.15 && (aim - me).dot(x.pos - me) > 0.0 && first.is_none_or(|f| gap < me.distance_to(posts[f].0) - posts[f].1) {
-                first = Some(posts.len());
-            }
-            posts.push((x.pos, keep));
-        }
-        let Some(first) = first else { return vec![] };
-        let body = minf(r, self.r.WALL_R) - 0.03;
-        let mut best = vec![];
-        let mut least = INF;
-        for turn in [1.0, -1.0] {
-            let mut at = first;
-            let mut angle = (me - posts[at].0).angle();
-            let mut seen = vec![first];
-            let mut pts = vec![];
-            for _ in 0..self.r.ROUND_STEPS as usize {
-                angle += turn * self.r.STRIDE / posts[at].1;
-                let mut p = posts[at].0 + V2::from_angle(angle).mul(posts[at].1);
-                for j in 0..posts.len() {
-                    if j != at && p.distance_to(posts[j].0) < posts[j].1 - 0.001 {
-                        p = crossing_point(posts[at], posts[j], p);
-                        at = j;
-                        angle = (p - posts[j].0).angle();
-                        if !seen.contains(&j) {
-                            seen.push(j);
-                        }
-                        break;
-                    }
-                }
-                if !land.open(p.floor()) || land.clearance(p, body) < body {
-                    break;
-                }
-                pts.push(p);
-                if seen.iter().all(|&s| closest_on(posts[s].0, p, aim).distance_to(posts[s].0) > posts[s].1 - 0.02) {
-                    let far = pts.len() as f64 * self.r.STRIDE + p.distance_to(aim);
-                    if far < least {
-                        least = far;
-                        best = pts;
-                    }
-                    break;
-                }
-            }
-        }
-        best
     }
 }
