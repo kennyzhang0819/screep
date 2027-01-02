@@ -7,7 +7,6 @@ const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Zombies := preload("res://sim/zombies.gd")
 const Clash := preload("res://sim/clash.gd")
-const Camps := preload("res://sim/kit_camps.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const View := preload("res://view/rounds_view.gd")
 const Towns := preload("res://view/towns.gd")
@@ -18,10 +17,9 @@ const Picks := preload("res://tests/rounds_picks.gd")
 const Brief := preload("res://view/rounds_brief.gd")
 const Rich := preload("res://view/rich.gd")
 const DragonLook := preload("res://view/extras/dragons.gd")
+const Risen := preload("res://view/extras/zombies.gd")
 const Words := preload("res://view/words.gd")
 const Texts := preload("res://view/texts.gd")
-const Hud := preload("res://view/rounds_hud.gd")
-const Sprites := preload("res://view/sprites.gd")
 const Flair := preload("res://view/flair.gd")
 const Checks := preload("res://tests/rounds_check.gd")
 
@@ -56,7 +54,8 @@ func _initialize() -> void:
 		check_factions()
 		check_bosses()
 		check_dragons()
-		check_camps()
+		check_smash()
+		check_gimmicks()
 	if part in ["", "view"]:
 		await check_view()
 		await check_still()
@@ -125,6 +124,7 @@ func check_armies() -> void:
 			var many := 0
 			for h: Dictionary in town.houses:
 				used[h.kind] = true
+				used[D.stats(h.kind).get("passive", {}).get("spawn", {}).get("kind", h.kind)] = true
 				many += h.n
 				expect(R.HOUSES.has(h.kind) and h.level in range(1, R.LEVELS + 1) and h.n >= 1, "%s: nobody is called %s, or not so many of him, or of no such level" % [name, h.kind])
 			expect(many > 0 and many <= R.LIMIT, "%s has %d units, and all of them can come" % [name, many])
@@ -152,11 +152,6 @@ func check_armies() -> void:
 			else:
 				expect(boss.call(town) == (r[0] % Zombies.LONG == 0), "a boss comes at the end of the act, and only there (%s)" % r[3])
 			c.open({"who": "marshal", "houses": [], "hero": false}, town, 1)
-			var those: Array = c.sides[1].units.filter(func(u: Dictionary) -> bool: return not u.has("limb"))
-			var has := {"Light": func(u: Dictionary) -> bool: return D.stats(u.kind).weight == "light", "Armored": func(u: Dictionary) -> bool: return D.stats(u.kind).weight == "heavy", "Flyer": func(u: Dictionary) -> bool: return u.air,
-				"Stealth": func(u: Dictionary) -> bool: return D.stats(u.kind).get("passive", {}).has("hidden"), "Shielded": func(u: Dictionary) -> bool: return u.max_bark > 0.0}
-			var tags: Array = has.keys().filter(func(t: String) -> bool: return those.filter(has[t]).size() * 2 >= those.size())
-			expect(Hud.tags_of(town) == tags, "%s: its tags are what at least half of them are: %s, not %s" % [r[3], tags, Hud.tags_of(town)])
 			expect(c.sides[1].who.name == (land.foes.name if r[4] else R.ZOMBIES.who.name), "they fight under their name")
 	Zombies.early = false
 
@@ -405,7 +400,7 @@ func check_factions() -> void:
 	expect(is_equal_approx(f[2].aura_cut, D.stats("ice_lantern").passive.aura.cut), "a Totem protects who is near it")
 
 
-	# A Worm comes up behind, a Siren sings to sleep, a Jellyfish stuns, a Shaman heals, a Horned Drake shields and a War Drum hurries.
+	# A Worm comes up behind, a Siren sings to sleep, a Jellyfish stuns, a Shaman heals and a War Drum calls Grunts.
 	var seen := func(kind: String, against: String, far: float, seconds: float, what: Callable) -> bool:
 		var g := pair(against, kind, far)
 		for i in int(seconds * D.TICK_HZ):
@@ -416,94 +411,27 @@ func check_factions() -> void:
 	var ours := func(key: String) -> Callable: return func(m: Clash, _z: Dictionary) -> bool: return m.sides[1].shades.values().any(func(b: Dictionary) -> bool: return b.get(key, 0.0) > 0.0)
 	expect(seen.call("sea_jelly", "guard", 1.0, 20.0, ours.call("stun")), "a Jellyfish stuns")
 	expect(seen.call("sea_siren", "guard", 5.0, 20.0, func(m: Clash, _z: Dictionary) -> bool: return m.sides[1].events.any(func(e: Dictionary) -> bool: return e.get("type", "") == "cast" and e.get("ability", "") == "lull")), "a Siren sings")
-	var pack := bosses(["dragon_drake", "dragon_horn"])
-	var shielded := false
-	for i in 20 * D.TICK_HZ:
-		pack.step()
-		shielded = shielded or pack.sides[1].units.any(func(u: Dictionary) -> bool: return u.kind == "dragon_drake" and u.ward > 0.0)
-	expect(shielded, "a Horned Drake shields who is hit")
 	expect(seen.call("orc_shaman", "guard", 2.0, 20.0, func(_m: Clash, z: Dictionary) -> bool:
 		if z.hp == z.max_hp:
 			z.hp = z.max_hp * 0.2
 		return z.hp > z.max_hp * 0.2 + 30.0), "a Shaman heals")
-	expect(seen.call("orc_drum", "guard", 6.0, 1.0, func(_m: Clash, z: Dictionary) -> bool: return z.get("aura_rate", 0.0) > 0.0), "a War Drum hurries")
+	expect(seen.call("orc_drum", "guard", 6.0, 1.0, func(m: Clash, _z: Dictionary) -> bool: return m.sides[1].units.filter(func(u: Dictionary) -> bool: return u.kind == "orc_grunt" and u.has("expires")).size() == D.stats("orc_drum").passive.spawn.n), "a War Drum calls Grunts")
 
 
-## A fight of one house of ours against one of theirs who have this rule.
-func camp_fight(ours: String, theirs: Array, camp: Dictionary) -> Clash:
+## A fight of one house of ours against two of each of theirs.
+func duel_of(ours: String, theirs: Array) -> Clash:
 	var town := a_run().town()
 	town.houses = [{"plot": 9, "kind": ours, "makes": ours, "level": 1}]
 	var foes := Zombies.army(1, 0)
-	foes.foes = {"name": "Them", "camp": camp}
 	foes.houses = range(theirs.size()).map(func(i: int) -> Dictionary: return {"plot": 8 + i, "kind": theirs[i], "makes": theirs[i], "level": 1, "n": 2})
 	var c := Clash.new()
 	c.open(town, foes, 3)
 	return c
 
 
-## The one rule each faction has.
-func check_camps() -> void:
-	var land := func(id: String) -> Dictionary: return R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return a.id == id)[0].foes.camp
-	for a: Dictionary in R.ZOMBIES.acts:
-		for t: Dictionary in Texts.camp(a.foes):
-			expect(Sprites.pixel(t.icon) != null and t.name != "" and not "{" in Words.fill(t.says, t.of), "%s: its rule has a sign and is told in full: %s" % [a.id, Words.fill(t.says, t.of)])
-	# War Cry: all at once, for a while, and sooner with a drum.
-	var cry: Dictionary = land.call("forest").cry
-	var first := {}
-	for with: Array in [["orc_grunt"], ["orc_grunt", "orc_drum"]]:
-		var c := camp_fight("bear", with, {"cry": cry})
-		var cries: Array = []
-		for s: RefCounted in c.sides:
-			for u: Dictionary in s.units:
-				u.max_hp = 1e6
-				u.hp = 1e6
-		var calm: float = c.sides[1].unit_stat(c.sides[1].units[0], "rate")
-		while c.tick < 40 * D.TICK_HZ and cries.size() < 2:
-			c.sides[1].events.clear()
-			c.step()
-			for e: Dictionary in c.sides[1].events:
-				if e.type == "cry":
-					cries.append(c.tick)
-					var u: Dictionary = c.sides[1].units[0]
-					expect(e.ids.size() == c.sides[1].units.size() and is_equal_approx(u.wild, cry.time), "all of them cry out")
-					expect(is_equal_approx(c.sides[1].unit_stat(u, "rate") - u.aura_rate * D.stats(u.kind).rate * (1.0 + cry.rate), calm * (1.0 + cry.rate)), "and attack faster")
-		expect(cries.size() == 2, "again and again")
-		first[with.size()] = cries[-1] - cries[0] if cries.size() == 2 else 0
-	expect(absf(first[1] - cry.every * D.TICK_HZ) <= 2 and first[2] < first[1] * 0.7, "two living drums bring it sooner (%s)" % first)
-	# Infection: light ones get up on their side for a while, heavy ones do not.
-	var infect: Dictionary = land.call("autumn").infect
-	for kind: String in ["archer", "rhino"]:
-		var c := camp_fight(kind, ["zombie_brute"], {"infect": infect})
-		var many: int = c.sides[0].units.size()
-		c.sides[0].units[0].hp = 0.0
-		for i in 3:
-			c.step()
-		expect(c.sides[1].husks.size() == (1 if kind == "archer" else 0), "a fallen %s" % kind)
-		for i in int((infect.time + 0.2) * D.TICK_HZ):
-			c.step()
-		var up: Array = c.sides[1].units.filter(func(u: Dictionary) -> bool: return u.kind == infect.kind)
-		expect(up.size() == (1 if kind == "archer" else 0) and up.all(func(u: Dictionary) -> bool: return u.has("expires") and u.expires <= infect.life), "%s of %d gets up as a Zombie or not (%d)" % [kind, many, up.size()])
-	# Nothing of a rule lies on the land.
-	for a: Dictionary in R.ZOMBIES.acts:
-		expect(a.foes.camp.keys().all(func(k: String) -> bool: return k in ["cry", "curse", "infect", "shield", "frost", "ignite"]), "%s: its rule is in its units" % a.id)
-	# The deep: all have a shield, and the Sea King fills them once.
-	for k: String in R.ZOMBIES.houses:
-		expect(not k.begins_with("sea_") or k.begins_with("sea_hermit") or D.stats(k).get("bark", 0.0) > 0.0, "%s has a shield" % k)
-	var c := camp_fight("guard", ["sea_crab", "sea_king"], {"shield": {}})
-	var crab := named(c, "sea_crab")
-	var king := named(c, "sea_king")
-	crab.bark = 0.0
-	king.bark = 0.0
-	Camps.work(c.sides[1])
-	expect(crab.bark == 0.0, "the Sea King waits")
-	king.hp = king.max_hp * D.stats("sea_king").passive.renews
-	Camps.work(c.sides[1])
-	expect(crab.bark == crab.max_bark and king.has("renewed"), "until he has half his health, and then all shields are full")
-	crab.bark = 0.0
-	Camps.work(c.sides[1])
-	expect(crab.bark == 0.0, "once")
-	# A smash that takes a while: seen at once, felt later.
-	c = camp_fight("guard", ["ice_hunter"], {})
+## A smash that takes a while: seen at once, felt later.
+func check_smash() -> void:
+	var c := duel_of("guard", ["ice_hunter"])
 	var hunter := named(c, "ice_hunter")
 	var smash: Dictionary = D.stats("ice_hunter").ability
 	for u: Dictionary in c.sides[0].units:
@@ -522,60 +450,58 @@ func check_camps() -> void:
 			fell_at = i + 1
 	expect(absi(fell_at - int(smash.lands * D.TICK_HZ)) <= 1, "and smashes %d ticks later" % fell_at)
 	expect(c.sides[0].units.all(func(u: Dictionary) -> bool: return u.hp <= 1e6 - smash.dmg), "all round him")
-	# Ignite: whoever is hit burns, no harder for a second hit, and passes it on as he dies.
-	var ignite: Dictionary = land.call("inferno").ignite
-	c = camp_fight("guard", ["dragon_whelp"], {"ignite": ignite})
-	var ours: Array = c.sides[0].units
-	for u: Dictionary in ours:
-		u.max_hp = 1e5
-		u.hp = 1e5
-	var one: Dictionary = ours[0]
-	for i in 2:
-		c.sides[1]._hurt_bug(c.sides[1].find(one.id), 50.0)
-	expect(is_equal_approx(one.ablaze, ignite.time) and ours[1].get("ablaze", 0.0) == 0.0, "whoever is hit burns, and nobody else")
-	var had: float = one.hp
-	Camps.burn(c.sides[0], ignite)
-	expect(is_equal_approx(had - one.hp, ignite.dps * D.DT), "for so much a second, however often he was hit")
-	one.hp = 0.01
-	c.step()
-	c.step()
-	expect(not ours.has(one) or one.hp <= 0.0, "he dies of it")
-	expect(c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.get("ablaze", 0.0) > 0.0).size() == 1, "and sets one ablaze, the nearest")
-	expect(c.sides[1].zones.is_empty() and c.sides[0].zones.is_empty(), "with nothing on the ground")
-	# Frost: a stack for a hit but not for each, slower with each, frozen at the last, and off with healing.
-	var frost: Dictionary = land.call("snow").frost
-	c = camp_fight("guard", ["ice_picker"], {"frost": frost})
-	var side: RefCounted = c.sides[1]
-	var x: Dictionary = c.sides[0].units[0]
-	x.max_hp = 1e6
-	x.hp = 1e6
-	var quick: float = c.sides[0].unit_stat(x, "rate")
-	var b: Dictionary = side.find(x.id)
-	for i in 3:
-		side._hurt_bug(b, 50.0)
-	expect(x.frost == 1.0 and is_equal_approx(c.sides[0].unit_stat(x, "rate"), quick * (1.0 - frost.less)), "three hits at once are one of frost")
-	c.sides[0]._cured(x, 1.0 / frost.cure)
-	expect(x.frost == 0.0, "and healing takes it off")
-	x.frost = frost.most - 1.0
-	x.frost_at = 0
-	side._hurt_bug(b, 50.0)
-	expect(x.frost == 0.0 and b.stun >= frost.time and x.frost_at > c.tick, "at the last it freezes, and is left alone for a while")
-	# Curse: whoever kills one deals less, by blade and by shot, up to a limit.
-	var curse: Dictionary = land.call("desert").curse
-	for kind: String in ["guard", "archer"]:
-		c = camp_fight(kind, ["tomb_scarab"], {"curse": curse})
-		for u: Dictionary in c.sides[0].units:
-			u.max_hp = 1e6
-			u.hp = 1e6
-		var whole: float = c.sides[0].unit_stat(c.sides[0].units[0], "dmg")
-		for i in 40 * D.TICK_HZ:
+
+
+## What one sees of each faction by watching it: orcs are many, zombies get up once, dragons are few and have much health.
+func check_gimmicks() -> void:
+	var bodies := func(id: String) -> Array: # of every army of a land: [how many, the mean health of one]
+		var out: Array = []
+		for r: Array in R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return a.id == id)[0].rounds:
+			for its: Dictionary in r:
+				var n := 0
+				var hp := 0.0
+				for c: String in Zombies.PLACES:
+					for w: String in its.get(c, []):
+						if w != "":
+							n += int(w.get_slice(" ", 1))
+							hp += int(w.get_slice(" ", 1)) * D.stats(w.get_slice(" ", 0)).hp
+				out.append([n, hp / n])
+		return out
+	expect(bodies.call("forest").slice(2).all(func(x: Array) -> bool: return x[0] >= 20), "orcs are many from the second round on: %s" % [bodies.call("forest")])
+	expect(bodies.call("inferno").all(func(x: Array) -> bool: return x[0] <= 12 and x[1] >= 9000), "dragons are few and big: %s" % [bodies.call("inferno")])
+	for a: Dictionary in R.ZOMBIES.acts:
+		expect(a.foes.keys().all(func(k: String) -> bool: return k in ["name", "face", "color"]), "%s: no rule of a faction" % a.id)
+	# Who returns gets up where he fell, after a while, with part of his health, and only once.
+	var runs := func(c: Clash, seconds: float) -> void:
+		for i in int(seconds * D.TICK_HZ):
 			c.step()
-			if c.decided:
+	for kind: String in ["zombie", "zombie_brute", "zombie_ghoul", "zombie_hurler"]:
+		var back: Dictionary = D.stats(kind).passive.returns
+		var c := bosses([kind])
+		var at: Vector2 = named(c, kind).pos
+		named(c, kind).hp = 0.0
+		runs.call(c, back.time - 0.3)
+		expect(named(c, kind).is_empty() and c.sides[1].husks.size() == 1 and not c.over(), "%s lies there" % kind)
+		at = c.sides[1].husks[0].pos
+		for i in D.TICK_HZ:
+			c.step()
+			if not named(c, kind).is_empty():
 				break
-		var kills: Array = c.sides[0].units.map(func(u: Dictionary) -> int: return u.get("curse", 0))
-		expect(kills.reduce(func(sum: int, n: int) -> int: return sum + n, 0) == 2, "two dead, two curses (%s, %s)" % [kind, kills])
-		c.sides[0].units[0].curse = 3
-		expect(is_equal_approx(c.sides[0].unit_stat(c.sides[0].units[0], "dmg"), whole * (1.0 - 3 * curse.less)), "each takes its part of the damage")
+		var up := named(c, kind)
+		expect(not up.is_empty() and up.pos.distance_to(at) < 1.5 and is_equal_approx(up.hp, R.even(up.max_hp * back.hp)), "%s gets up there" % kind)
+		up.hp = 0.0
+		runs.call(c, 0.2)
+		expect(c.over() and c.result == 1 and c.sides[1].husks.is_empty(), "%s does so once" % kind)
+	# Who was eaten, and who was there only for a while, does not.
+	for key: String in ["eaten", "expires"]:
+		var c := bosses(["zombie"])
+		named(c, "zombie")[key] = 9.0
+		named(c, "zombie").hp = 0.0
+		runs.call(c, 0.2)
+		expect(c.sides[1].husks.is_empty(), "nobody returns with %s" % key)
+	for kind: String in ["zombie_bloater", "zombie_gravemaw"]:
+		expect(not D.stats(kind).passive.has("returns"), "%s stays down" % kind)
+	expect(Risen.over(0.0, 2.5) == 0.0 and Risen.over(1.0, 1.5) == 1.0 and Risen.over(2.5, 0.0) == 0.0, "he falls, lies and gets up")
 
 
 ## An army of bosses alone against a guard, with nobody able to hurt anybody but this test.
@@ -601,7 +527,7 @@ func named(c: Clash, kind: String) -> Dictionary:
 
 ## What a dragon's rule asks to be seen is drawn (view/extras/dragons.gd).
 func check_dragons() -> void:
-	var needs := {"dragon_whelp": ["walk", "wind", "hit"], "dragon_drake": ["walk", "loop@0", "loop@4"], "dragon_horn": ["walk", "hit", "cast"], "dragon_wyvern": ["walk", "hit", "cast"],
+	var needs := {"dragon_whelp": ["walk", "wind", "hit"], "dragon_drake": ["walk", "loop@0", "loop@4"], "dragon_horn": ["walk", "hit"], "dragon_wyvern": ["walk", "hit", "cast"],
 		"dragon_nest": ["call", "broke"], "dragon_near": ["walk", "lift", "hit", "fall", "rise"], "dragon_far": ["walk", "wind", "hit@0", "hit@4", "fall", "rise"]}
 	for k: String in needs:
 		expect(Rich.art(k) == k and needs[k].all(func(a: String) -> bool: return Rich.count(k, a) > 0), "%s has all its clips" % k)

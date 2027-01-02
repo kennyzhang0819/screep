@@ -1027,21 +1027,6 @@ SHOTS = {  # flying right, about their middle
 }
 
 
-def blaze(w, h, i, big):
-    """A wild one's eye: a hot core, and red tongues that blow back from it over the brow and down along the paint."""
-    px, m = {}, (h // 2 + (4 if big else 2), h // 2)
-    n = 10 if big else 7
-    for j, (slope, long, wide) in enumerate(((-.75, 1.0, 1), (-.25, .7, 1), (.9, .55, 1))):
-        l = n * long * (.75 + .35 * math.sin(2 * math.pi * (i / 6 + j * .37)))
-        for k in range(round(l) + 1):
-            x, y = m[0] - k, m[1] + round(slope * k + .7 * math.sin(2 * math.pi * (i / 6 - k * .16 + j * .3)))
-            for e in range((2 if k < l * .6 else 1)):
-                px[x, y + e] = ("fire", max(1, 4 - round(3 * k / max(1, l))) - (e and k > 1))
-    for a, b, s in ((0, 0, 5), (1, 0, 5), (0, 1, 4), (1, 1, 5), (-1, 0, 4)) + (((2, 0, 5), (2, 1, 4), (0, -1, 4), (1, -1, 5), (-1, 1, 3)) if big else ()):
-        px[m[0] + a, m[1] + b] = ("fire", s)
-    return px
-
-
 def build_fx():
     import fx
     names, rows, m, c = [], [], 11, 23
@@ -1057,7 +1042,6 @@ def build_fx():
         for deg in fx.DIRS:
             rows.append([fx.lined(tools[i % len(tools)].at((m, m), deg)) if name == "spear" else tools[i % len(tools)].at((m, m), deg) for i in range(3)])
     fx.sheet("shot_orcs", c, rows, names=names, dirs=9)
-    fx.sheet("wild", 25, [[blaze(25, 25, i, False) for i in range(6)], [blaze(25, 25, i, True) for i in range(6)]], names=["small", "big"])
 
 
 # --- the board --------------------------------------------------------------------------------------------

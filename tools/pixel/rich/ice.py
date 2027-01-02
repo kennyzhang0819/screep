@@ -554,65 +554,6 @@ def build():
 
 # --- effects --------------------------------------------------------------------------------------------
 
-def shards(w, stage, seed):
-    """Frost at somebody's feet: low crystals that lean away from him on both sides, `stage` 0 to 4, about (0, 0). On a giant there are more of
-    them and not much bigger ones, so that one still sees whom they are on."""
-    c, h = Zed(), 20 if w < 30 else 26
-    n = 3 + round((stage + 1) * (1 + w / 26))
-    its = sorted(((rnd(i, seed, 1) - .5) * w, i) for i in range(n))
-    for x, i in sorted(its, key=lambda q: abs(q[0])):  # the outer ones before the inner
-        side = x / (w / 2)
-        l = h * (.12 + .07 * stage) * (.6 + .8 * rnd(i, seed, 2)) * (.5 + .6 * abs(side))
-        y = round(2.4 * math.sqrt(max(0, 1 - side * side)) * (1 if i % 3 else -1)) - 2
-        c.spine(X, [(x, y), (x + side * l * .3, y - l * .6), (x + side * l * .55, y - l)], max(2, l * .4), 1, ICE, 2 + i % 2, 5)
-    for i in range(1 + stage):
-        side = 1 if i % 2 else -1
-        x = side * w * (.3 + .22 * rnd(i, seed, 5))
-        c.tuft(X, (x + 2, round(3 * rnd(i, seed, 6)) - 1), 180, 4 + 3 * rnd(i, seed, 7), 2, FUR, 4, 0, 1)
-    return c
-
-
-CHUNKS = (  # of the ice that shuts round somebody, one unit wide and high, feet at 0: outline, how light, its crease
-    ([(-.54, .02), (-.58, -.24), (-.5, -.5), (-.4, -.46), (-.38, -.2), (-.32, 0)], 2, (1, 4)), ([(-.55, -.46), (-.57, -.74), (-.52, -.96), (-.41, -.86), (-.37, -.68), (-.43, -.43)], 3, (2, 5)),
-    ([(-.4, -.8), (-.24, -.98), (-.06, -1.02), (-.08, -.92), (-.28, -.76)], 4, (1, 3)), ([(-.08, -1.03), (.17, -1.24), (.3, -.94), (.24, -.86), (.08, -.95), (-.08, -.93)], 5, (1, 4)),
-    ([(.24, -.93), (.41, -1.02), (.5, -.82), (.52, -.62), (.43, -.58), (.36, -.76), (.22, -.86)], 4, (1, 4)), ([(.5, -.64), (.56, -.4), (.52, -.18), (.42, -.2), (.42, -.6)], 4, (0, 3)),
-    ([(.56, -.24), (.58, 0), (.3, .03), (.34, -.14), (.46, -.22)], 3, (0, 3)), ([(-.4, .03), (-.34, -.18), (-.16, -.24), (-.04, -.12), (-.08, .05)], 3, (2, 4)), ([(-.1, .05), (-.04, -.16), (.12, -.13), (.22, -.22), (.36, -.1), (.34, .04)], 4, (2, 5)))
-
-
-def glass(w, h):
-    """What is between the chunks, laid over whoever is in it half seen through."""
-    hull = [(-.5, 0), (-.54, -.24), (-.47, -.6), (-.4, -.8), (-.2, -.98), (.1, -1.04), (.34, -.88), (.5, -.6), (.54, -.2), (.5, 0)]
-    c = Zed({q: (ICE, 3) for q in fill([(x * w, y * h) for x, y in hull])})
-    for pts, s in (([(-.3, -.2), (-.34, -.7), (-.12, -.9), (-.02, -.5)], 2), ([(.1, -.2), (.02, -.6), (.2, -.8), (.4, -.5), (.34, -.2)], 4)):
-        for q in fill([(x * w, y * h) for x, y in pts]):
-            c.px[q] = (ICE, s)
-    return c
-
-
-def block(w, h, frame):
-    """Ice shut round somebody: chunks at his feet and round him, clear in the middle, so that one sees who is in it. Frames 0 to 2 it closes, 3 to
-    5 light runs over it."""
-    c = Zed()
-    for i, (pts, s, (a, b)) in enumerate(CHUNKS):
-        if w > 60 and i in (1, 5):
-            pts = [(x, y + .12 if y > -.5 else y) for x, y in pts]
-        if frame == 0 and i not in (0, 6, 7, 8) or frame == 1 and i in (2, 3, 4):
-            continue
-        k = 1.0 if frame != 0 else .7
-        k *= .62 if w > 60 and i in (0, 6, 7, 8) else 1
-        its = [(x * w, y * h * k) for x, y in pts]
-        lit_ = frame >= 3 and i in ((1, 2, 7), (3, 4), (5, 6, 8))[frame - 3]
-        c.slab(X, its, ICE, min(5, s + lit_), (its[a], its[b]))
-        m = (sum(p[0] for p in its) / len(its), sum(p[1] for p in its) / len(its))
-        if w > 30:
-            c.crack(X, its[a], (m[0] + 1, m[1] - 1), (m[0], m[1] + h * .05))
-    if frame >= 2:  # what glints on the clear part
-        n = frame - 2
-        for x, y, l in ((-.22, -.72, .14), (-.17, -.74, .07), (.26, -.46, .1)):
-            c.stroke(X, [((x + .03 * n) * w, y * h), ((x + .03 * n - l * .6) * w, (y + l) * h)], ICE, 5)
-    return c
-
-
 LUMP = ["      BC    ", "   BCDDDE   ", "ABCDDDDDEEF ", " ABBCDDDDEFF", "   ABBCDDE  ", "      BCD   "], ["     BCD    ", "  BCCDDDDE  ", "ABBCDDDEEEFF", " ABBCCDDDEF ", "    BBCDDE  ", "       BC   "], ["      CD    ", "   BCCDDDE  ", " ABCDDDDDEFF", "ABBBCDDDDEF ", "   ABCCDDE  ", "      BC    "]
 BITS = [  # what flies off when ice breaks, in four turns each
     [[" DE ", "CDEF", "BCD "], ["CD ", "CDE", " EF", " F "], [" EF ", "BCDE", " BC "], [" DF", "CDE", "BC ", " B "]],
@@ -632,11 +573,6 @@ def build_fx():
             row.append(fx.lined(t.at((m, m), deg)))
         rows.append(row)
     fx.sheet("shot_ice", c, rows, names=["lump"], dirs=9)
-    move = lambda z, dx, dy: {(x + dx, y + dy): v for (x, y), v in z.px.items()}
-    for name, w in (("s", 22), ("m", 42), ("l", 92)):
-        cell = 2 * round(w * .8) + 1  # the feet of whoever is in it are at three quarters of it
-        fx.sheet("rime_" + name, cell, [[fx.lined(move(shards(w, k, v), cell // 2, cell * 3 // 4)) for k in range(5)] for v in range(3)], names=["a", "b", "c"])
-        fx.sheet("frozen_" + name, cell, [[fx.lined(move(block(w * 1.1, w * 1.08, k), cell // 2, cell * 3 // 4)) for k in range(6)], [fx.lined(move(glass(w * 1.1, w * 1.08), cell // 2, cell * 3 // 4))]], names=["block", "glass"])
     fx.sheet("bits_ice", 7, [[fx.lined({(x + 1, y + 1): (ICE, "ABCDEF".index(ch)) for y, r in enumerate(q) for x, ch in enumerate(r) if ch != " "}) for q in b] for b in BITS], names=["big", "small", "long"])
     glow = []
     for k in range(6):  # rays that turn about a lamp while it holds somebody
