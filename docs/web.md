@@ -12,6 +12,8 @@ node tools/web/try.js out=a.png # opens it in Chromium as a phone; its header li
 
 In the repository on GitHub: Settings, Pages, Source: **GitHub Actions**. From then on every push to `main` is on the page some minutes later, and the title page says which commit is on. To try a branch: Actions, Web, Run workflow (from `main`), and write its name into "Branch". It is then at `preview/<branch>/` beside the game, until the next build.
 
+An experiment without a grid, the branch `claude/banners`, is at `banners/` beside the game: every build takes along what is on that branch. If it does not build, or the branch is gone, it is missing there and the game is put up as ever.
+
 On an iPhone, Share, Add to Home Screen gives it an icon and the whole screen.
 
 ## What is behind the `?`
