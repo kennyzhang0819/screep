@@ -712,10 +712,7 @@ impl Side {
                 continue;
             }
             u.relit = true;
-            if h.life.is_some() {
-                u.expires = h.life;
-            }
-            u.hp = u.max_hp * h.hp.unwrap_or(part);
+            u.hp = h.hp.map_or(u.max_hp * part, |p| even(u.max_hp * p, self.r.EVEN));
             tell!(self, "relit", "id" => Val::Id(id), "kind" => Val::Kind(h.kind), "pos" => Val::At(pos));
         }
     }
@@ -1063,7 +1060,6 @@ impl Side {
                         crate::venom::cure(x, more, self.r.VENOM_CURE);
                         x.mend_by = id;
                         x.mend_until = until;
-                        self.thaw(v, more);
                     }
                 }
             }

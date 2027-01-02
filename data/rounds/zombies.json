@@ -13,10 +13,10 @@
 		"zombie_hulk": {"house": "infirmary", "tier": 5, "units": 1, "might": 0.5},
 		"zombie_alpha": {"house": "infirmary", "tier": 5, "units": 1, "boss": true},
 		"zombie_gravemaw": {"house": "infirmary", "tier": 5, "units": 1, "boss": true},
-		"orc_grunt": {"house": "infirmary", "tier": 1, "units": 3},
-		"orc_spear": {"house": "infirmary", "tier": 2, "units": 3},
-		"orc_boar": {"house": "infirmary", "tier": 3, "units": 2, "might": 0.7},
-		"orc_shaman": {"house": "infirmary", "tier": 2, "units": 2, "might": 0.7},
+		"orc_grunt": {"house": "infirmary", "tier": 1, "units": 8},
+		"orc_spear": {"house": "infirmary", "tier": 2, "units": 6},
+		"orc_boar": {"house": "infirmary", "tier": 3, "units": 4, "might": 0.7},
+		"orc_shaman": {"house": "infirmary", "tier": 2, "units": 4, "might": 0.7},
 		"orc_drum": {"house": "infirmary", "tier": 3, "units": 1, "might": 0.7},
 		"orc_warlord": {"house": "infirmary", "tier": 5, "units": 1, "boss": true},
 		"tomb_guard": {"house": "infirmary", "tier": 2, "units": 3},
@@ -54,33 +54,33 @@
 	"acts": [
 		{
 			"id": "forest", "name": "Forest", "place": 1, "arena": "grove",
-			"foes": {"name": "Orcs", "face": "face_orcs", "color": "6b8f3a", "camp": {"cry": {"first": 3.0, "every": 12.0, "time": 4.0, "rate": 0.5, "speed": 0.4, "by": "orc_drum", "sooner": 0.5}}},
+			"foes": {"name": "Orcs", "face": "face_orcs", "color": "6b8f3a"},
 			"rounds": [
 				[
-					{"name": "Grunts", "front": ["", "orc_grunt 1", "orc_grunt 1", ""]},
-					{"name": "Grunts and a Spear Thrower", "front": ["", "orc_grunt 1", "orc_grunt 1", ""], "middle": ["", "orc_spear 1", "", ""]}
+					{"name": "Grunts", "front": ["", "orc_grunt 4", "orc_grunt 4", ""]},
+					{"name": "Grunts and Spears", "front": ["", "orc_grunt 3", "orc_grunt 3", ""], "middle": ["", "orc_spear 1", "orc_spear 1", ""]}
 				],
 				[
-					{"name": "Spears behind Grunts", "front": ["", "orc_grunt 3", "orc_grunt 3", ""], "middle": ["", "orc_spear 2", "orc_spear 2", ""]},
-					{"name": "Boar Riders", "front": ["orc_boar 1", "orc_boar 1", "orc_boar 1", "orc_boar 1"]}
+					{"name": "Spears behind Grunts", "front": ["orc_grunt 5", "orc_grunt 5", "orc_grunt 5", "orc_grunt 5"], "middle": ["", "orc_spear 2", "orc_spear 2", ""]},
+					{"name": "Boar Riders", "front": ["orc_boar 1", "orc_boar 1", "orc_boar 1", "orc_boar 1"], "middle": ["orc_grunt 4", "orc_grunt 4", "orc_grunt 4", "orc_grunt 4"]}
 				],
 				[
-					{"name": "Shamans behind Grunts", "front": ["orc_grunt 5", "orc_grunt 5", "orc_grunt 5", "orc_grunt 5"], "middle": ["", "orc_shaman 2", "orc_shaman 2", ""]},
-					{"name": "Boars before Spears", "front": ["", "orc_boar 2", "orc_boar 2", ""], "middle": ["orc_spear 2", "orc_spear 3", "orc_spear 3", "orc_spear 2"]}
+					{"name": "Shamans behind Grunts", "front": ["orc_grunt 11", "orc_grunt 11", "orc_grunt 11", "orc_grunt 11"], "middle": ["", "orc_shaman 2", "orc_shaman 2", ""], "back": ["orc_spear 3", "", "", "orc_spear 3"]},
+					{"name": "Boars before Spears", "front": ["orc_grunt 9", "orc_boar 2", "orc_boar 2", "orc_grunt 9"], "middle": ["orc_spear 3", "orc_spear 4", "orc_spear 4", "orc_spear 3"]}
 				],
 				[
-					{"name": "War Drums", "front": ["orc_grunt 9", "orc_boar 4", "orc_boar 4", "orc_grunt 9"], "middle": ["", "orc_drum 1", "orc_drum 1", ""]},
-					{"name": "Drums behind Boars", "front": ["orc_boar 3", "orc_boar 3", "orc_boar 3", "orc_boar 3"], "middle": ["", "orc_drum 1", "orc_drum 1", ""], "back": ["orc_spear 3", "", "", "orc_spear 3"]}
+					{"name": "War Drums", "front": ["orc_grunt 13", "orc_grunt 13", "orc_grunt 13", "orc_grunt 13"], "middle": ["orc_spear 7", "orc_drum 1", "orc_drum 1", "orc_spear 7"]},
+					{"name": "Drums behind Boars", "front": ["orc_boar 3", "orc_boar 2", "orc_boar 2", "orc_boar 3"], "middle": ["orc_grunt 12", "orc_drum 1", "orc_drum 1", "orc_grunt 12"], "back": ["orc_spear 6", "", "", "orc_spear 6"]}
 				],
 				[
-					{"name": "The Warlord and his Grunts", "front": ["", "orc_warlord 1", "", ""], "middle": ["orc_grunt 5", "", "", "orc_grunt 5"], "back": ["orc_spear 3", "orc_shaman 1", "orc_shaman 1", "orc_spear 3"]},
-					{"name": "The Warlord and his Drums", "front": ["", "orc_warlord 1", "", ""], "middle": ["orc_boar 1", "orc_drum 1", "orc_drum 1", "orc_boar 1"], "back": ["orc_spear 3", "", "", "orc_spear 3"]}
+					{"name": "The Warlord and his Grunts", "front": ["", "orc_warlord 1", "", ""], "middle": ["orc_grunt 16", "", "", "orc_grunt 16"], "back": ["orc_spear 6", "orc_shaman 2", "orc_shaman 2", "orc_spear 6"]},
+					{"name": "The Warlord and his Drums", "front": ["", "orc_warlord 1", "", ""], "middle": ["orc_grunt 9", "orc_drum 1", "orc_drum 1", "orc_grunt 9"], "back": ["orc_spear 6", "", "", "orc_spear 6"]}
 				]
 			]
 		},
 		{
 			"id": "desert", "name": "Desert", "place": 1, "parked": true, "arena": "desert",
-			"foes": {"name": "Tomb Guard", "face": "face_tomb", "color": "c8a24a", "camp": {"curse": {"less": 0.05, "most": 8}}},
+			"foes": {"name": "Tomb Guard", "face": "face_tomb", "color": "c8a24a"},
 			"rounds": [
 				[
 					{"name": "Jackal Guards", "front": ["", "tomb_guard 2", "tomb_guard 1", ""]},
@@ -128,7 +128,7 @@
 		},
 		{
 			"id": "ocean", "name": "Ocean", "place": 2, "parked": true, "arena": "strand",
-			"foes": {"name": "The Deep", "face": "face_deep", "color": "3a8a9a", "camp": {"shield": {}}},
+			"foes": {"name": "The Deep", "face": "face_deep", "color": "3a8a9a"},
 			"rounds": [
 				[
 					{"name": "Crabs", "front": ["sea_crab 2", "sea_crab 2", "sea_crab 2", "sea_crab 2"], "middle": ["", "sea_trident 2", "sea_trident 2", ""]},
@@ -177,33 +177,33 @@
 		},
 		{
 			"id": "autumn", "name": "Autumn", "place": 2, "arena": "autumn",
-			"foes": {"name": "Zombies", "face": "face_zombies", "color": "79a657", "camp": {"infect": {"kind": "zombie", "time": 1.5, "life": 12.0}}},
+			"foes": {"name": "Zombies", "face": "face_zombies", "color": "79a657"},
 			"rounds": [
 				[
 					{"name": "Bloaters before Brutes", "front": ["zombie_bloater 4 3", "zombie_bloater 4 3", "zombie_bloater 4 3", "zombie_bloater 4 3"], "middle": ["zombie_brute 3 3", "zombie_brute 3 3", "zombie_brute 3 3", "zombie_brute 3 3"]},
-					{"name": "Ghouls over Brutes", "front": ["zombie_brute 3 3", "zombie_brute 3 3", "zombie_brute 3 3", "zombie_brute 3 3"], "middle": ["zombie_ghoul 6 3", "zombie_ghoul 6 3", "zombie_ghoul 6 3", "zombie_ghoul 6 3"]}
+					{"name": "Ghouls over Brutes", "front": ["zombie_brute 3 3", "zombie_brute 2 3", "zombie_brute 2 3", "zombie_brute 3 3"], "middle": ["zombie_ghoul 4 3", "zombie_ghoul 5 3", "zombie_ghoul 5 3", "zombie_ghoul 4 3"]}
 				],
 				[
-					{"name": "The dead rise", "front": ["zombie_brute 3 3", "zombie 16 3", "zombie 16 3", "zombie_brute 3 3"], "middle": ["", "zombie_caller 4 3", "zombie_caller 4 3", ""]},
-					{"name": "Slingers behind Brutes", "front": ["zombie_brute 3 3", "zombie_brute 3 3", "zombie_brute 3 3", "zombie_brute 3 3"], "middle": ["zombie_slinger 6 3", "zombie_slinger 6 3", "zombie_slinger 6 3", "zombie_slinger 6 3"]}
+					{"name": "The dead", "front": ["zombie_brute 3 3", "zombie 16 3", "zombie 16 3", "zombie_brute 3 3"], "middle": ["zombie_slinger 5 3", "zombie_slinger 4 3", "zombie_slinger 4 3", "zombie_slinger 5 3"]},
+					{"name": "Slingers behind Brutes", "front": ["zombie_brute 3 3", "zombie_brute 3 3", "zombie_brute 3 3", "zombie_brute 3 3"], "middle": ["zombie_slinger 5 3", "zombie_slinger 5 3", "zombie_slinger 5 3", "zombie_slinger 5 3"]}
 				],
 				[
-					{"name": "Hulks throw Zombies", "front": ["zombie_brute 3 3", "zombie_hurler 1 3", "zombie_hurler 1 3", "zombie_brute 3 3"], "middle": ["", "zombie_slinger 4 3", "zombie_slinger 4 3", ""]},
-					{"name": "Brutes rise", "front": ["zombie_brute 5 3", "zombie_brute 4 3", "zombie_brute 4 3", "zombie_brute 5 3"], "middle": ["", "zombie_caller 2 3", "zombie_caller 2 3", ""]}
+					{"name": "Hulks throw Zombies", "front": ["zombie_brute 2 3", "zombie_hurler 1 3", "zombie_hurler 1 3", "zombie_brute 2 3"], "middle": ["", "zombie_slinger 3 3", "zombie_slinger 3 3", ""]},
+					{"name": "Brutes", "front": ["zombie_brute 6 3", "zombie_brute 5 3", "zombie_brute 5 3", "zombie_brute 6 3"], "middle": ["", "zombie_slinger 3 3", "zombie_slinger 3 3", ""]}
 				],
 				[
-					{"name": "The swarm in the air", "front": ["zombie_ghoul 12 3", "zombie_hurler 1 3", "zombie_hurler 1 3", "zombie_ghoul 12 3"], "middle": ["zombie_ghoul 8 3", "zombie_slinger 5 3", "zombie_slinger 5 3", "zombie_ghoul 8 3"]},
-					{"name": "Hulks before Slingers", "front": ["zombie_bloater 5 3", "zombie_hurler 1 3", "zombie_hurler 1 3", "zombie_bloater 5 3"], "middle": ["zombie_slinger 5 3", "zombie_hurler 1 3", "", "zombie_slinger 5 3"]}
+					{"name": "The swarm in the air", "front": ["zombie_ghoul 9 3", "zombie_hurler 1 3", "zombie_hurler 1 3", "zombie_ghoul 9 3"], "middle": ["zombie_ghoul 6 3", "zombie_slinger 3 3", "zombie_slinger 3 3", "zombie_ghoul 6 3"]},
+					{"name": "Hulks before Slingers", "front": ["zombie_bloater 5 3", "zombie_hurler 1 3", "zombie_hurler 1 3", "zombie_bloater 5 3"], "middle": ["zombie_slinger 5 3", "", "", "zombie_slinger 5 3"]}
 				],
 				[
-					{"name": "The Crawler and the dead", "front": ["", "zombie_gravemaw 1 3", "", ""], "middle": ["zombie 7 3", "", "", "zombie 7 3"], "back": ["zombie_slinger 4 3", "zombie_caller 3 3", "zombie_caller 3 3", "zombie_slinger 4 3"]},
-					{"name": "The Crawler and its Ghouls", "front": ["", "zombie_gravemaw 1 3", "", ""], "middle": ["zombie_ghoul 11 3", "", "", "zombie_ghoul 11 3"], "back": ["zombie_brute 5 3", "", "", "zombie_brute 5 3"]}
+					{"name": "The Crawler and the risen", "front": ["", "zombie_gravemaw 1 3", "", ""], "middle": ["zombie 11 3", "", "", "zombie 11 3"], "back": ["zombie_slinger 6 3", "zombie_brute 2 3", "zombie_brute 2 3", "zombie_slinger 6 3"]},
+					{"name": "The Crawler and its Ghouls", "front": ["", "zombie_gravemaw 1 3", "", ""], "middle": ["zombie_ghoul 10 3", "", "", "zombie_ghoul 10 3"], "back": ["zombie_brute 5 3", "", "", "zombie_brute 5 3"]}
 				]
 			]
 		},
 		{
 			"id": "snow", "name": "Snow", "place": 3, "parked": true, "arena": "snow",
-			"foes": {"name": "Ice Hunters", "face": "face_ice", "color": "6c89a3", "camp": {"frost": {"gap": 0.5, "most": 10, "less": 0.04, "time": 2.0, "rest": 4.0, "cure": 0.03}}},
+			"foes": {"name": "Ice Hunters", "face": "face_ice", "color": "6c89a3"},
 			"rounds": [
 				[
 					{"name": "Pickers and Lancers", "front": ["ice_picker 3", "ice_lancer 1", "ice_lancer 2", "ice_picker 3"]},
@@ -229,23 +229,23 @@
 		},
 		{
 			"id": "inferno", "name": "Inferno", "place": 3, "arena": "inferno",
-			"foes": {"name": "Dragons", "face": "face_dragons", "color": "c02a1a", "camp": {"ignite": {"time": 3.0, "dps": 15.0, "jump": 3.0}}},
+			"foes": {"name": "Dragons", "face": "face_dragons", "color": "c02a1a"},
 			"rounds": [
 				[
-					{"name": "Drakes and Whelps", "front": ["dragon_drake 1", "dragon_drake 2", "dragon_drake 1", "dragon_drake 1"], "middle": ["dragon_whelp 3", "", "", "dragon_whelp 3"]},
+					{"name": "Drakes", "front": ["dragon_drake 1", "dragon_drake 2", "dragon_drake 1", "dragon_drake 1"]},
 					{"name": "Wyverns", "front": ["", "dragon_wyvern 2", "dragon_wyvern 1", ""], "middle": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"]}
 				],
 				[
 					{"name": "Egg Nests", "front": ["dragon_drake 1", "dragon_drake 1", "dragon_drake 1", ""], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
-					{"name": "Wyverns over Drakes", "front": ["", "dragon_drake 3", "dragon_drake 2", ""], "middle": ["", "dragon_wyvern 2", "dragon_wyvern 2", ""]}
+					{"name": "Wyverns over Drakes", "front": ["", "dragon_drake 2", "dragon_drake 2", ""], "middle": ["", "dragon_wyvern 2", "dragon_wyvern 2", ""]}
 				],
 				[
 					{"name": "Horned Drakes", "front": ["dragon_drake 2", "dragon_horn 1", "dragon_horn 1", "dragon_drake 1"], "middle": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"], "back": ["", "dragon_drake 1", "dragon_drake 1", ""]},
-					{"name": "Wyverns and Whelps", "front": ["dragon_wyvern 1", "dragon_wyvern 2", "dragon_wyvern 2", "dragon_wyvern 1"], "middle": ["dragon_whelp 4", "", "", "dragon_whelp 4"]}
+					{"name": "Wyverns and Drakes", "front": ["dragon_wyvern 1", "dragon_drake 2", "dragon_drake 1", "dragon_wyvern 1"], "middle": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"]}
 				],
 				[
 					{"name": "Nests behind horns", "front": ["dragon_drake 1", "dragon_horn 1", "dragon_horn 1", "dragon_drake 2"], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
-					{"name": "The brood", "front": ["dragon_drake 1", "dragon_drake 2", "dragon_drake 2", "dragon_drake 1"], "middle": ["dragon_wyvern 2", "dragon_wyvern 1", "", "dragon_wyvern 2"]}
+					{"name": "The brood", "front": ["dragon_drake 1", "dragon_drake 2", "dragon_drake 1", "dragon_drake 1"], "middle": ["dragon_wyvern 2", "dragon_wyvern 1", "", "dragon_wyvern 2"]}
 				],
 				[
 					{"name": "The dragons and their Drakes", "front": ["", "dragon_near 1", "", ""], "middle": ["", "", "dragon_far 1", ""], "back": ["dragon_drake 1", "", "", "dragon_drake 1"]},

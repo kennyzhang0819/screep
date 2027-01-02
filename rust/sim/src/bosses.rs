@@ -1,4 +1,5 @@
-//! sim/kit_bosses.gd: bodies that hang together of parts, twins who get each other up again, and those who leave another form of themselves.
+//! sim/kit_bosses.gd: bodies that hang together of parts, twins who get each other up again, those who leave another form of themselves, and the dead
+//! who get up once.
 use crate::body::*;
 use crate::data::{power, Data};
 use crate::land::Land;
@@ -50,7 +51,7 @@ impl Side {
     pub fn pass(&mut self, d: &Data, land: &Land, i: usize) {
         let u = &self.all[i];
         let k = &d.kinds[u.kind];
-        if u.expires.is_some() {
+        if u.expires.is_some() || u.eaten {
             return;
         }
         let husk = |kind: usize, time: f64, hp: f64, twin: Option<usize>| Husk {
@@ -65,12 +66,14 @@ impl Side {
             wave: false,
             hp: Some(hp),
             twin,
-            life: None,
         };
         let left = match (&k.twin, &k.next) {
             (Some(t), _) if self.lives(t.kind) => husk(u.kind, t.every, t.life, Some(t.kind)),
             (_, Some(n)) => husk(n.kind, n.every, 1.0, None),
-            _ => return,
+            _ => match k.returns {
+                Some((time, hp)) if !u.relit => husk(u.kind, time, hp, None),
+                _ => return,
+            },
         };
         self.husks.push(left);
     }
