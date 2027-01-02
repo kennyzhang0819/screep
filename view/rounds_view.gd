@@ -488,8 +488,6 @@ func more_squares(u: Dictionary) -> Array:
 	if sim.keen(u):
 		var pack: Dictionary = R.PACKS[sim.who.pack]
 		out.append({"icon": "icon_scent", "name": pack.trait, "tip": Words.fill(Texts.shared(u.kind, "Blood Scent"), pack.scent)})
-	for c: Dictionary in Texts.camp(sim.who):
-		out.append({"icon": c.icon, "name": c.name, "tip": Words.fill(c.says, c.of)})
 	return out
 
 
@@ -900,6 +898,12 @@ func _structure_under(p: Vector2) -> int:
 
 func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 	carry = {}
+	var on := _tap_ui(at, true)
+	if on.begins_with("square:"):
+		Sound.tap(on)
+		card.press(on.trim_prefix("square:"))
+		return
+	card.close()
 	if double and not menu and Motion.now - _tile.t < 0.35 and _over_ui(at) and _is_foe(_tile.id):
 		_keep_theirs(_tile.id, _tile.of)
 		return

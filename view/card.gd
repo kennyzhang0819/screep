@@ -9,21 +9,21 @@ const Texts := preload("res://view/texts.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Horde := preload("res://sim/horde.gd")
 const Squad := preload("res://sim/squad.gd")
+const Hand := preload("res://view/hand.gd")
 
 const HIGH := 144.0 # with one row of chips, which is always kept free so the card stays put
 const ROW := 22.0 # one more row of chips
 const TEXT_X := 98.0
 const SAID := 18 # the size of the words about a unit in its seat
-const SQUARE := 42.0 # what the numbers are under, as in StarCraft II: attack, defense, ability
+const SQUARE := 50.0 # what the numbers are under, as in StarCraft II: attack, defense, ability
+const APART := 5.0 # from one to the next
 const TRAIT_ICONS := {"rise": "icon_rise", "lays": "icon_lays", "calls": "icon_calls", "aura": "icon_rally", "consume": "icon_stim", "feasts": "icon_feasts", "drags": "icon_drags", "breeds": "icon_breeds", "thorns": "icon_barbs", "stalks": "icon_stalks", "mine": "icon_mine", "jolt": "icon_jolt", "shelter": "icon_shelter", "building": "icon_building", "twice": "icon_blood", "rage": "icon_blood", "tithe": "icon_blood", "stands": "icon_blood", "venom": "icon_venom", "seeds": "icon_bond", "reaps": "icon_venom", "bursts": "icon_venom", "dew": "icon_dew", "gleam": "icon_gleam", "grove": "icon_grove"} # what the square for a trait shows
 ## The icon of every status, by its name (tools/pixel/status.py draws them). Whatever is not here has a star.
 const STATUS := {"Frozen": "frozen", "Stunned": "stunned", "Lifted": "lifted", "Rooted": "rooted", "Slowed": "slowed", "Exposed": "exposed", "Taunted": "taunted", "Afraid": "afraid", "Silenced": "silenced",
 	"Temporary": "temporary", "Changing": "changing", "Underground": "underground", "Anchor": "anchored", "Kill Circle": "anchored", "Walker Form": "landed", "Detected": "seen", "Stealth": "invisible",
 	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Blood Scent": "scent", "Shrouded": "guarded", "Hatching": "changing", "Brooding": "changing", "Scraps": "scraps", "Sewn Up": "sewn", "Health": "health", "Armor": "armor",
 	"Guarded": "guarded", "Recharge": "recharge", "Den": "den", "Fed": "fed", "Healed": "healed", "Web": "web", "Fortified": "fortified", "Growing": "growing", "Winding Up": "winding", "Surging": "surging", "Laying": "laying", "Calling": "calling", "Warm": "warm", "Asleep": "asleep",
-	"Shut down": "shut", "Blinded": "blinded", "Corroded": "corroded", "Poisoned": "poisoned", "Tangled": "tangled", "Last Stand": "laststand", "Mirage": "mirage", "Controlled": "controlled", "War Cry": "rate", "Bubble": "barrier", "Burning": "heat", "Cursed": "afraid", "Frost": "frozen"}
-const GAP := 16.0 # between two columns of numbers
-const SHORT := {"rate": "Rate", "speed": "Speed"} # beside the squares
+	"Shut down": "shut", "Blinded": "blinded", "Corroded": "corroded", "Poisoned": "poisoned", "Tangled": "tangled", "Last Stand": "laststand", "Mirage": "mirage", "Controlled": "controlled", "Bubble": "barrier"}
 const TOLD := ["Damage", "Rate", "Health", "Armor"] # what the numbers in brackets say, and who gives it is by them: no status of its own
 const CRYSTAL_SAYS := "Lose it and the run ends. Attacks the closest enemy."
 const WALL_SAYS := "Blocks enemies."
@@ -32,6 +32,9 @@ var v: Node2D # the squad view
 var top := 0.0 # the upper edge of the card as last drawn
 var seat := Rect2() # where it has an area, the card fills it and draws no panel of its own
 var aside := 0.0 # how much of the seat's right end is for the words about the unit, or about the chip pointed at; 0 for tooltips
+var _about: Variant = null # whom the squares are of
+var _open := {} # the square that was clicked: {of, name}. Its numbers stay, and stay true, until the next click
+var _shut := "" # the one a click has just put away, which the pointer is still on
 var chips: Array = [] # what is shown: {rect, name, tip}, for tooltips
 
 
@@ -188,15 +191,14 @@ func _structure(t: Dictionary, edge: Color) -> void:
 		tags.append("%d s left" % ceili(t.life))
 	var k: float = clampf(t.hp / t.max_hp, 0.0, 1.0)
 	var left := [[ceili(t.hp - 0.01), ceili(t.max_hp - 0.01), Ui.BAD if edge == Ui.BAD or k <= 0.25 else v.AMBER if k <= 0.5 else v.SELECT]]
-	_draw_short(t, squares, said.get("says", ""), edge, {"name": turret_name(t), "left": left, "numbers": all, "tags": tags})
+	_draw_short(t, squares, said.get("says", ""), edge, {"name": turret_name(t), "left": left, "tags": tags})
 
 
 ## A mine on the ground, which has no health.
 func mine(z: Dictionary) -> void:
 	var said: Dictionary = Texts.structure("mine")
-	var all := {"dmg": {"name": "Damage", "base": z.dmg, "now": z.dmg, "tail": ""}}
-	var hit := "Damage: %s\nHits: ground\nSplash: %s tiles" % [said_of(all.dmg), Words.num(z.radius)]
-	_draw_short(z, [{"icon": "icon_attack", "name": "Attack", "tip": hit}], said.says, Ui.INK, {"name": "Mine", "icon": TRAIT_ICONS.mine, "left": [], "numbers": all, "tags": ["Structure"]})
+	var hit := "Damage: %s\nHits: ground\nSplash: %s tiles" % [said_of({"base": z.dmg, "now": z.dmg}), Words.num(z.radius)]
+	_draw_short(z, [{"icon": "icon_attack", "name": "Attack", "tip": hit}], said.says, Ui.INK, {"name": "Mine", "icon": TRAIT_ICONS.mine, "left": [], "tags": ["Structure"]})
 
 
 ## Where the zombies come from: how many waves, and a chip for each kind this round sends.
@@ -302,7 +304,7 @@ func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array
 
 ## A unit in its seat as StarCraft II shows one: what it has left under its picture, squares that tell the rest
 ## when pointed at, and what it is for.
-## `built` has what a structure shows in place of what is asked of a unit: {name, left, numbers, tags}.
+## `built` has what a structure shows in place of what is asked of a unit: {name, left, tags}.
 func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color, built := {}) -> void:
 	var ui: Node2D = v.ui
 	var name: String = built.get("name", "") if not built.is_empty() else v._name(u.kind)
@@ -317,7 +319,7 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color, built
 		v.hud.face(ui, u.kind, pic.grow(-Ui.P))
 	var left: Array = left_of(u, edge) if built.is_empty() else built.left
 	var said := left.map(func(l: Array) -> String: return "%d/%d" % [l[0], l[1]])
-	if Ui.low: # what it has at most is among the numbers
+	if Ui.low: # what it has at most is under Defense
 		said = range(left.size()).map(func(i: int) -> String: return said[i] if Ui.text_w(said[i]) <= TEXT_X - 14.0 else str(left[i][0]))
 	var big: float = Ui.TINY if said.any(func(t: String) -> bool: return Ui.text_w(t) > TEXT_X - 14.0) else Ui.BODY
 	for i in left.size():
@@ -328,18 +330,24 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color, built
 	var many: int = v.many(u) if built.is_empty() else 0
 	if many > 0:
 		Ui.text(ui, at + Vector2(Ui.text_w(name) + 12.0, 20), "×%d" % many, Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	_about = u.id if u.has("id") else u.pos
 	var asked: Array = []
+	var size := square_size(squares.size(), room)
+	var row := 34.0 if Ui.low else 36.0
 	for i in squares.size():
-		var r := Rect2(at + Vector2(i * (SQUARE + 6.0), 36), Vector2(SQUARE, SQUARE))
-		Ui.slot(ui, r, Ui.ACCENT if v._hot(r) else Ui.INK)
-		v._pixel_icon(ui, Sprites.pixel(squares[i].icon), r.get_center(), 28.0)
-		if v._hot(r):
-			asked = [r, squares[i].name, squares[i].tip]
-	var x := squares.size() * (SQUARE + 6.0) + 6.0
-	# On a phone the numbers have the room under the squares, as they are bigger: the tags are beside the squares then, and the statuses beside the name.
+		var r := Rect2(at + Vector2(i * (size + APART), row), Vector2(size, size))
+		var lit: bool = opened() == squares[i].name
+		var hot: bool = v._hot(r)
+		if _shut == squares[i].name and not hot:
+			_shut = ""
+		Ui.slot(ui, r, Ui.ACCENT if lit else Ui.MUTED if hot else Ui.INK, Ui.ACCENT.darkened(0.55) if lit else Ui.EMPTY)
+		v._pixel_icon(ui, Sprites.pixel(squares[i].icon), r.get_center(), 36.0)
+		v._hits.append([r, "square:" + squares[i].name])
+		if lit and asked.is_empty() or hot and not lit and _shut != squares[i].name and Hand.tells():
+			asked = [r, squares[i].name, squares[i].tip, true]
+	# On a phone the letters are bigger: the tags may take two lines, and the statuses are beside the name.
 	var tag := Ui.BODY if Ui.low else Ui.TINY
-	var tags := Rect2(at + Vector2(x, 36), Vector2(room - x, SQUARE)) if Ui.low else Rect2(at + Vector2(0, 87), Vector2(INF, 18))
-	_draw_numbers(Rect2(at + Vector2(0, 84), Vector2(room, 57)) if Ui.low else Rect2(at + Vector2(x, 36), Vector2(room - x, SQUARE)), numbers(u) if built.is_empty() else built.numbers)
+	var tags := Rect2(at + Vector2(0, row + size + 6.0), Vector2(room, 42)) if Ui.low else Rect2(at + Vector2(0, 91), Vector2(INF, 18))
 	var to := tags.position
 	for t: String in v.unit_tags(u) if built.is_empty() else built.tags:
 		var r := Rect2(to, Vector2(Ui.text_w(t, tag) + 12, 20 if Ui.low else 18))
@@ -352,9 +360,9 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color, built
 		Ui.text(ui, r.get_center(), t, tag, Ui.MUTED)
 		to.x += r.size.x + 4
 	chips.clear()
-	x = Ui.text_w(name) + 12.0 + (Ui.text_w("×%d" % many) + 12.0 if many > 0 else 0.0) if Ui.low else 0.0
+	var x := Ui.text_w(name) + 12.0 + (Ui.text_w("×%d" % many) + 12.0 if many > 0 else 0.0) if Ui.low else 0.0
 	for c: Dictionary in statuses(u) if built.is_empty() else []:
-		var r := Rect2(at + Vector2(x, 5 if Ui.low else 109), Vector2(28, 28))
+		var r := Rect2(at + Vector2(x, 3 if Ui.low else 112), Vector2(28, 28))
 		if x + r.size.x > room:
 			break
 		var col: Color = [Ui.BAD, Ui.FAINT, Ui.GOOD][int(c.good) + 1]
@@ -362,11 +370,35 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color, built
 		v._pixel_icon(ui, Sprites.pixel("status_" + icon_of(c)), r.get_center(), 20.0)
 		chips.append({"rect": r, "name": c.name, "tip": c.tip})
 		if v._hot(r):
-			asked = [r, c.name, c.tip + (("\n%.1f s left" % c.left) if c.left > 0.0 else "")]
+			asked = [r, c.name, c.tip + (("\n%.1f s left" % c.left) if c.left > 0.0 else ""), false]
 		x += r.size.x + 4
 	_say(Rect2(seat.end.x - aside + 12, seat.position.y + 12, aside - 26, seat.size.y - 20), desc, "", SAID)
-	if not asked.is_empty():
-		v._draw_tip(Rect2(asked[0].position.x, top, asked[0].size.x, 0), asked[1], asked[2])
+	if not asked.is_empty() and not v.menu:
+		var over := Rect2(asked[0].position.x, top, asked[0].size.x, 0)
+		if asked[3]: # a click has opened it: there is nothing to wait for
+			Ui.tip(ui, v.screen, over, asked[1], asked[2], v.TIP_W)
+		else:
+			v._draw_tip(over, asked[1], asked[2])
+
+
+## As big as they may be for so many: a thumb's on a phone.
+static func square_size(n: int, room: float) -> float:
+	return minf(Ui.thick(), floorf((room + APART) / maxi(n, 1)) - APART) if Ui.low else SQUARE
+
+
+## The square that is open, "" for none.
+func opened() -> String:
+	return _open.name if not _open.is_empty() and typeof(_open.of) == typeof(_about) and _open.of == _about else ""
+
+
+## A click on a square shows its numbers, and a second one puts them away.
+func press(name: String) -> void:
+	_shut = name if opened() == name else ""
+	_open = {"of": _about, "name": name} if _shut == "" else {}
+
+
+func close() -> void:
+	_open = {}
 
 
 ## Every status of a unit, what is bad for it first: what the enemy has laid on it, and its own. Its energy is none.
@@ -527,49 +559,6 @@ static func parts_of(n: Dictionary) -> Array:
 static func said_of(n: Dictionary) -> String:
 	var got := parts_of(n)
 	return got[0] + (" " + Ui.marked(got[1], got[2] > 0) if got[2] != 0 else "") + n.get("tail", "")
-
-
-## What it fights with, and what it holds out with. Where there is too little room, only whatever has changed and comes first; on a phone
-## health goes, which is under the picture.
-func _draw_numbers(r: Rect2, all: Dictionary) -> void:
-	var here := func(keys: Array) -> Array: return keys.filter(func(k: String) -> bool: return all.has(k))
-	var columns: Array = [here.call(["dmg", "rate", "range"]), here.call(["hp", "armor", "speed"])].filter(func(keys: Array) -> bool: return not keys.is_empty())
-	var big_as := Ui.BODY if Ui.low else Ui.TINY
-	var wide := columns.map(func(keys: Array) -> float: return _wide_of(keys, all, big_as))
-	var fits := func() -> bool: return wide.reduce(func(sum: float, w: float) -> float: return sum + w + GAP, -GAP) <= r.size.x
-	if Ui.low and not fits.call():
-		columns[-1].erase("hp")
-		wide[-1] = _wide_of(columns[-1], all, big_as)
-	if not fits.call():
-		var order: Array = here.call(["dmg", "armor", "speed", "rate", "hp", "range"])
-		var other := order.filter(func(k: String) -> bool: return parts_of(all[k])[2] != 0)
-		columns = [(other + order.filter(func(k: String) -> bool: return not k in other)).slice(0, 3)]
-		wide = [_wide_of(columns[0], all, big_as)]
-		if wide[0] > r.size.x:
-			return # the squares tell it too
-	var x := r.position.x
-	for i in columns.size():
-		var first := _label_w(columns[i], all, big_as)
-		for k in columns[i].size():
-			var n: Dictionary = all[columns[i][k]]
-			var got := parts_of(n)
-			var at := Vector2(x, r.position.y + (10.0 + k * 19.0 if Ui.low else 5.0 + k * 16.0))
-			var tail: String = n.tail.trim_suffix(" drones")
-			Ui.text(v.ui, at, SHORT.get(columns[i][k], n.name), big_as, Ui.MUTED if Ui.low else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
-			Ui.text(v.ui, at + Vector2(first, 0), got[0] + tail, big_as, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-			if got[2] != 0:
-				Ui.text(v.ui, at + Vector2(first + Ui.text_w(got[0] + tail, big_as) + 6.0, 0), got[1], big_as, Ui.UP if got[2] > 0 else Ui.DOWN, HORIZONTAL_ALIGNMENT_LEFT)
-		x += wide[i] + GAP
-
-
-func _label_w(keys: Array, all: Dictionary, big_as: float) -> float:
-	return keys.reduce(func(most: float, k: String) -> float: return maxf(most, Ui.text_w(SHORT.get(k, all[k].name), big_as) + 6.0), 0.0)
-
-
-func _wide_of(keys: Array, all: Dictionary, big_as: float) -> float:
-	return _label_w(keys, all, big_as) + keys.reduce(func(most: float, k: String) -> float:
-		var got := parts_of(all[k])
-		return maxf(most, Ui.text_w(got[0] + all[k].tail.trim_suffix(" drones"), big_as) + (6.0 + Ui.text_w(got[1], big_as) if got[2] != 0 else 0.0)), 0.0)
 
 
 ## Who gives what stands in brackets, unless it is a status that says so itself.

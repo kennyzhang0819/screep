@@ -188,10 +188,6 @@ const UNIT: Table<Body> = &[
     ("linked", |u| if u.risen > 0 { Not } else if u.linked != 0.0 { F(u.linked) } else { Ebb }),
     ("lives", |u| if u.lives > 0 { I(u.lives) } else { Not }),
     ("venom", |u| if u.venom > 0.0 { F(u.venom) } else { Ebb }),
-    ("ablaze", |u| if u.ablaze > 0.0 { F(u.ablaze) } else { Ebb }),
-    ("curse", |u| if u.curse > 0 { I(u.curse) } else { Not }),
-    ("frost", |u| if u.frost > 0.0 { F(u.frost) } else if u.frost_at > -999 { Ebb } else { Not }),
-    ("wild", |u| if u.wild > 0.0 { F(u.wild) } else { Ebb }),
     ("raged", |u| if u.raged != 0.0 { F(u.raged) } else { Ebb }),
     ("last_stand", |u| from_0(u.stood)),
     ("knot", |u| if u.knot.to >= 0 { I(u.knot.by) } else { Not }),
@@ -491,7 +487,7 @@ impl RustClash {
                         venom: u.venom,
                         grip: x.is_some_and(|x| x.stun > 0.0 || on(x.jam) || on(x.rend_t) || on(x.spotted) || on(x.doze) || on(x.stasis) || on(x.pin) || x.hush >= other.tick),
                         odd: kind.is_none() || s.who.dig_in.is_some(),
-                        noted: u.firing || u.veil > 0.0 || u.holding >= 0 || u.ember >= 0 || u.court > 0 || u.wild > 0.0 || u.ablaze > 0.0 || u.frost > 0.0 || u.curse > 0 || u.sewn > 0 || u.fed_tick >= 0 || u.aligned.is_some() || u.seen.is_some() || u.sham.is_some() || u.drones.is_some() || !u.links.is_empty() || !u.cargo.is_empty(), // Kits.special
+                        noted: u.firing || u.veil > 0.0 || u.holding >= 0 || u.ember >= 0 || u.court > 0 || u.sewn > 0 || u.fed_tick >= 0 || u.aligned.is_some() || u.seen.is_some() || u.sham.is_some() || u.drones.is_some() || !u.links.is_empty() || !u.cargo.is_empty(), // Kits.special
                         ..paint::Seen::default()
                     }
                 })
@@ -527,10 +523,10 @@ impl RustClash {
     }
 
     /// What a side is besides its bodies: [marching, routed, the state of its random numbers, whom it saw fall, the last id it gave, how many
-    /// of its army are gone, sleepers woken, steps of Blood Scent, how many it began with, with how much health, and how much of its shield everybody gets back a second, with the last tick of that, the plot of the house that lasted longest, and the seconds to the next War Cry].
+    /// of its army are gone, sleepers woken, steps of Blood Scent, how many it began with, with how much health, and how much of its shield everybody gets back a second, with the last tick of that, and the plot of the house that lasted longest].
     #[func]
     fn standing(&self, seat: i64) -> VarArray {
-        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.scent, s.began, s.whole, s.grove.0, s.grove.1, s.lasted, s.cry_in])
+        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.scent, s.began, s.whole, s.grove.0, s.grove.1, s.lasted])
     }
 
     /// Units that have come since they were last asked for, as [id, kind, rank], those who ride in others last: each wants a dictionary (`link`).
@@ -919,9 +915,6 @@ impl RustClash {
                 }
                 if let Some(t) = h.twin {
                     out.set("twin", d.kinds[t].name.as_str());
-                }
-                if let Some(life) = h.life {
-                    out.set("life", life);
                 }
                 for (key, gained) in [("grown", h.grown.hp), ("honed", h.grown.dmg)] {
                     if gained > 0 {

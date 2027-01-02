@@ -3,7 +3,6 @@ extends "res://view/mission_hud.gd"
 ## the commander, the copper and Ready, and the round and the score over the land. In a fight: how much of either army is left, who fights, the time that is left and the speed at the top, and the unit that was clicked. What is known of a unit stands
 ## in one box at the bottom, in both, once it is clicked. Then how it went. It only reads the run (`v.run`).
 
-const Texts := preload("res://view/texts.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Hand := preload("res://view/hand.gd")
 const Rich := preload("res://view/rich.gd")
@@ -13,7 +12,8 @@ const HEAD_H := 58.0 # the round and the score, over the land
 const SHOP_W := 224.0
 const FIGHT_H := 122.0 # the top of a fight, with the speed under the clock
 const FOOT_H := MID_H + 8.0
-const CARD_W := 816.0 # at most
+const CARD_W := 816.0 # at most, for many
+const ONE_W := 736.0 # and for one
 const ASIDE := 256.0 # of it for the words
 const SLOT_GAP := 6.0
 const BUST_W := 68.0 # a commander's picture
@@ -43,6 +43,7 @@ var _round := -1
 var _flights: Array = [] # units on their way from the plot that earned them to the shop: [what the slot holds, plot, when it leaves]
 var _looked: Array = [] # what looked_at() told last
 var _boxed_at := -INF # when the box at the bottom was last up
+var _crowd := false # the box at the bottom is about many
 var _tellers: Array = [] # the rectangles that only tell about themselves
 
 
@@ -134,7 +135,7 @@ func draw() -> void:
 func mid_block() -> Rect2:
 	var room: Rect2 = v.screen
 	var least := room.position.x + shop_w() + 8.0
-	var wide := minf(CARD_W, room.end.x - 8.0 - least)
+	var wide := minf(CARD_W if _crowd else ONE_W, room.end.x - 8.0 - least)
 	return Rect2(roundf(maxf(least, room.get_center().x - wide / 2.0)), room.end.y - FOOT_H, wide, MID_H)
 
 
@@ -538,6 +539,7 @@ func _draw_looked() -> void:
 
 
 func _tell(at: Array) -> void:
+	_crowd = false
 	_box([at[1].kind, at[1].get("plot", -1)])
 	v.with_side(at[0], func() -> void: v.card.unit(at[1]))
 	Ui.pop(v.ui)
@@ -577,10 +579,6 @@ func _draw_score(x: float, off := 0.0) -> void:
 	Ui.shift(v.ui, Vector2(0, -80.0 * off * Motion.amount()))
 	var y: float = v.screen.position.y + (14.0 if Ui.low else 22.0)
 	Ui.float_text(v.ui, Vector2(x, y), "Round %d" % run.stage() if run.ahead().is_empty() else run.act().name, Ui.HEAD, Ui.TEXT)
-	if not run.ahead().is_empty():
-		_camp_sign(run.ahead().foes, Vector2(x + Ui.text_w(run.act().name, Ui.HEAD) / 2.0 + 25.0, y))
-	if v.phase == "build":
-		_army_tags(Vector2(x, y + (40.0 if Ui.low else 52.0)))
 	_note(_pips_row(Vector2(x, y + (14.0 if Ui.low else 22.0))), "%d win%s" % [run.wins, "" if run.wins == 1 else "s"], "" if run.endless else "%d wins: victory." % run.goal())
 	var menu := menu_rect()
 	var wide: float = run.lives() * HEART_W
@@ -590,40 +588,6 @@ func _draw_score(x: float, off := 0.0) -> void:
 	var left: int = run.lives() - run.losses
 	_note(Rect2(at, Vector2(wide, HEART.size() * HEART_P)).grow(4), "%d %s left" % [left, "life" if left == 1 else "lives"], "A lost fight costs one.")
 	Ui.pop(v.ui)
-
-
-## What at least half of an army are, in the words of a unit's box.
-static func tags_of(town: Dictionary) -> Array:
-	var n := {"Light": 0, "Armored": 0, "Flyer": 0, "Stealth": 0, "Shielded": 0}
-	var all := 0
-	for h: Dictionary in town.get("houses", []):
-		var s: Dictionary = D.stats(h.kind)
-		all += h.n
-		n[Words.WEIGHTS[s.weight].capitalize()] += h.n
-		n.Flyer += h.n if s.get("air", false) else 0
-		n.Stealth += h.n if s.get("passive", {}).get("hidden", false) else 0
-		n.Shielded += h.n if s.get("bark", 0) > 0 else 0
-	return n.keys().filter(func(t: String) -> bool: return all > 0 and n[t] * 2 >= all)
-
-
-func _army_tags(c: Vector2) -> void:
-	var tags := tags_of(v.run.ahead())
-	var size := Ui.BODY if Ui.low else Ui.TINY
-	var wide: float = tags.reduce(func(sum: float, t: String) -> float: return sum + Ui.text_w(t, size) + 16.0, -4.0)
-	var at := Ui.snap(Vector2(c.x - wide / 2.0, c.y - 9.0))
-	for t: String in tags:
-		var r := Rect2(at, Vector2(Ui.text_w(t, size) + 12.0, 20.0 if Ui.low else 18.0))
-		Ui.slot(v.ui, r)
-		Ui.text(v.ui, r.get_center(), t, size, Ui.MUTED)
-		at.x += r.size.x + 4.0
-
-
-## The sign of the rule all of a faction have, which tells it.
-func _camp_sign(foes: Dictionary, at: Vector2) -> void:
-	for c: Dictionary in Texts.camp(foes):
-		Ui.slot(v.ui, Rect2(at, Vector2.ZERO).grow(15), Color(foes.color).darkened(0.1), Ui.CARD)
-		v._pixel_icon(v.ui, Sprites.pixel(c.icon), at, 24.0)
-		_note(Rect2(at, Vector2.ZERO).grow(22.0 if Ui.low else 16.0), c.name, Words.fill(c.says, c.of))
 
 
 ## The bosses of the other side under the bar of its army, side by side: a name and a bar for each, in pieces where he has parts or forms still to
@@ -869,7 +833,6 @@ func _draw_fight() -> void:
 			Ui.float_text(ui, Vector2(r.end.x if i == 0 else r.position.x, c.y + 20), "%d - %d" % [town.wins, town.losses], Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT if i == 0 else HORIZONTAL_ALIGNMENT_LEFT)
 		_note(face, s.who.name, _says_who(s.who))
 		if i == 1:
-			_camp_sign(s.town.get("foes", {}), Vector2(r.end.x - Ui.text_w(s.who.name, Ui.BODY) - 22.0, c.y + 24))
 			_draw_bosses(r, c.y + 43)
 		_draw_sleepers(s, Vector2(r.position.x + Ui.P if i == 0 else r.end.x - Ui.P, c.y + 46), -way)
 	for i in 4:
@@ -962,6 +925,7 @@ func _draw_opening(x: float) -> void:
 ## Whoever was clicked, of either side; nothing while there is nobody.
 func _draw_picked() -> void:
 	var z: Dictionary = v.mine_looked()
+	_crowd = v._chosen().size() > 1 or v.watching().size() > 1
 	if not z.is_empty():
 		_box([z.pos])
 		v.card.mine(z)

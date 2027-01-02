@@ -145,7 +145,6 @@ func _bodies(i: int) -> bool:
 	s.grove = stands[10]
 	s.grove_at = stands[11]
 	s.lasted = stands[12]
-	s.cry_in = stands[13]
 	s.events.append_array(core.events(i))
 	return moved
 

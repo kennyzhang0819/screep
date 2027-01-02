@@ -53,32 +53,6 @@
 			"says": "Blocks the way."
 		}
 	},
-	"camps": {
-		"cry": {
-			"name": "War Cry",
-			"says": "Every {every} s they all attack {rate%} and move {speed%} faster for {time} s."
-		},
-		"infect": {
-			"name": "Infection",
-			"says": "Your light units that die get up as Zombies for {life} s."
-		},
-		"curse": {
-			"name": "Curse",
-			"says": "A unit deals {less%} less damage for each of them it kills, {most} times at most."
-		},
-		"shield": {
-			"name": "Water Shield",
-			"says": "All have shields that come back after {game:bark_delay} s without damage."
-		},
-		"frost": {
-			"name": "Frost",
-			"says": "Each hit slows attacks by {less%}, and {most} hits freeze for {time} s."
-		},
-		"ignite": {
-			"name": "Ignite",
-			"says": "Their hits burn for {dps} damage per second, and fire leaps from the dead to the nearest."
-		}
-	},
 	"units": {
 		"guard": {
 			"says": "Sturdy melee fighter that holds the front line. Gains ranks twice as fast.",
@@ -951,16 +925,22 @@
 			"says": "{range} range. Temporary."
 		},
 		"zombie": {
-			"says": "Comes in great numbers. Extra damage vs light."
+			"says": "Comes in numbers. Extra damage vs light. Gets up again once.",
+			"tips": {
+				"Ability": "{passive.returns.time} s after it dies it gets up again with {passive.returns.hp%} health, once."
+			}
 		},
 		"zombie_runner": {
-			"says": "Leaps at enemies.",
+			"says": "Leaps at enemies. Gets up again once.",
 			"tips": {
-				"Ability": "Melee. {rate} attacks/s. Leaps at enemies from {passive.charge.range} tiles away."
+				"Ability": "Melee. {rate} attacks/s. Leaps at enemies from {passive.charge.range} tiles away. {passive.returns.time} s after it dies it gets up again with {passive.returns.hp%} health, once."
 			}
 		},
 		"zombie_slinger": {
-			"says": "Long-range attacker."
+			"says": "Long-range attacker. Gets up again once.",
+			"tips": {
+				"Ability": "{passive.returns.time} s after it dies it gets up again with {passive.returns.hp%} health, once."
+			}
 		},
 		"zombie_bloater": {
 			"says": "Runs at enemies and explodes. Explodes when it dies too.",
@@ -969,18 +949,21 @@
 			}
 		},
 		"zombie_seer": {
-			"says": "Detects enemies nearby, which take more damage.",
+			"says": "Detects enemies nearby, which take more damage. Gets up again once.",
 			"tips": {
-				"Ability": "Detects enemies within {passive.sight.radius} tiles: +{passive.sight.more%} damage taken."
+				"Ability": "Detects enemies within {passive.sight.radius} tiles: +{passive.sight.more%} damage taken. {passive.returns.time} s after it dies it gets up again with {passive.returns.hp%} health, once."
 			}
 		},
 		"zombie_ghoul": {
-			"says": "Attacks from the air: only flyers and ranged units can hit it."
+			"says": "Fast flyer. Gets up again once.",
+			"tips": {
+				"Ability": "{passive.returns.time} s after it dies it gets up again with {passive.returns.hp%} health, once."
+			}
 		},
 		"zombie_lurker": {
-			"says": "Stealth assassin with high damage.",
+			"says": "Stealth assassin with high damage. Gets up again once.",
 			"tips": {
-				"Ability": "Melee. Stealth: takes {game:stealth%} less damage from attacks when undetected. 1 attack every {rate/} s."
+				"Ability": "Melee. Stealth: takes {game:stealth%} less damage from attacks when undetected. 1 attack every {rate/} s. {passive.returns.time} s after it dies it gets up again with {passive.returns.hp%} health, once."
 			}
 		},
 		"zombie_caller": {
@@ -990,19 +973,19 @@
 			}
 		},
 		"zombie_brute": {
-			"says": "Hits several enemies at once.",
+			"says": "Hits several enemies at once. Gets up again once.",
 			"tips": {
-				"Ability": "Armored melee. Splash {cleave} tiles."
+				"Ability": "Armored melee. Splash {cleave} tiles. {passive.returns.time} s after it dies it gets up again with {passive.returns.hp%} health, once."
 			}
 		},
 		"zombie_hulk": {
-			"says": "Giant that hits groups of enemies.",
+			"says": "Giant that hits groups of enemies. Gets up again once.",
 			"tips": {
-				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles."
+				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles. {passive.returns.time} s after it dies it gets up again with {passive.returns.hp%} health, once."
 			}
 		},
 		"orc_grunt": {
-			"says": "Tough melee unit."
+			"says": "Weak melee unit. Comes in great numbers."
 		},
 		"orc_spear": {
 			"says": "Ranged attacker with long reach."
@@ -1020,9 +1003,9 @@
 			}
 		},
 		"orc_drum": {
-			"says": "Cannot attack. Allies near it attack faster.",
+			"says": "Cannot attack. Keeps calling more Grunts.",
 			"tips": {
-				"Ability": "Allies within {passive.aura.radius} tiles have +{passive.aura.rate%} attack speed."
+				"Ability": "Spawns {passive.spawn.n} Grunts every {passive.spawn.every} s for {passive.spawn.life} s."
 			}
 		},
 		"orc_warlord": {
@@ -1080,9 +1063,9 @@
 			}
 		},
 		"zombie_hurler": {
-			"says": "Giant that throws Zombies behind your front line.",
+			"says": "Giant that throws Zombies behind your front line. Gets up again once.",
 			"tips": {
-				"Trait": "Armored melee. Walks over obstacles. Splash {cleave} tiles.",
+				"Trait": "Armored melee. Walks over obstacles. Splash {cleave} tiles. {passive.returns.time} s after it dies it gets up again with {passive.returns.hp%} health, once.",
 				"sprout": "Throws {n} Zombies at the enemy farthest back. {reach} range."
 			}
 		},
@@ -1117,9 +1100,9 @@
 			}
 		},
 		"sea_king": {
-			"says": "Giant whose trident hits all in a line. Restores the shields of its allies once.",
+			"says": "Giant whose trident hits all enemies in a line.",
 			"tips": {
-				"Ability": "Walks over obstacles. Hits all enemies in a line {range} tiles long. At {passive.renews%} health it restores the shields of all its allies."
+				"Ability": "Walks over obstacles. Hits all enemies in a line {range} tiles long."
 			}
 		},
 		"sea_hermit": {
@@ -1192,9 +1175,9 @@
 			}
 		},
 		"dragon_horn": {
-			"says": "Gives shields to allies that are hit.",
+			"says": "Giant with much armor that hits groups.",
 			"tips": {
-				"Ability": "Splash {cleave} tiles. Gives an ally within {passive.dew.radius} tiles that was hit a barrier: absorbs {passive.dew.soak} damage for {passive.dew.time} s, every {passive.dew.every} s."
+				"Ability": "Splash {cleave} tiles."
 			}
 		},
 		"dragon_near": {
