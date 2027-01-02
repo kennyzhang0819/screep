@@ -110,7 +110,15 @@ It says which share of runs is won, where they end, how every army does the firs
 
 **Those players never look at the army that waits, so what is even for them is too easy for a person** (the owner found so on 2027-01-01). The level is now set with `python3 tools/lab/answers.py`: a player who has three towns to choose from in each round and takes one that wins. The aim is that he wins about half of his runs, and that the bosses (rounds 5, 10 and 15) are the hardest. Before the enemies were made stronger he won 88% of them, and half of his runs without losing a life; now 47 to 55%, and hardly any without. The blind player who merges wins about 6%.
 
-With the plain factions ([enemy-design.md](enemy-design.md)), on 2 January 2027, 256 runs for each of two seeds (5 and 6), the same players before and after: he won 53 and 41% of runs before and wins 59 and 44% now. Another crowd of players moves it by 15 points, so hold a change against the same seeds.
+**On nine plots, with bosses whom nothing stops and who attack from far off** (2 January 2027, armies written anew): he wins 58, 52, 47 and 51% of runs over four seeds (5 to 8, 128 runs each), 52% on average. Giants have a plot each, or they cover one another.
+
+| Round | 1 | 2 | 3 | 4 | **5** | 6 | 7 | 8 | 9 | **10** | 11 | 12 | 13 | 14 | **15** |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Fights won, percent | 100 | 100 | 98 | 87 | 66 | 84 | 97 | 78 | 86 | 72 | 85 | 85 | 92 | 87 | 72 |
+
+Runs won by hero: The Architect 80%, Brood Matron 75, The Stoker 72, Duplicator 61, The Marshal 48, Copy Vine 44, Grease Monk 30, Night Agent 6.
+
+Before that, on twelve plots: with the plain factions ([enemy-design.md](enemy-design.md)), on 2 January 2027, 256 runs for each of two seeds (5 and 6), the same players before and after: he won 53 and 41% of runs before and wins 59 and 44% now. Another crowd of players moves it by 15 points, so hold a change against the same seeds.
 
 | Fights won, percent | 1 | 2 | 3 | 4 | **5** | 6 | 7 | 8 | 9 | **10** | 11 | 12 | 13 | 14 | **15** |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|

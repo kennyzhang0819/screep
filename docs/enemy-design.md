@@ -43,7 +43,7 @@ How to read it: `r` is half the width of the body in tiles (Guard and Zombie 0.4
 | Ice Hunters (parked) | **one does not see them:** Pickers and Lancers | `hidden` | units that detect |
 | Tomb Guard, The Deep (parked) | nothing yet | | |
 
-[The swarm](images/plain-forest.png), [the dead, two of them lying](images/plain-autumn.png), [the dragons](images/plain-inferno.png), and [the shop](images/plain-shop.png).
+[The swarm](images/plain-forest.png), [the dead, two of them lying](images/plain-autumn.png), [the dragons](images/plain-inferno.png), [the shop](images/plain-shop.png), and [the two dragons on nine plots](images/plain-bosses.png).
 
 **Who does not get up:** a Bloater, of whom nothing is left; the Crawler, as a boss; whoever was eaten; and Zombies that are there only for a while, whom the Crawler spawns and the Hulk throws. All the others do it by themselves and not for a Gravecaller, so that the first one who falls shows it, whatever stands behind him and whomever one kills first. He is not among the armies of autumn any more; a dead zombie bursts at his second fall, and does not at his first. Nobody has a clip for lying down: the one who stands is turned on his back (`view/extras/zombies.gd`), over everybody while he falls and gets up and under them while he lies.
 
@@ -56,13 +56,13 @@ How to read it: `r` is half the width of the body in tiles (Guard and Zombie 0.4
 | Autumn | light, a few armored | a horde and its Crawler |
 | Ocean | armored | middling, a king |
 | Snow | stealth: Pickers and Lancers | few and dangerous, 7 to 16 bodies, and the Lamp Hunter |
-| Inferno | armored, and half of them fly | the fewest and the biggest, 4 to 10 bodies, and two dragons |
+| Inferno | armored, and half of them fly | the fewest and the biggest, 3 to 9 bodies, and two dragons, each giant on a plot of its own |
 
 **The strength of act 3 is in the units' own numbers, not in ranks or crowds:** its armies are all at level 1. A Picker or a Drake is worth what a player has by then, tier 4 and 5 at level 2 and 3.
 
 ### Forest, act 1: Orcs
 
-Where one learns. A swarm: 8 bodies in the first round against about 7 of ours, 20 to 24 against 12, and 33 to 68 from the third on against 16 to 23.
+Where one learns. A swarm: 8 bodies in the first round against about 8 of ours, 20 to 24 against 11, and 27 to 62 from the third on against 17 to 23.
 
 | Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
 |---|---|---|---|---|---|---|
