@@ -937,53 +937,61 @@ func check_same() -> void:
 	expect(nobody.finish() == 0 and nobody.left() > R.FIGHT - 1.0, "two empty ones draw at once")
 
 
-func check_shop_rules() -> void:
-	unshelve()
+## Night Agent takes from whom he has beaten, in Versus the units of the other town (tests/zombies_check.gd has the armies of Start).
+func check_theft() -> void:
 	var r := a_run("night_agent")
 	var some: int = r.who.steals
-	r.settle(-1, {})
-	expect(r.gifts.size() == some and r.gifts.all(func(g: Dictionary) -> bool: return g.price == 0), "Night Agent steals after every fight, lost ones too, whoever it was against")
-	var had := r.copper
+	var wolves := a_town("marshal", [[3, "wolf"]])
+	for got: int in [-1, 0]:
+		r.settle(got, wolves)
+		expect(r.gifts.is_empty(), "Night Agent steals nothing after a fight he has not won (%d)" % got)
+	r.settle(1, wolves)
+	expect(r.gifts.size() == some and r.gifts.all(func(g: Dictionary) -> bool: return g.kind == "wolf" and g.price == 0), "after a win units of one kind out of the army he beat, for nothing (%s)" % [r.gifts])
 	r.freeze(R.SHOP)
 	r.reroll()
 	var first: Dictionary = r.gifts[0]
-	r.settle(1, a_town("marshal", [[3, "wolf"]]))
-	had = r.copper
+	r.settle(1, a_town("marshal", [[3, "bear"]]))
+	var had := r.copper
 	expect(r.frozen(R.SHOP) and is_same(r.gifts[0], first) and r.gifts.size() == 1 + some, "what he stole can be frozen too, and stays when the next comes")
 	expect(r.freeze(R.SHOP) and not r.frozen(R.SHOP), "and unfrozen")
 	expect(r.buy(R.SHOP, 0) and r.copper == had and r.houses.values()[0].kind == first.kind and Rounds.fair(r.town()), "he has it for nothing, and may")
+	r.settle(1, a_town("marshal", []))
+	expect(r.gifts.is_empty(), "an empty town has nothing to steal")
+	# A scout only where there is nobody else, and a unit of his own pack too.
+	r.settle(1, a_town("stoker", [[2, "gazer"], [3, "guard"]]))
+	expect(r.gifts.size() == some and r.gifts.all(func(g: Dictionary) -> bool: return g.kind == "guard"), "a scout stays where he is")
+	r.settle(1, a_town("stoker", [[2, "gazer"]]))
+	expect(r.gifts.size() == some and r.gifts[0].kind == "gazer", "unless there is nobody else")
+	# Of several any, but first the one that is the furthest merged, and one of the highest level last.
+	var three := a_town("stoker", [[1, "wolf"], [2, "bear"], [3, "bat"]])
 	var seen := {}
-	for i in 300:
+	for i in 60:
 		r = Rounds.new()
 		r.start("night_agent", 100 + i)
-		for n in 12:
-			r.settle(0, {})
-			var kinds: Array = r.gifts.map(func(g: Dictionary) -> String: return g.kind)
-			expect(kinds.size() == some and kinds.all(func(k: String) -> bool: return not r.who.pool.has(k) and R.tier_of(r.who, k) <= r.tier and k == kinds[0]), "all of one kind, of a tier that is open, and none that he can buy (%s, tier %d)" % [kinds, r.tier])
-			for k: String in kinds:
-				seen[k] = true
-	expect(seen.size() == R.loot(r.who).size() and seen.keys().all(func(k: String) -> bool: return R.home_of(k) in ["beasts", "plants"]) and not seen.has("gazer"), "in time everybody of the other factions, but no scout (%d)" % seen.size())
-	# Thefts add up: he steals more of what he has, as long as it can still be merged.
-	r = a_run("night_agent")
-	r.gifts = [{"kind": "wolf", "price": 0}]
-	r.buy(R.SHOP, 0)
-	var turns := 0
-	while r.houses[0].level < R.LEVELS and turns < 9:
-		r.settle(0, {})
-		expect(r.gifts.size() == some and r.gifts.all(func(g: Dictionary) -> bool: return g.kind == "wolf"), "he steals more of the kind he has (%s)" % [r.gifts])
-		for i in some:
-			if r.houses[0].level < R.LEVELS:
-				r.buy(R.SHOP, 0)
-		r.gifts.clear()
-		turns += 1
-	expect(r.houses[0].level == R.LEVELS and turns == ceili((R.copies(r.who, R.LEVELS, 1) - 1) / float(some)), "until it is of the highest level (%d)" % turns)
-	seen = {}
-	for i in 12:
-		r.settle(0, {})
+		r.settle(1, three)
 		seen[r.gifts[0].kind] = true
-		r.gifts.clear()
-	expect(seen.size() > 3, "and then others (%s)" % [seen.keys()])
-	r = a_run("copyvine")
+	expect(seen.size() == 3, "any of them (%s)" % [seen.keys()])
+	var at := func(kind: String, level: int, parts: int) -> Dictionary: return {"kind": kind, "makes": kind, "level": level, "parts": parts, "paid": 0, "grown": 0, "honed": 0}
+	for i in 20:
+		r = Rounds.new()
+		r.start("night_agent", 200 + i)
+		r.houses = {0: at.call("wolf", 1, 1), 1: at.call("bat", 2, 1)}
+		r.settle(1, three)
+		expect(r.gifts.all(func(g: Dictionary) -> bool: return g.kind == "bat"), "he steals more of the kind he has most of (%s)" % [r.gifts])
+		r.houses[1] = at.call("bat", R.LEVELS, 1)
+		r.settle(1, three)
+		expect(r.gifts.all(func(g: Dictionary) -> bool: return g.kind == "wolf"), "as long as it can still be merged (%s)" % [r.gifts])
+		r.houses = {0: at.call("wolf", R.LEVELS, 1), 1: at.call("bat", R.LEVELS, 1)}
+		r.settle(1, three)
+		expect(r.gifts.all(func(g: Dictionary) -> bool: return g.kind == "bear"), "and then another (%s)" % [r.gifts])
+	# A town with units he stole under the rule of before, out of another faction whoever he met, is as good as ever; one with an enemy in it never was bought.
+	expect(Rounds.fair(a_town("night_agent", [[1, "sapling", 2], [6, "snapper"], [8, "stolen_grunt"]])) and not Rounds.fair(a_town("night_agent", [[1, "orc_grunt"]])) and not Rounds.fair(a_town("marshal", [[1, "stolen_grunt"]])), "what he has stolen is fair, by the old rule too, but no enemy as he was")
+
+
+func check_shop_rules() -> void:
+	unshelve()
+	check_theft()
+	var r := a_run("copyvine")
 	get_one(r, "wolf")
 	expect(r.shop[-1].kind == "wolf" and r.reroll() and r.shop[-1].kind == "wolf", "Copy Vine's last house is the last one bought")
 	var paid := r.copper
@@ -997,6 +1005,7 @@ func check_shop_rules() -> void:
 	r.shop[-1] = {"kind": "bear", "price": R.PRICE}
 	expect(r.freeze(R.SHOP - 1) and get_one(r, "bulb") and r.shop[-1].kind == "bear", "unless he froze that slot")
 	r = a_run("grease_monk", 50)
+	var had := r.copper
 	for i in R.COMMANDERS.grease_monk.free_rolls:
 		get_one(r, "wolf")
 		had = r.copper
@@ -1098,7 +1107,7 @@ func check_offered() -> void:
 	# What Night Agent steals is still free.
 	r = two_levels("night_agent")
 	r.freeze(R.SHOP)
-	r.settle(1, {})
+	r.settle(1, a_town("marshal", [[3, "wolf"]]))
 	expect(r.gifts[0].price == R.PRICE and r.gifts.size() == 1 + int(r.who.steals) and r.gifts.slice(1).all(func(g: Dictionary) -> bool: return g.price == 0), "what Night Agent steals is free, beside what a level has offered")
 	# What is on offer is in no saved town, and one tier ahead is still a fair one.
 	r = two_levels()

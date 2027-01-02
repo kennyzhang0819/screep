@@ -71,10 +71,10 @@ impl Plan {
         self.worth[house] * (1.0 + self.pair * same as f64).max(0.05) * (1.0 + self.kin * kin as f64 / (run.houses.len() as f64).max(1.0))
     }
 
-    /// _worst: the plot a full yard does best without, if what is there is worth less than one of `house`.
+    /// _worst: the plot a full yard does best without, if what is there is worth less than what one gets of `house`.
     fn worst(&self, run: &Run, house: usize) -> Option<usize> {
         let price = run.d.shop.price as f64;
-        let (mut worst, mut least) = (None, self.worth[house] * price);
+        let (mut worst, mut least) = (None, self.worth[house] * price * run.heap(house) as f64);
         for h in &run.houses {
             let w = self.worth[h.house] * price * run.copies(h) as f64 * h.grown.worth() * 1.15;
             if w < least {
@@ -293,12 +293,14 @@ impl Yard {
     }
 }
 
-/// {do: "run", plan, seed, rounds, foes}: the town at each of some rounds, with where the copper went. Nobody takes anything from `foes` now.
+/// {do: "run", plan, seed, rounds, foes}: the town at each of some rounds, with where the copper went. `foes` are those beaten, one for each round and
+/// nobody for a fight that was not won.
 pub fn run(d: &Data, job: &Value) -> Result<Value, String> {
     d.shop_ready()?;
     let mut plan = Plan::read(d, &job["plan"], true)?;
     let mut run = Run::start(d, &plan.who, &plan.pack, crate::fight::seed_of(job)? as i64)?;
     let rounds: Vec<i64> = job["rounds"].as_array().ok_or("a run without rounds")?.iter().map(|r| r.as_f64().map(|r| r as i64).ok_or("a round that is no number")).collect::<Result<_, _>>()?;
+    let foes = job.get("foes").and_then(Value::as_array).map_or(&[][..], |f| f).iter().map(|t| beaten(d, t)).collect::<Result<Vec<_>, _>>()?;
     let mut spent = Spent::default();
     let mut out = vec![];
     for n in 1..=*rounds.iter().max().ok_or("a run without rounds")? {
@@ -313,7 +315,7 @@ pub fn run(d: &Data, job: &Value) -> Result<Value, String> {
                 "paid": run.houses.iter().map(|h| h.paid).sum::<i64>()}));
         }
         let kept = run.likely(job["fate"].as_f64().unwrap_or(0.0) as i64);
-        run.next(&kept)?;
+        run.next(if foes.is_empty() { &[] } else { &foes[(n - 1) as usize % foes.len()] }, &kept)?;
     }
     Ok(json!({"towns": out}))
 }
@@ -335,6 +337,11 @@ pub fn settle(d: &Data, job: &Value) -> Result<Value, String> {
     let mut out: Map<String, Value> = town.iter().map(|(k, v)| (k.clone(), pointed(v))).collect();
     out.insert("houses".into(), run.yard());
     Ok(json!({"town": out}))
+}
+
+/// The houses of a town or an army, as it was met.
+fn beaten(d: &Data, town: &Value) -> Result<Vec<usize>, String> {
+    town["houses"].as_array().map_or(&[][..], |h| h).iter().map(|h| d.house_index(h["kind"].as_str().unwrap_or(""))).collect()
 }
 
 fn pointed(v: &Value) -> Value {

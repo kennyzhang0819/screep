@@ -119,5 +119,19 @@
 	"bindweed": {"house": "thorn_ring", "units": 2, "might": 1.72},
 	"sunbloom": {"house": "spore_house", "units": 2, "might": 1.67},
 	"tangle_lily": {"house": "spore_house", "units": 2, "might": 1.16},
-	"grove_mother": {"house": "old_grove", "units": 1, "might": 1.1}
+	"grove_mother": {"house": "old_grove", "units": 1, "might": 1.1},
+	"stolen_grunt": {"house": "infirmary", "units": 6, "stolen": {"of": "orc_grunt", "tier": 1}},
+	"stolen_spear": {"house": "infirmary", "units": 3, "stolen": {"of": "orc_spear", "tier": 1}},
+	"stolen_boar": {"house": "infirmary", "units": 2, "stolen": {"of": "orc_boar", "tier": 2}},
+	"stolen_shaman": {"house": "infirmary", "units": 2, "stolen": {"of": "orc_shaman", "tier": 2}},
+	"stolen_drum": {"house": "infirmary", "units": 1, "stolen": {"of": "orc_drum", "tier": 3}},
+	"stolen_zombie": {"house": "infirmary", "units": 4, "stolen": {"of": "zombie", "tier": 2}},
+	"stolen_slinger": {"house": "infirmary", "units": 3, "stolen": {"of": "zombie_slinger", "tier": 2}},
+	"stolen_bloater": {"house": "infirmary", "units": 3, "stolen": {"of": "zombie_bloater", "tier": 3}},
+	"stolen_ghoul": {"house": "infirmary", "units": 3, "stolen": {"of": "zombie_ghoul", "tier": 3}},
+	"stolen_brute": {"house": "infirmary", "units": 2, "stolen": {"of": "zombie_brute", "tier": 4}},
+	"stolen_hurler": {"house": "infirmary", "units": 1, "stolen": {"of": "zombie_hurler", "tier": 5}},
+	"stolen_drake": {"house": "infirmary", "units": 1, "stolen": {"of": "dragon_drake", "tier": 4}},
+	"stolen_wyvern": {"house": "infirmary", "units": 2, "stolen": {"of": "dragon_wyvern", "tier": 4}},
+	"stolen_horn": {"house": "infirmary", "units": 1, "stolen": {"of": "dragon_horn", "tier": 5}}
 }

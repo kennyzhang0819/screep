@@ -507,7 +507,7 @@ impl Side {
         let wave = town.who.brood.filter(|_| k.light);
         let now = if wave.is_some() { (n + 1) / 2 } else { n };
         let mut bulk = want as f64 / n as f64 * town.who.pack.might.get(&k.name).map_or(1.0, |m| m / d.house(&k.name).unwrap().might);
-        if h.n.is_some() && d.house(&k.name).unwrap().pack == crate::data::ZOMBIES {
+        if h.n.is_some() && d.house(&k.name).unwrap().foe {
             bulk /= d.house(&k.name).unwrap().might;
         }
         let y = self.r.MIDDLE + ((i % rows) as f64 - (rows - 1) as f64 / 2.0) * self.r.PLOT;

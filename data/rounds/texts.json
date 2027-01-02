@@ -1069,6 +1069,13 @@
 				"sprout": "Throws {n} Zombies at the enemy farthest back. {reach} range."
 			}
 		},
+		"stolen_hurler": {
+			"says": "Giant that throws Zombies at the enemies farthest back. Gets up again once.",
+			"tips": {
+				"Trait": "Armored melee. Walks over obstacles. Splash {cleave} tiles. {passive.returns.time} s after it dies it gets up again with {passive.returns.hp%} health, once.",
+				"sprout": "Throws {n} Zombies at the enemy farthest back. {reach} range."
+			}
+		},
 		"sea_crab": {
 			"says": "Melee unit with much armor.",
 			"tips": {

@@ -6,7 +6,7 @@ import json, os, random, re, sys
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "rounds")
 PACKS, HOUSES, COMMANDERS = (json.load(open(os.path.join(DATA, n + ".json"), encoding="utf-8")) for n in ("packs", "houses", "commanders"))
-ZOMBIES = json.load(open(os.path.join(DATA, "zombies.json"), encoding="utf-8"))["houses"]  # in no shop: only whom Night Agent has beaten fight for him
+ZOMBIES = json.load(open(os.path.join(DATA, "zombies.json"), encoding="utf-8"))["houses"]  # enemies, whom nobody has: those Night Agent steals are houses of their own
 
 RULES = {k: int(v) for k, v in re.findall(r"^const (\w+) := (\d+)\b", open(os.path.join(DATA, "..", "..", "sim", "rounds_defs.gd"), encoding="utf-8").read(), re.M)}
 VERSION, CELLS = RULES["VERSION"], RULES["COLS"] * RULES["ROWS"]
@@ -37,7 +37,8 @@ TOGETHER = [("sapper", "canopy_ark"), ("raider", "prowler", "warden", "flamer"),
             ("nightthorn", "nightshade", "burstpod", "tangle_lily"), ("glaive_fern", "bindweed", "snaptrap", "blight_lord", "ember_poppy"), ("sporecaller", "bindweed", "nightshade"), ("bindweed", "dewcup", "grove_mother", "ironthorn"), ("tangle_lily", "burstpod", "glaive_fern", "storm_lotus"), ("sunbloom", "glaive_fern", "bindweed", "glass_bud"), ("sapling", "snaptrap", "dewcup"), ("grove_mother", "dew_lens", "heartwood"), ("bindweed", "tangle_lily", "thornblade")]
 # Units of several packs: only Night Agent can have them in one town.
 STOLEN = [("arbalest", "everoak", "drowsebell", "brood_hive"), ("drop_beacon", "nurse", "brood_egg", "barricader", "ambulance"), ("battle_bus", "ember_poppy", "elder_bloom", "hush_moss"), ("battle_bus", "blight_lord", "flesh_tailor", "conscript"), ("grave_bloom", "devourer", "thornblade", "battle_bus"),
-          ("blight_lord", "flesh_tailor", "wolf", "thornblade"), ("brood_egg", "glass_bud", "war_engine", "hacker", "twinbud"), ("chemist", "dew_lens", "sun_reed", "ironthorn")]
+          ("blight_lord", "flesh_tailor", "wolf", "thornblade"), ("brood_egg", "glass_bud", "war_engine", "hacker", "twinbud"), ("chemist", "dew_lens", "sun_reed", "ironthorn"),
+          ("stolen_grunt", "stolen_spear", "stolen_boar", "stolen_shaman", "stolen_drum"), ("stolen_zombie", "stolen_bloater", "stolen_ghoul", "stolen_hurler", "flesh_tailor"), ("stolen_drake", "stolen_wyvern", "stolen_horn", "stolen_brute", "medic")]
 # Who stuns, throws, drags, lifts or silences others, which a boss does not feel.
 STOPPERS = re.search(r"const STOPPERS := \[(.*?)\]", open(os.path.join(DATA, "..", "..", "tests", "zombies_check.gd"), encoding="utf-8").read())[1].replace('"', "").split(", ")
 GAINS = {k: h for p in PACKS.values() for k, h in p["houses"].items()}  # what the packs say of a house, for good and all
@@ -88,7 +89,7 @@ def named(pair):
 
 def town(rng, pair, kinds, n, levels, i):
     who = pair[0]
-    kinds = [k for k in kinds if k in HOUSES or k in ZOMBIES] if who == "night_agent" and rng.random() < 0.7 else shop_of(pair, kinds)
+    kinds = who == "night_agent" and rng.random() < 0.7 and [k for k in kinds if k in HOUSES] or shop_of(pair, kinds)
     plots = rng.sample(range(WHO[who]), min(n, WHO[who]))
     return {"v": VERSION, "id": "rust-%d" % i, "run": 0, **named(pair), "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
             "houses": [grown(rng, {"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice(((), (1, 1, 2), (1, 1, 2, 3), (1,))[l] if who != "duplicator" else (1, 2) if l == 2 else (1,))})
@@ -124,6 +125,7 @@ def shopping(rng, kinds, i):
         # As few of a kind as a player who merges all he can would leave: one that is about to merge is put on the other.
         return {"do": "settle", "key": str(i), "town": town(rng, who, kinds, rng.randint(1, 12), [1, 1, 2, 3], i), "plan": plan(rng, rng.choice(PAIRS), kinds) if i % 2 else {"worth": {}, "order": 1.0, "column": {}}}
     foes = [town(rng, rng.choice((("lab_plain", ""), ("duplicator", ""), ("marshal", "plants"), ("stoker", "humans"))), kinds, rng.randint(1, 6), [1], n) for n in range(rng.randint(1, 4))]
+    foes = [rng.choice((f, horde(rng, kinds, rng.randint(1, 6), n), {})) for n, f in enumerate(foes)]  # one he has beaten, or an army, or a fight he has not won
     return dict({"do": "run", "key": str(i), "plan": plan(rng, who, kinds), "seed": rng.randint(0, 2 ** 40), "rounds": sorted(rng.sample(range(1, 16), rng.randint(1, 6)))}, **({"foes": foes} if rng.random() < 0.7 else {}), **({"fate": rng.choice((-1, 1))} if rng.random() < 0.5 else {}))
 
 

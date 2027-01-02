@@ -73,7 +73,7 @@ func _initialize() -> void:
 	var bot := Bot.new(game_seed)
 	for i in (int(args[3]) if args.size() > 3 else 5) - 1:
 		bot.build(v.run)
-		v.run.settle(1 if i % 3 != 1 or v.mode_of_run == "zombies" else -1, {})
+		v.run.settle(1 if i % 3 != 1 or v.mode_of_run == "zombies" else -1, v.run.ahead())
 	if opts.has("lands"):
 		load("res://sim/zombies.gd").early = true
 		v.run.acts = Array(opts.lands.split(","))

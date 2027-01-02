@@ -26,8 +26,8 @@ const FAR := 7.0 # tiles of range from which a unit stands at the back
 const CLOSE := 2.5 # and up to which in front
 
 
-## Plays `job.rounds` (rising) build phases and gives the town at each, with where the copper went. `job.foes` are towns met on the
-## way, one for each round, for commanders who take something from them.
+## Plays `job.rounds` (rising) build phases and gives the town at each, with where the copper went. `job.foes` are the towns or armies
+## beaten on the way, one for each round and {} for a fight that was not won, for commanders who take something from them.
 static func play(job: Dictionary) -> Dictionary:
 	var plan: Dictionary = job.plan
 	var run := Rounds.new()
@@ -50,9 +50,10 @@ static func play(job: Dictionary) -> Dictionary:
 			out.append({"round": n, "town": t, "left": run.copper, "spent": spent.duplicate(), "paid": run.houses.values().reduce(func(sum: int, h: Dictionary) -> int: return sum + h.paid, 0)})
 		var foe: Dictionary = foes[(n - 1) % foes.size()] if not foes.is_empty() else {}
 		if run.has_method("likely"):
-			run.call("settle", 0, foe, run.call("likely", int(job.get("fate", 0))))
+			run.call("settle", int(not foe.is_empty()), foe, run.call("likely", int(job.get("fate", 0))))
 		else:
-			run.settle(0, foe)
+			run.settle(int(not foe.is_empty()), foe)
+		run.wins = 0 # or the run would end
 	return {"towns": out}
 
 
@@ -163,10 +164,15 @@ static func _scouts(run: Rounds, kind: String) -> bool:
 	return R.HOUSES[kind].get("scout", false) and run.tier < R.TIERS
 
 
-## The house a full yard does best without, if it is worth less than one of `kind`: its plot, or -1.
+## How many of a kind he can have by taking it: all that are free, as what was stolen is, or one.
+static func _heap(run: Rounds, kind: String) -> int:
+	return maxi(1, run.gifts.filter(func(g: Dictionary) -> bool: return g.kind == kind and g.price == 0).size())
+
+
+## The house a full yard does best without, if it is worth less than what one gets of `kind`: its plot, or -1.
 static func _worst(run: Rounds, plan: Dictionary, kind: String) -> int:
 	var worst := -1
-	var least: float = float(plan.worth.get(kind, 1.0)) * price(kind)
+	var least: float = float(plan.worth.get(kind, 1.0)) * price(kind) * _heap(run, kind)
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
 		var w: float = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * R.copies(run.who, h.level, int(h.get("parts", 1))) * _grown(h) * 1.15

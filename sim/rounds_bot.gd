@@ -165,7 +165,8 @@ static func town_of(round: int, game_seed: int) -> Dictionary:
 	for i in played:
 		bot.build(run)
 		if i < played - 1:
-			run.settle(0, {}, run.likely())
+			run.settle(int(run.who.has("steals") and i % 2 == 1), run.town(), run.likely()) # a thief has won some, against towns like his own
+			run.wins = 0
 	var t := run.town()
 	t.bot = true
 	if round > GROWN:
