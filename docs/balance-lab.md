@@ -56,7 +56,7 @@ It plays some 24,000 fights, about 13 minutes on three cores that others use too
 
 - **Where a poor pair may be a poor player:** each pair is also played by the plans of a commander without a rule (`nobody`). Whoever does better by those is named.
 - **How much of a pair is special to it:** what is left of the pairs' spread once each commander's and each pack's average is taken out, without what is chance.
-- **What a tier is worth on a plot** (`PLOT` in `balance.py`, the habit `high`): a grid has room for twelve, so late in a run a copy of tier 5 is worth more than its copper. How much of that a player sees is learned as his other habits are; who sees none of it loses 70% of late rounds to who sees all.
+- **What a tier is worth on a plot** (`PLOT` in `balance.py`, the habit `high`): a grid has room for nine, so late in a run a copy of tier 5 is worth more than its copper. How much of that a player sees is learned as his other habits are; who sees none of it loses 70% of late rounds to who sees all.
 - **Units** are weighed in good players' towns with most of their kinds changed at random for others of their tier, and more of the late tiers than they had. What is not known well is taken to be average, so a unit is rather further off than it says.
 - **To try a rule beside another** without a run for each, a change may add a commander: `{"commanders": {"monk2": {"like": "grease_monk", "income": 2}}}` lets both play in one look.
 - **Builds and their answers** are named by hand in `tools/lab/builds.json`.

@@ -6,7 +6,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 20 # of the rules: a saved town of another version is not fought
+const VERSION := 21 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 60.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
@@ -14,7 +14,7 @@ const CLEARING := 45.0 # seconds the clock stands still at most while a side wit
 const LAND := "arena"
 
 const COLS := 3 # of plots, the last one is the front of the formation
-const ROWS := 4
+const ROWS := 3
 const SHOP := 5 # houses on offer
 const REROLL := 1
 const INCOME := 10 # every round
@@ -38,13 +38,13 @@ const RIPE := 50 # percent of health a plant has gained when a Grave Bloom can r
 const LIMIT := 120 # units a town sends at most; past it houses send fewer and stronger ones (muster)
 
 const HOUSE_HP := 700.0
-const PLOT := 4.0 # tiles a plot is wide and high
-const EDGE := 5.0 # tiles from our edge of the land to the first plots: room for those who dig, and near enough to the middle that whoever stands in front is met first
+const PLOT := 5.0 # tiles a plot is wide and high
+const EDGE := 2.0 # tiles from our edge of the land to the first plots: a rim, and then as far to the enemy as it ever was
 const DEEP := 2.2 # tiles healers stay behind the first of the army for every column they were put behind it: less than their reach
 const MIDDLE := 13.5 # tiles down the land its middle is (tools/maps/arenas.py)
 const SCAN := 5.0 # tiles at which a unit sees whom to fight, or its reach if that is more
 const FAR := 6.0 # reach from which on one belongs behind the front
-const DUG := 3.0 # tiles from the enemy's edge where those who dig come up, behind his plots
+const DUG := 1.5 # tiles from the enemy's edge where those who dig come up, behind his plots
 
 const RISE := 1.4 # seconds the ground shakes before a sleeper comes up
 const PAST := 2.0 # tiles behind the last of the enemy where he does
@@ -319,7 +319,7 @@ static func even(x: float) -> float:
 ## The middle of plot `i` on the land, in tiles as the left side has it: down a column, then on to the next one towards the
 ## front. Its units stand there when the fight begins.
 static func plot_at(i: int) -> Array:
-	return [EDGE + (i / ROWS + 0.5) * PLOT, MIDDLE + (i % ROWS - 1.5) * PLOT]
+	return [EDGE + (i / ROWS + 0.5) * PLOT, MIDDLE + (i % ROWS - (ROWS - 1) / 2.0) * PLOT]
 
 
 static func pack(kind: String) -> String:

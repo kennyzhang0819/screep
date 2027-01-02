@@ -510,7 +510,7 @@ impl Side {
         if h.n.is_some() && d.house(&k.name).unwrap().pack == crate::data::ZOMBIES {
             bulk /= d.house(&k.name).unwrap().might;
         }
-        let y = self.r.MIDDLE + ((i % rows) as f64 - 1.5) * self.r.PLOT;
+        let y = self.r.MIDDLE + ((i % rows) as f64 - (rows - 1) as f64 / 2.0) * self.r.PLOT;
         let mut at = self.spot(land, self.r.EDGE + ((i / rows) as f64 + 0.5) * self.r.PLOT, y);
         let digs = town.who.digs.filter(|_| i / rows == 0 && !against.houses.is_empty()).map(|more| more * town.round);
         if digs.is_some() {

@@ -309,7 +309,7 @@ func check_shop() -> void:
 	# And somebody who promotes whoever is beside him.
 	v.run.shop[3] = {"kind": "tinkerer", "price": R.PRICE}
 	finger(slot(v, 3), true)
-	slide(plot(v, 8))
+	slide(plot(v, 1))
 	await frames(1)
 	expect(v.target().tone == "free" and v.gains() == {4: [2 * R.RANK, 2 * R.RANK]} and v.gainers() == [4], "%s: a Tinkerer shows whom he would promote, and what for (%s)" % [size, v.gains()])
 	finger(where_is[0], false, 0, true)
