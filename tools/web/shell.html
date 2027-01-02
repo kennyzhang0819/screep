@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <base href="$BASE">
-<title>Pixel Bonk Banners</title>
+<title>Pixel Bonk</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#2b2825">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Banners">
+<meta name="apple-mobile-web-app-title" content="Pixel Bonk">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" href="icon.png">
@@ -51,10 +51,6 @@ $('name').height = letters.length;
 const ink = $('name').getContext('2d');
 ink.fillStyle = '#f2ede6';
 letters.forEach((row, y) => [...row].forEach((c, x) => c === '#' && ink.fillRect(x, y, 1, 1)));
-
-// The saves of this experiment are kept apart from those of the game beside it: the engine writes all it knows of a database back at once.
-const keeps = indexedDB.open.bind(indexedDB);
-indexedDB.open = (name, ...more) => keeps(name + ' banners', ...more);
 
 // A phone has three pixels to a point and more. Two are drawn, less than half as many; ?sharp=3 draws them all.
 const real = window.devicePixelRatio || 1;

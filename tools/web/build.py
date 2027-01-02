@@ -326,7 +326,7 @@ def page(out, lib, version, site):
     for key, value in {"$BASE": folder + "/", "$LETTERS": json.dumps(name_in_letters("Pixel Bonk")), "$CONFIG": json.dumps(config), "$PACKED": json.dumps(packed), "$VERSION": version}.items():
         text = text.replace(key, value)
     for name, body in {"index.html": text, "version.json": json.dumps({"version": version}), ".nojekyll": "",
-                       "manifest.json": json.dumps({"name": "Pixel Bonk Banners", "short_name": "Banners", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape",
+                       "manifest.json": json.dumps({"name": "Pixel Bonk", "short_name": "Pixel Bonk", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape",
                                                     "background_color": "#2b2825", "theme_color": "#2b2825", "icons": [{"src": folder + "/icon.png", "sizes": "180x180", "type": "image/png"}]})}.items():
         with open(os.path.join(site, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(body)
