@@ -92,6 +92,46 @@ def build_fx():
     fx.sheet("slag_lump", 29, [[lump(i) for i in range(8)]], names=["lump"])
 
 
+# --- their icons ---
+
+def _put(f, px):
+    for (x, y), (ramp, s) in px.items():
+        if 1 <= x <= 14 and 1 <= y <= 14:
+            f.dot(ramp, s, (x, y))
+
+
+def _spikes(ramp, lot):
+    def draw(f):
+        for n, (x, low, high, wide, lean) in enumerate(lot):
+            px = {}
+            blade(px, (x, low), (x + lean, low - high), wide, ramp, 0, n)
+            _put(f, fx.lined(px))
+    return draw
+
+
+def _lump(f):
+    _put(f, {(x + 2, y - 1): c for (x, y), c in lump(1, 4.2, 13).items()})
+    for n, q in enumerate([(4, 9), (3, 10), (5, 11), (2, 12), (3, 12), (1, 14), (2, 14)]):
+        f.dot("w_heat", (4, 3, 4, 3, 2, 2, 1)[n], q)
+
+
+def _beam(f):
+    for x in range(1, 15):
+        mid = 12.5 - x * .72
+        for y in range(1, 15):
+            d = abs(y - mid)
+            if d < 3.2:
+                f.dot("w_heat", 5 if d < .8 else 4 if d < 1.5 else 3 if d < 2.3 else 2, (x, y))
+
+
+def build():
+    from icons import icon
+    icon("icon_fissure", _spikes("w_rock", ((3, 13, 5, 1.6, 1), (7, 13, 8, 2, 1), (11, 13, 11, 2.3, 1))))
+    icon("icon_spiral", _spikes("w_bone", ((8, 6, 4, 1, 1), (4, 9, 6, 1.4, -1), (12, 10, 6, 1.4, 1), (8, 14, 8, 1.8, -1))))
+    icon("icon_lobs", _lump)
+    icon("icon_swathe", _beam)
+
+
 if __name__ == "__main__":
     from PIL import Image
     build_fx()

@@ -92,7 +92,8 @@ static func worth(sim: RefCounted) -> int:
 
 ## Where an attack would go now, empty if it would not catch enough: where it leaves him (`from`), and all that hangs on that.
 static func plan(sim: RefCounted, u: Dictionary, a: Dictionary) -> Dictionary:
-	if sim.tick < a.get("first", 0.0) * D.TICK_HZ: # seconds into the fight before anybody does it
+	# Only fights of two sides know it; `first` is how many seconds into one it may begin.
+	if not "rival" in sim or sim.tick < a.get("first", 0.0) * D.TICK_HZ:
 		return {}
 	if a.name == "lobs":
 		return _lobs(sim, u, a)

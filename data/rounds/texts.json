@@ -1009,9 +1009,9 @@
 			}
 		},
 		"orc_warlord": {
-			"says": "Giant that hits and stuns groups of enemies.",
+			"says": "Giant that hits groups. Sends out lines of rock spikes.",
 			"tips": {
-				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
+				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles.\nEvery {ability.cd} s, rock spikes break out in a line of {ability.reach} tiles: {ability.dmg} damage and {ability.stun} s stun."
 			}
 		},
 		"tomb_guard": {
@@ -1181,15 +1181,15 @@
 			}
 		},
 		"dragon_near": {
-			"says": "Giant that hits groups. Gets up again while the other dragon lives.",
+			"says": "Giant. Lobs molten rock far away. Gets up again while the other dragon lives.",
 			"tips": {
-				"Ability": "Walks over obstacles. Splash {cleave} tiles. {passive.twin.time} s after it falls it gets up with {passive.twin.hp%} health, unless the other dragon has fallen too."
+				"Ability": "Walks over obstacles. Splash {cleave} tiles. {passive.twin.time} s after it falls it gets up with {passive.twin.hp%} health, unless the other dragon has fallen too.\nEvery {ability.cd} s, lobs {ability.n} lumps of molten rock up to {ability.reach} tiles away: {ability.dmg} damage within {ability.radius} tiles each."
 			}
 		},
 		"dragon_far": {
-			"says": "Attacks groups from far away. Gets up again while the other dragon lives.",
+			"says": "Long range. Sweeps a beam over groups. Gets up while the other dragon lives.",
 			"tips": {
-				"Ability": "Splash {splash} tiles. {passive.twin.time} s after it falls it gets up with {passive.twin.hp%} health, unless the other dragon has fallen too."
+				"Ability": "Splash {splash} tiles. {passive.twin.time} s after it falls it gets up with {passive.twin.hp%} health, unless the other dragon has fallen too.\nEvery {ability.cd} s, sweeps a {ability.reach}-tile beam across its enemies: {ability.dmg} damage."
 			}
 		},
 		"zombie_alpha": {
@@ -1199,9 +1199,9 @@
 			}
 		},
 		"zombie_gravemaw": {
-			"says": "Giant that hits and stuns groups of enemies. Keeps spawning Zombies.",
+			"says": "Giant that hits groups. Sends out spirals of bone spikes and spawns Zombies.",
 			"tips": {
-				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles. Spawns {passive.spawn.n} Zombies every {passive.spawn.every} s for {passive.spawn.life} s. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
+				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles. Spawns {passive.spawn.n} Zombies every {passive.spawn.every} s for {passive.spawn.life} s.\nEvery {ability.cd} s, bone spikes spiral outward over {ability.reach} tiles: {ability.dmg} damage and {ability.stun} s stun."
 			}
 		}
 	}

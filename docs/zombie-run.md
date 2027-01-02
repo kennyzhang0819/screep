@@ -30,7 +30,7 @@ They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack 
 | Gravecaller | revives its allies, once each; only in the old armies of the ocean | `revive` | kill it first |
 | Brute | tough, armored, hits groups | `armor`, `cleave`, 1.9 tiles of reach | big hits, bonus vs armored |
 | Hulk | a giant with more of all that | `armor`, `cleave`, `stride`, 2.5 tiles of reach | bonus vs armored, attackers from afar |
-| Crawler | the boss, `zombie_gravemaw` in code: a bigger giant that stomps and keeps spawning Zombies | `spawn`, `quake`, `stride`, `leads`, 2.8 tiles of reach | |
+| Crawler | the boss, `zombie_gravemaw` in code: a bigger giant that sends out a spiral of bone spikes and keeps spawning Zombies | `spawn`, `spiral`, `stride`, `leads`, 2.8 tiles of reach | |
 
 One has pictures of its own (`tools/pixel/rich/zombies_run.py`): the Lurker. The others wear the sheets of the old horde (`SAME` in `view/rich.gd`).
 
