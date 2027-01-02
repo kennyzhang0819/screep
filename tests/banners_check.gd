@@ -24,6 +24,8 @@ func _initialize() -> void:
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	if part in ["", "rules"]:
 		check_places()
+		check_bodies()
+		check_walk()
 		check_armies()
 		check_rules_of_heroes()
 		check_near()
@@ -54,39 +56,112 @@ func put(run: Banners, kind: String, at := Vector2.INF) -> int:
 
 # --- rules ---
 
-func apart(run: Banners, much := 1.0) -> bool:
-	return run.houses.keys().all(func(i: int) -> bool: return Banners.FIELD.grow(0.01).encloses(run.box(i)) and run.houses.keys().all(func(j: int) -> bool: return i == j or not solid(run.box(i), much).intersects(solid(run.box(j), much))))
+## Whether nobody stands in anybody, and all are on our side.
+func loose(run: Banners) -> bool:
+	var all: Array = run.houses.keys().reduce(func(out: Array, i: int) -> Array: return out + run.bodies[i], [])
+	return all.all(func(a: Dictionary) -> bool: return Banners.FIELD.grow(0.01).has_point(a.spot)) \
+		and range(all.size()).all(func(i: int) -> bool: return range(i).all(func(j: int) -> bool: return all[i].air != all[j].air or all[i].spot.distance_to(all[j].spot) > (all[i].r + all[j].r) * 0.93))
 
 
-func solid(r: Rect2, much: float) -> Rect2:
-	return r.grow_individual(-r.size.x * (1.0 - much) / 2.0, -r.size.y * (1.0 - much) / 2.0, -r.size.x * (1.0 - much) / 2.0, -r.size.y * (1.0 - much) / 2.0)
+func spots(run: Banners) -> Array:
+	var out: Array = []
+	for i in Banners.GROUPS:
+		out += run.bodies.get(i, []).map(func(b: Dictionary) -> Vector2: return b.spot)
+	return out
+
+
+func moved_by(run: Banners, i: int, was: Array) -> float:
+	return range(was.size()).reduce(func(sum: float, k: int) -> float: return sum + run.bodies[i][k].spot.distance_to(was[k]), 0.0) / was.size()
 
 
 func check_places() -> void:
 	var run := started()
-	var free := Vector2(10.3, 8.7)
-	var one := put(run, "guard", free)
-	expect(run.houses[one].at == free, "a group stands exactly where it is put")
-	expect(run.copper == 96, "and costs what it costs")
-	var two := put(run, "archer", free + Vector2(0.2, 0.1))
-	expect(run.houses[two].at != free and run.houses[one].at == free and apart(run), "one put on top of it stands beside it, and the first stays")
-	expect(run.houses[two].at.distance_to(free) < 4.0, "no further than it has to")
+	var at := Vector2(10.3, 8.7)
+	var one := put(run, "guard", at)
+	expect(run.houses[one].at == at and run.copper == 96, "a group stands exactly where it is put, and costs what it costs")
+	var two := put(run, "archer", at)
+	expect(run.houses[two].at == at and run.houses[one].at == at, "another may be put right on top of it: no group keeps another out")
+	expect(loose(run), "and their units push each other aside until nobody stands in anybody")
 	run.shift(two, Vector2(40, 40))
-	expect(apart(run) and run.box(two).end.is_equal_approx(Banners.FIELD.end), "nobody is put over the middle or off the land")
+	expect(run.box(two).end.is_equal_approx(Banners.FIELD.end) and loose(run), "only the edge of our side holds")
+	expect(range(6).all(func(k: int) -> bool: return run.bodies[one][k].spot.distance_to(at + R.in_rank(k, 6, D.stats("guard").r)) < 0.02), "who is rid of the others stands in his ranks again")
 	for i in 20:
 		put(run, "conscript")
-	expect(run.houses.size() == Banners.GROUPS and apart(run, 0.45), "there is room for %d groups, and no more are to be had" % Banners.GROUPS)
-	expect(run.houses.values().all(func(h: Dictionary) -> bool: return h.parts == Banners.PARTS and h.level == 1), "none of them is two in one")
-	var dice := RandomNumberGenerator.new()
-	for i in 200:
-		run.shift(dice.randi_range(0, 8), Vector2(dice.randf_range(0, 25), dice.randf_range(0, 27)))
-	expect(apart(run, 0.4), "wherever they are moved, they stay apart and on the field")
-	var was: Vector2 = run.houses[two].at
-	run.shop[0] = {"kind": "medic", "price": R.PRICE}
+	expect(run.houses.size() == Banners.GROUPS and loose(run), "there is room for %d groups, and no more are to be had" % Banners.GROUPS)
+	for i: int in run.houses:
+		run.shift(i, Vector2(12, 13))
+	expect(run.bodies.values().reduce(func(n: int, l: Array) -> int: return n + l.size(), 0) > 90 and loose(run), "all nine on one spot make a crowd in which everybody has his place")
 	var copper := run.copper
+	run.shop[0] = {"kind": "medic", "price": R.PRICE}
 	var new := run.replace(0, two)
-	expect(new >= 0 and run.houses[new].kind == "medic" and run.houses[new].at.distance_to(was) < 1.0 and run.copper == copper - 2, "with a full army one takes the place of another, which is sold")
+	expect(new >= 0 and run.houses[new].kind == "medic" and run.houses[new].at == Vector2(12, 13) and run.copper == copper - 2, "with a full army one takes the place of another, which is sold")
 	expect(not run.move(one, new) and run.houses.size() == Banners.GROUPS, "nothing merges")
+
+
+func check_bodies() -> void:
+	var run := started("marshal")
+	var big := put(run, "howitzer", Vector2(10, 12))
+	var small := put(run, "conscript", Vector2(10, 20))
+	var ranks: Array = run.bodies[big].map(func(b: Dictionary) -> Vector2: return b.spot)
+	var few: Array = run.bodies[small].map(func(b: Dictionary) -> Vector2: return b.spot - Vector2(0, 8))
+	run.shift(small, Vector2(10, 12))
+	expect(loose(run) and moved_by(run, big, ranks) < moved_by(run, small, few) * 0.7, "big ones push small ones, not the other way (%.2f, %.2f)" % [moved_by(run, big, ranks), moved_by(run, small, few)])
+	var again := started("marshal")
+	put(again, "howitzer", Vector2(6, 6))
+	put(again, "conscript", Vector2(10, 12))
+	again.shift(0, Vector2(10, 12))
+	expect(spots(run) == spots(again), "the same groups stand alike, however they came there")
+	var sky := started("marshal")
+	var air := put(sky, "chopper", Vector2(10, 12))
+	var was: Array = sky.bodies[air].map(func(b: Dictionary) -> Vector2: return b.spot)
+	put(sky, "guard", Vector2(10, 12))
+	expect(moved_by(sky, air, was) == 0.0, "flyers and those on the ground are not in each other's way")
+
+
+func check_walk() -> void:
+	var run := started("marshal")
+	run.live = true
+	var one := put(run, "guard", Vector2(15, 12))
+	expect(not run.calm and run.bodies[one].all(func(b: Dictionary) -> bool: return b.pos.x < 2.0), "who was bought comes in from our edge")
+	var ticks := rested(run)
+	expect(ticks > 15 and ticks < 60, "and is there in a second or two (%d ticks)" % ticks)
+	var wall := put(run, "conscript", Vector2(9, 12))
+	rested(run)
+	var stood: Array = run.bodies[wall].map(func(b: Dictionary) -> Vector2: return b.pos)
+	run.shift(one, Vector2(5.5, 12))
+	var shoved := 0.0
+	for n in 90:
+		run.walk()
+		for k in stood.size():
+			shoved = maxf(shoved, run.bodies[wall][k].pos.distance_to(stood[k]))
+	expect(shoved > 0.15 and shoved < 2.0, "who walks through others shoves them aside (%.2f)" % shoved)
+	expect(run.calm and range(stood.size()).all(func(k: int) -> bool: return run.bodies[wall][k].pos == stood[k]), "and they step back to their places")
+	run.shift(one, Vector2(16, 20))
+	for n in 8:
+		run.walk()
+	var here: Vector2 = run.bodies[one][0].pos
+	run.shift(one, Vector2(16, 6))
+	expect(run.bodies[one][0].pos == here, "one on his way is sent elsewhere from where he is")
+	run.walk()
+	var t := run.town()
+	var c := Clash.new()
+	c.open(t, run.ahead(), 1)
+	expect(c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.plot == one)[0].pos.distance_to(run.bodies[one][0].pos) < 0.02, "Ready while he walks: the fight has him where he is")
+	for i in 7:
+		put(run, ["howitzer", "conscript", "chopper", "archer", "guard", "walker", "conscript"][i], Vector2(12, 13))
+	for i: int in run.houses:
+		run.shift(i, Vector2(12, 13))
+	ticks = rested(run)
+	expect(ticks < 150, "nine groups on one spot come to rest (%d ticks)" % ticks)
+
+
+## Ticks until nobody walks.
+func rested(run: Banners) -> int:
+	for n in 400:
+		if run.calm:
+			return n
+		run.walk()
+	return 400
 
 
 func check_armies() -> void:
@@ -168,6 +243,7 @@ func check_fight_starts_there() -> void:
 	for i: int in [wing, back]:
 		var mine: Array = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.plot == i)
 		var mid: Vector2 = mine.reduce(func(sum: Vector2, u: Dictionary) -> Vector2: return sum + u.pos, Vector2.ZERO) / mine.size()
+		expect(range(mine.size()).all(func(k: int) -> bool: return mine[k].pos.distance_to(run.bodies[i][k].spot) < 0.02), "each unit starts where it stood")
 		expect(mid.distance_to(run.houses[i].at) < 0.7, "a group starts the fight where it was put (%s, %s)" % [mid, run.houses[i].at])
 	c.finish()
 	expect(c.decided, "and the fight comes to an end")
@@ -186,6 +262,7 @@ func banners() -> Node:
 	for i in 5:
 		v.run.shop[i] = {"kind": ["guard", "archer", "conscript", "medic", "buggy"][i], "price": R.PRICE}
 	await settle()
+	v.run.rest()
 	return v
 
 
@@ -220,30 +297,58 @@ func here(v: Node, tile: Vector2) -> Vector2:
 	return v.hud_at_tile(tile)
 
 
+## Where a fingertip has to be for the group to go to a tile: it goes over it.
+func under(v: Node, tile: Vector2) -> Vector2:
+	return here(v, tile) + Vector2(0, v.RAISED * Ui.point)
+
+
+## They walk to where they were sent.
+func arrive(v: Node) -> void:
+	for n in 200:
+		if v.run.calm:
+			break
+		v._advance()
+	await settle()
+
+
 func check_mouse_drag() -> void:
 	var v: Node = await banners()
 	await pull(v.hud.slot_rect(0).get_center(), here(v, Vector2(15, 8)))
 	expect(v.run.houses.size() == 1 and v.run.houses[0].at.distance_to(Vector2(15, 8)) < 0.3, "a group is dragged out of the shop to where one wants it")
-	expect(v._new.is_empty() and v.m.units.size() == Banners.PARTS * R.HOUSES.guard.units, "and stands there once")
-	await settle()
-	await pull(v._cloth(0).get_center(), v._cloth(0).get_center() + here(v, Vector2(6, 12)) - here(v, Vector2.ZERO) - (here(v, Vector2(15, 8)) - here(v, Vector2.ZERO)))
+	expect(v.m.units.size() == Banners.PARTS * R.HOUSES.guard.units, "and stands there once")
+	await arrive(v)
+	await pull(v._cloth(0).get_center(), v._cloth(0).get_center() + here(v, Vector2(6, 12)) - here(v, Vector2.ZERO) - (v._cloth(0).get_center() - here(v, Vector2.ZERO)))
 	expect(v.run.houses[0].at.distance_to(Vector2(6, 12)) < 0.4, "its banner takes it along (%s)" % v.run.houses[0].at)
-	await settle()
-	var somebody: Vector2 = v.m.units[0].pos
-	await pull(here(v, somebody), here(v, somebody + Vector2(9, 5)))
+	await arrive(v)
+	await pull(here(v, v.m.units[0].pos), here(v, Vector2(15, 17)))
 	expect(v.run.houses[0].at.distance_to(Vector2(15, 17)) < 0.4, "and so does anybody of it (%s)" % v.run.houses[0].at)
-	await settle()
+	await arrive(v)
+	var from: Vector2 = here(v, v.m.units[0].pos)
+	var stood: Vector2 = v.m.units[0].pos
+	mouse(from)
+	mouse(from, 1)
+	for k in 4:
+		mouse(from.lerp(here(v, Vector2(7, 8)), (k + 1) / 4.0))
+		await frames(1)
+	await frames(2)
+	expect(v.arrow.up() and v.arrow.tone == "free" and v.arrow._to.distance_to(here(v, Vector2(7, 8))) < 3.0 and v.arrow._from.distance_to(v._plot(0) * v.zoom + v.pan) < 3.0, "who is dragged on the land has the arrow of the shop, from him to where he goes")
+	expect(v.m.units[0].pos == stood and v.run.calm, "and stays where he is meanwhile")
+	mouse(here(v, Vector2(7, 8)), -1)
+	await frames(2)
+	expect(not v.run.calm and v.m.units.all(func(u: Dictionary) -> bool: return u.walking), "let go, they walk there on their own feet")
+	await arrive(v)
+	expect(v.m.units.all(func(u: Dictionary) -> bool: return not u.walking) and v.m.units[0].pos.distance_to(Vector2(7, 8)) < 2.0, "and stand there")
 	mouse(v.hud.slot_rect(2).get_center())
 	await frames(1)
 	mouse(v.hud.slot_rect(2).get_center(), 1, true)
 	mouse(v.hud.slot_rect(2).get_center(), -1, true)
 	await frames(2)
 	expect(v.run.houses.size() == 2, "a Shift click finds a place for it")
-	await settle()
+	await arrive(v)
 	var copper: int = v.run.copper
 	await pull(here(v, v.run.houses[1].at), v.hud.pad_rect().get_center())
 	expect(v.run.houses.size() == 1 and v.run.copper == copper + 1, "a group is sold by dragging")
-	await settle()
+	await arrive(v)
 	await pull(v.hud.slot_rect(3).get_center(), v.hud.pad_rect().get_center())
 	expect(v.run.frozen(3) and v.run.houses.size() == 1, "and one on offer is frozen")
 	await through(v)
@@ -265,7 +370,7 @@ func through(v: Node) -> void:
 	await frames(3)
 	expect(v.phase == "result", "the fight ends")
 	v.act("r_next")
-	await settle()
+	await arrive(v)
 	expect(v.phase == "build" and v.run.houses[0].at == at and v.run.round == 2, "and in the next round all stand where they were")
 	v.get_parent().queue_free()
 	await frames(2)
@@ -273,20 +378,20 @@ func through(v: Node) -> void:
 
 func check_finger_drag() -> void:
 	var v: Node = await banners()
-	await drag(v.hud.slot_rect(1).get_center(), here(v, Vector2(12, 14)))
+	await drag(v.hud.slot_rect(1).get_center(), under(v, Vector2(12, 14)))
 	expect(v.run.houses.size() == 1, "a finger drags a group out of the shop")
-	await settle()
+	await arrive(v)
 	var at: Vector2 = v.run.houses[0].at
 	var goes := Vector2(16, 7)
-	await drag(here(v, at), here(v, goes))
+	await drag(here(v, v.m.units[0].pos), under(v, goes))
 	expect(v.run.houses[0].at.distance_to(goes) < 0.5, "and moves it (%s)" % v.run.houses[0].at)
-	await settle()
+	await arrive(v)
 	v.run.copper = 99
 	for i in 8:
 		v.run.shop[0] = {"kind": ["spotter", "conscript", "archer", "medic"][i % 4], "price": R.PRICE}
 		v.run.place(0)
 	v.rebuild()
-	await settle()
+	await arrive(v)
 	var flags: Array = v.run.houses.keys().map(func(i: int) -> Rect2: return v._cloth(i))
 	expect(flags.size() == 9 and range(9).all(func(i: int) -> bool: return range(i).all(func(j: int) -> bool: return not flags[i].intersects(flags[j]))), "no banner lies on another with all nine groups there")
 	expect(flags.all(func(r: Rect2) -> bool: return not r.intersects(v.hud.title_rect())), "nor on the name of the land")
@@ -295,15 +400,15 @@ func check_finger_drag() -> void:
 		v.run.houses.erase(i)
 	v.run.shop[0] = {"kind": "guard", "price": R.PRICE}
 	v.rebuild()
-	await settle()
+	await arrive(v)
 	var flag: Vector2 = v._cloth(0).get_center()
-	await drag(flag, flag + here(v, Vector2(8, 16)) - here(v, goes))
+	await drag(flag, under(v, Vector2(8, 16)))
 	expect(v.run.houses[0].at.distance_to(Vector2(8, 16)) < 0.6, "by its banner as well (%s)" % v.run.houses[0].at)
-	await settle()
-	await drag(here(v, v.run.houses[0].at), here(v, goes))
-	await settle()
+	await arrive(v)
+	await drag(here(v, v.m.units[0].pos), under(v, goes))
+	await arrive(v)
 	await tap(v.hud.slot_rect(0).get_center())
 	await tap(here(v, Vector2(8, 16)))
 	expect(v.run.houses.size() == 2, "a tap in the shop and one on the land buy as well")
-	await settle()
+	await arrive(v)
 	await through(v)

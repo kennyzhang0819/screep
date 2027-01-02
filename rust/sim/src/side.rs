@@ -527,7 +527,10 @@ impl Side {
         let more = town.who.line.map_or(0.0, |line| line * lines as f64) + digs.unwrap_or(0.0);
         for j in before..before + n {
             let off = if h.at.is_some() { self.in_rank(j, all, k.r) } else { V2::from_angle(j as f64 * 2.4).mul(apart).mul((j as f64).sqrt()) };
-            let to = land.room_point(at + V2 { x: off.x * self.ahead.x, y: off.y });
+            let to = match h.spots.len() {
+                0 => land.room_point(at + V2 { x: off.x * self.ahead.x, y: off.y }),
+                n => land.room_point(self.spot(land, h.spots[j as usize % n].0, h.spots[j as usize % n].1)),
+            };
             if let Some((t, _)) = wave.filter(|_| j >= before + now) {
                 self.husks.push(Husk { kind: h.makes, pos: to, face: self.ahead.x as f64, rank: level, bulk, grown: h.grown, t, time: t, wave: true, hp: None, twin: None });
                 self.sent += 1;

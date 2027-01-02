@@ -1,15 +1,16 @@
 extends "res://sim/zombies.gd"
 ## An experiment (docs/banners.md): the zombie run without a grid and without merging. What one buys is a group with a banner that stands
 ## wherever on our side it is put, and the fight starts from there. `houses` has the groups by a number each keeps, GROUPS at most; a group
-## has `at`, its middle in tiles as the left side has it. Groups push each other apart softly: `settle_at` finds the nearest spot.
+## has `at`, its middle in tiles as the left side has it, and may be put anywhere, also among others: its units are bodies (`bodies`) that push each
+## other aside by weight. Where everybody comes to stand is worked out at once (`_arrange`) and is the same for the same groups; `walk` has them
+## walk there, for the view. A town tells where each unit is at that moment, and there it starts the fight.
 ## With `swells` buying a kind one has can make that group larger, up to MOST times as many.
 
 const GROUPS := 9
 const PARTS := 2 # times as many units in a group as a house of the grid sends: nothing merges, and groups are to be groups
 const MOST := 3 # times one can buy a kind for one group that `swells`
 const FIELD := Rect2(4.5, 4.5, 14.5, 18.0) # where groups may stand: short of the middle, which is at 21
-const SOFT := [[1.0, 0.0], [0.7, 2.0], [0.45, 5.0], [0.2, 9.0]] # how much of a group nobody else may stand on, and how many tiles of way are worth it to keep to the one before
-const GAP := 0.3 # tiles between two groups that stand as close as they can
+const GAP := 0.3 # tiles between two groups of an enemy
 const CLOSE_BY := 1.5 # tiles between two groups at most that count as near each other
 const IN_LINE := 0.8 # tiles groups may be off and still be in line, and
 const LINE := 3 # how many make one
@@ -17,6 +18,19 @@ const COLUMNS := [6.5, 11.5, 16.5] # how far in front somebody is put who is not
 
 static var EXTRA: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/banners.json")) # what heroes do here instead, and how strong the army of every round is
 static var swells := false # the other way to play: for the view, tests and tools to set before a run
+
+const DT := 1.0 / D.TICK_HZ
+const ELBOW := 1.12 # how far apart two bodies come to stand, in the sum of their radii
+const WALK := 1.1 # seconds a walk takes, as long as that is no slower than SLOW and no faster than FAST, in tiles a second
+const SLOW := 5.0
+const FAST := 14.0
+const YIELD := 0.5 # share of an overlap that is undone in a tick while somebody walks through
+const PATIENCE := 2.0 # seconds after which who still is on his way walks through the others
+const GATE := 0.8 # how far from our edge of the land those come in who were just bought
+
+var live := false # whether somebody watches: then they walk, else they are there at once
+var bodies := {} # number of a group -> its units that one sees: {pos, spot: where he goes, r, w: his weight, air, pace, t: seconds on the way, goes}
+var calm := true # nobody is on his way
 
 var trial := {} # {kind, at, parts}: a group that is not there yet, to ask what it would do there
 
@@ -46,7 +60,7 @@ static func half_of(kind: String, n: int) -> Vector2:
 
 ## How many units a group has as the fight begins.
 func crowd(h: Dictionary) -> int:
-	return R.HOUSES[h.makes].units * int(h.get("parts", PARTS)) * (2 if who.has("brood") and D.stats(h.makes).weight == "light" else 1)
+	return R.HOUSES[h.makes].units * int(h.get("parts", PARTS))
 
 
 func _there(i: int) -> Dictionary:
@@ -63,57 +77,24 @@ func box_of(h: Dictionary) -> Rect2:
 	return Rect2(h.at - half, half * 2.0)
 
 
-## Where a group of this size that is put at `at` comes to stand, with group `but` out of the way: there if nobody is in the way, else beside them. They
-## only stand partly among each other (SOFT) where that saves a longer way, or where there is no room left.
-func settle_at(half: Vector2, at: Vector2, but := -1) -> Vector2:
+## The place nearest to `at` where all of a group of this size is on our side.
+static func settle_at(half: Vector2, at: Vector2) -> Vector2:
 	var least := FIELD.position + half
-	var most := (FIELD.end - half).max(least)
-	at = at.clamp(least, most)
-	var best := at
-	var cost := INF
-	for soft: Array in SOFT:
-		if soft[1] >= cost:
-			break
-		var others: Array = [] # where the middle of this one may not be
-		for i: int in houses:
-			if i != but:
-				var b := box(i)
-				var keep: Vector2 = (b.size / 2.0 + half) * soft[0] + Vector2.ONE * GAP * soft[0]
-				others.append(Rect2(b.get_center() - keep, keep * 2.0).grow(-0.001))
-		var xs := [at.x, least.x, most.x]
-		var ys := [at.y, least.y, most.y]
-		if _free(at, others):
-			return at if soft[1] == 0.0 or soft[1] < cost else best
-		for r: Rect2 in others:
-			xs += [r.position.x - 0.001, r.end.x + 0.001]
-			ys += [r.position.y - 0.001, r.end.y + 0.001]
-		for x: float in xs:
-			for y: float in ys:
-				var p := Vector2(x, y)
-				var c: float = p.distance_to(at) + soft[1]
-				if c < cost and p == p.clamp(least, most) and _free(p, others):
-					cost = c
-					best = p
-	return best
-
-
-static func _free(p: Vector2, others: Array) -> bool:
-	for r: Rect2 in others:
-		if r.has_point(p):
-			return false
-	return true
+	return at.clamp(least, (FIELD.end - half).max(least))
 
 
 ## Where a kind is put when nobody says where: in front, in the middle or behind, by what it does, and as near to the middle of the land as there is room.
 func suits_at(kind: String) -> Vector2:
 	var half := half_of(kind, crowd({"makes": kind}))
-	var want := Vector2(COLUMNS[R.column_of({}, kind)], R.MIDDLE)
-	for room: float in [1.2, 0.4, 0.0]:
-		for k in 15:
-			var at := Vector2(want.x, want.y + ceili(k / 2.0) * (1.0 if k % 2 else -1.0))
-			if settle_at(half + Vector2.ONE * room, at) == at:
-				return at
-	return settle_at(half, want)
+	var want: float = COLUMNS[R.column_of({}, kind)]
+	for room: float in [1.0, 0.2, -0.5]:
+		for x: float in [want, want - 3.0, want + 3.0]:
+			for k in 15:
+				var at := settle_at(half, Vector2(x, R.MIDDLE + ceili(k / 2.0) * (1.0 if k % 2 else -1.0)))
+				var mine := Rect2(at - half, half * 2.0).grow(room)
+				if not houses.keys().any(func(i: int) -> bool: return box(i).intersects(mine)):
+					return at
+	return settle_at(half, Vector2(want, R.MIDDLE))
 
 
 ## Tiles between two boxes.
@@ -161,6 +142,12 @@ func place(i: int, at := Vector2.INF) -> int:
 	return free[0] if ok else -1
 
 
+func buy(i: int, plot: int) -> bool:
+	var ok := super(i, plot)
+	_arrange()
+	return ok
+
+
 ## Whether what is in slot `i` can take the place of a group, which is sold for it.
 func may_replace(i: int, plot: int) -> bool:
 	return _may() and houses.has(plot) and not slot(i).is_empty() and copper + worth(plot) >= slot(i).price
@@ -170,21 +157,25 @@ func may_replace(i: int, plot: int) -> bool:
 func replace(i: int, plot: int) -> int:
 	if not may_replace(i, plot):
 		return -1
-	var was := box(plot)
+	var at: Vector2 = houses[plot].at
 	sell(plot)
-	var new := place(i, was.get_center())
-	if new >= 0 and box(new).size == box(new).size.min(was.size): # who is no bigger fits where he stood, however narrow it is there
-		houses[new].at = was.get_center()
-	return new
+	return place(i, at)
 
 
-## Puts group `i` as near to `at` as it can stand.
+## Sends group `i` to `at`, or as near to it as is on our side.
 func shift(i: int, at: Vector2) -> bool:
 	if not _may() or not houses.has(i):
 		return false
 	var h: Dictionary = houses[i]
-	h.at = settle_at(box(i).size / 2.0, at, i)
+	h.at = settle_at(box(i).size / 2.0, at)
+	_arrange()
 	return true
+
+
+func sell(plot: int) -> bool:
+	var ok := super(plot)
+	_arrange()
+	return ok
 
 
 func merges(kind: String, _level: int, plot: int, from := -1) -> bool:
@@ -197,6 +188,8 @@ func move(from: int, to: int) -> bool:
 		return false
 	var h: Dictionary = houses[from]
 	houses.erase(from)
+	bodies.get_or_add(to, []).append_array(bodies.get(from, []))
+	bodies.erase(from)
 	_fuse(to, h.parts, h.paid, h.grown, h.honed)
 	return true
 
@@ -211,7 +204,6 @@ func takers(kind: String) -> Array:
 	return out
 
 
-## A group that swells may need more room than it has: it makes way itself.
 func _fuse(plot: int, parts: int, paid: int, grown := 0, honed := 0, _had := 1) -> void:
 	var h: Dictionary = houses[plot]
 	h.grown = maxi(grown, h.grown)
@@ -219,14 +211,16 @@ func _fuse(plot: int, parts: int, paid: int, grown := 0, honed := 0, _had := 1) 
 	h.makes = R.makes(h.kind, h.grown)
 	h.parts += parts if parts > 1 else PARTS # one from the shop is a whole group
 	h.paid += paid
-	h.at = settle_at(box(plot).size / 2.0, h.at, plot)
+	h.at = settle_at(box(plot).size / 2.0, h.at)
+	_arrange()
 	events.append({"type": "part", "plot": plot, "level": 1, "gifts": []})
 
 
 ## A plant that turns into another may be bigger than it was.
 func gain(plot: int, hp: int, dmg: int) -> void:
 	super(plot, hp, dmg)
-	houses[plot].at = settle_at(box(plot).size / 2.0, houses[plot].at, plot)
+	houses[plot].at = settle_at(box(plot).size / 2.0, houses[plot].at)
+	_arrange()
 
 
 ## Without levels there is no end to what a thief goes on with: it is anybody his shop could have by now, first whom he has room to add to.
@@ -243,11 +237,164 @@ func _steal() -> void:
 			gifts.append(_on_offer(kind, 0))
 
 
+# --- bodies ---
+
+## How many units of every group are there to be seen, in an army that may send no more than R.LIMIT: a second wave is not.
+func _heads() -> Dictionary:
+	var plots := houses.keys()
+	plots.sort()
+	var twice := plots.map(func(i: int) -> bool: return who.has("brood") and D.stats(houses[i].makes).weight == "light")
+	var many := R.muster(range(plots.size()).map(func(k: int) -> int: return crowd(houses[plots[k]]) * (2 if twice[k] else 1)))
+	var out := {}
+	for k in plots.size():
+		out[plots[k]] = (many[k] + 1) / 2 if twice[k] else many[k]
+	return out
+
+
+## Works out where everybody comes to stand: each in the ranks of his group, and from there pushed aside by whoever is in the same place, the heavier
+## one less. It starts anew from the ranks each time, so the same groups always stand alike and nobody drifts.
+func _arrange() -> void:
+	var heads := _heads()
+	for i: int in bodies.keys():
+		if not heads.has(i):
+			bodies.erase(i)
+	var all: Array = []
+	var pos := PackedVector2Array()
+	for i: int in heads:
+		var h: Dictionary = houses[i]
+		var s := D.stats(h.makes)
+		var mine: Array = bodies.get_or_add(i, [])
+		mine.resize(mini(mine.size(), heads[i]))
+		for k: int in heads[i]:
+			var to: Vector2 = h.at + R.in_rank(k, heads[i], s.r)
+			if k >= mine.size():
+				mine.append({"pos": Vector2(GATE, to.y), "spot": Vector2.INF, "pace": SLOW, "t": 0.0, "goes": false})
+			mine[k].merge({"r": float(s.r), "w": float(s.r) * float(s.r), "air": bool(s.get("air", false))}, true)
+			all.append(mine[k])
+			pos.append(to)
+	_part(all, pos)
+	for k in all.size():
+		var b: Dictionary = all[k]
+		var to := Vector2(snappedf(pos[k].x, 0.01), snappedf(pos[k].y, 0.01))
+		if not live:
+			b.pos = to
+		elif to != b.spot:
+			b.pace = clampf(b.pos.distance_to(to) / WALK, SLOW, FAST)
+			b.t = 0.0
+		b.spot = to
+		b.goes = b.pos != to
+	calm = all.all(func(b: Dictionary) -> bool: return not b.goes)
+
+
+## Pushes bodies at `pos` apart until nobody stands in anybody.
+static func _part(all: Array, pos: PackedVector2Array) -> void:
+	var pairs := PackedInt32Array()
+	for turn in 90:
+		if turn % 10 == 0:
+			pairs = _near(all, pos, 0.4)
+		var most := 0.0
+		for p in range(0, pairs.size(), 2):
+			var i := pairs[p]
+			var j := pairs[p + 1]
+			var a: Dictionary = all[i]
+			var b: Dictionary = all[j]
+			var want: float = (a.r + b.r) * ELBOW
+			var off := pos[j] - pos[i]
+			var far := off.length()
+			if far >= want:
+				continue
+			var way := off / far if far > 0.001 else Vector2.from_angle(i * 2.4 + j)
+			var by := want - far
+			most = maxf(most, by)
+			pos[i] -= way * by * b.w / (a.w + b.w)
+			pos[j] += way * by * a.w / (a.w + b.w)
+		for k in all.size():
+			pos[k] = settle_at(Vector2.ONE * all[k].r, pos[k])
+		if most < 0.01:
+			return
+
+
+## Pairs of bodies, both in the air or both on the ground, that are no more than `more` tiles from standing in each other: i, j, i, j, ...
+static func _near(all: Array, pos: PackedVector2Array, more: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var order := range(all.size())
+	order.sort_custom(func(i: int, j: int) -> bool: return pos[i].y < pos[j].y if pos[i].y != pos[j].y else i < j)
+	var big: float = all.reduce(func(most: float, b: Dictionary) -> float: return maxf(most, b.r), 0.0)
+	for n in order.size():
+		var i: int = order[n]
+		var a: Dictionary = all[i]
+		var y: float = pos[i].y + (a.r + big) * ELBOW + more
+		for k in range(n + 1, order.size()):
+			var j: int = order[k]
+			if pos[j].y > y:
+				break
+			var b: Dictionary = all[j]
+			if a.air == b.air and pos[i].distance_to(pos[j]) < (a.r + b.r) * ELBOW + more:
+				out.append_array([i, j])
+	return out
+
+
+## A tick of those who walk to where they will stand. They shove who is in the way, and who was shoved goes back to his place.
+func walk() -> void:
+	if calm:
+		return
+	var all: Array = []
+	var pos := PackedVector2Array()
+	for i: int in houses:
+		all.append_array(bodies.get(i, []))
+	for b: Dictionary in all:
+		if b.goes:
+			b.t += DT
+			pos.append(b.pos.move_toward(b.spot, b.pace * DT))
+		else:
+			pos.append(b.pos)
+	var pairs := _near(all, pos, 0.0)
+	for p in range(0, pairs.size(), 2):
+		var a: Dictionary = all[pairs[p]]
+		var b: Dictionary = all[pairs[p + 1]]
+		if not a.goes and not b.goes or a.t > PATIENCE or b.t > PATIENCE:
+			continue
+		var off := pos[pairs[p + 1]] - pos[pairs[p]]
+		var far := off.length()
+		var by: float = ((a.r + b.r) * ELBOW - 0.02 - far) * YIELD
+		if by <= 0.0:
+			continue
+		# A little to the side, or two who meet head on would stand there.
+		var way := (off / far).rotated(0.35) if far > 0.001 else Vector2.from_angle(pairs[p] * 2.4)
+		pos[pairs[p]] -= way * by * b.w / (a.w + b.w)
+		pos[pairs[p + 1]] += way * by * a.w / (a.w + b.w)
+	calm = true
+	for k in all.size():
+		var b: Dictionary = all[k]
+		b.pos = pos[k]
+		var was: bool = b.goes
+		b.goes = b.pos.distance_squared_to(b.spot) > 0.0001
+		if b.goes:
+			calm = false
+			if not was:
+				b.pace = SLOW
+				b.t = 0.0
+		else:
+			b.pos = b.spot
+
+
+## Everybody is where he was going.
+func rest() -> void:
+	for list: Array in bodies.values():
+		for b: Dictionary in list:
+			b.pos = b.spot
+			b.goes = false
+	calm = true
+
+
 # --- the fight ---
 
 func town() -> Dictionary:
 	var out := super()
 	for h: Dictionary in out.houses:
+		h["spots"] = bodies.get(h.plot, []).map(func(b: Dictionary) -> Array: return [snappedf(b.pos.x, 0.01), snappedf(b.pos.y, 0.01)])
+		if h.spots.is_empty(): # set down by hand, by a tool
+			h.erase("spots")
 		var at: Vector2 = houses[h.plot].at
 		h["at"] = [snappedf(at.x, 0.01), snappedf(at.y, 0.01)]
 		if who.has("line"):

@@ -1,7 +1,8 @@
 extends "res://view/rounds_view.gd"
 ## A run with banners on screen (docs/banners.md): rounds without a grid. Every group has a banner over it, and while building a press on the banner
-## or on anybody of the group takes all of it along, freely. What comes out of the shop stands on the land while it is still in the hand, where it will
-## stand: one always sees what one gets. The arrow is only for what lies in the shop, and for selling and freezing.
+## or on anybody of the group takes hold of it. It stays where it is while the arrow shows where it would go, the same as for somebody out of the shop,
+## with the shapes of its units at the tip; let go, they walk there, and shove who is in the way (sim/banners.gd has their bodies).
+## Only a banner takes what is dropped on it: who eats, who merges, or whose place is taken once the army is full.
 
 const Banners := preload("res://sim/banners.gd")
 const BannersHud := preload("res://view/banners_hud.gd")
@@ -13,12 +14,11 @@ const PLACES := [Vector2(0, -1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 0)
 const FURL := 0.7 # seconds banners take to go once the armies have met
 const ABOUT := ["trains", "joins", "drills"] # what of an entry of a pack asks who is near
 
-var _new := {} # a group out of the shop that is in the hand over the land: {id, kind, makes, parts, at}
 var _sends := {} # the target of what was just let go
-var _held_at := Vector2.INF # where whom the hand holds would stand now, in tiles, looked up once a frame
 var _known := {} # what was worked out in this frame, by what it is (`_kept`), and
 var _hanging := [{}, {}] # by side: group -> which of PLACES its banner has, and
 var _hung_for := [[], []] # how the groups stood for that
+var _bonds := {} # groups that have to do with the one in the hand -> the colour of it
 var _known_at := -1 # which frame that is
 var _met := 0.0 # seconds since the armies have met
 
@@ -30,7 +30,9 @@ func _init() -> void:
 
 func _new_run() -> Rounds:
 	Texts.banners = true
-	return Banners.new()
+	var out := Banners.new()
+	out.live = true
+	return out
 
 
 func _exit_tree() -> void:
@@ -38,24 +40,18 @@ func _exit_tree() -> void:
 	super()
 
 
-func _town() -> Dictionary:
-	var out := run.town()
-	if not _new.is_empty():
-		out.houses.append({"plot": _new.id, "kind": _new.kind, "makes": _new.makes, "level": 1, "parts": _new.parts, "at": [_new.at.x, _new.at.y]})
-	return out
-
-
 func rebuild(moved := {}) -> void:
 	_known.clear()
 	super(moved)
+	_stand()
 	_known.clear()
 
 
 func restart(game_seed := 0) -> void:
 	_known.clear()
-	_new = {}
 	_met = 0.0
 	super(game_seed)
+	_stand()
 
 
 func _one(kind: String, level: int) -> Dictionary:
@@ -68,38 +64,63 @@ func best_key() -> String:
 
 func _process(delta: float) -> void:
 	super(delta)
-	if phase == "build":
-		_hold()
-	elif not m.marching and opening >= OPENED and not paused:
+	if phase != "build" and not m.marching and opening >= OPENED and not paused:
 		_met += delta
+
+
+## While building a tick is for those who walk.
+func _advance() -> void:
+	if phase != "build":
+		super()
+		return
+	_was.clear()
+	if run.calm:
+		return
+	run.walk()
+	_stand(true)
+
+
+## Sets the units down where their bodies are.
+func _stand(walked := false) -> void:
+	if phase != "build":
+		return
+	var next := {} # group -> which of its units comes next
+	for u: Dictionary in m.units:
+		var i := int(u.get("plot", -1))
+		var k: int = next.get(i, 0)
+		next[i] = k + 1
+		var mine: Array = run.bodies.get(i, [])
+		if k >= mine.size():
+			continue
+		var b: Dictionary = mine[k]
+		if walked:
+			_was[u.id] = u.pos
+			if absf(b.pos.x - u.pos.x) > 0.02:
+				u.face = 0.0 if b.pos.x > u.pos.x else PI
+		if not b.goes:
+			u.face = 0.0
+		u.walking = b.goes
+		u.pos = b.pos
+	if painter != null:
+		painter.show(walked)
 
 
 # --- where things are ---
 
-func _group(i: int) -> Dictionary:
-	return _new if _new.get("id", -1) == i else run.houses[i]
-
-
+## The middle of a group where it is now, in board units.
 func _plot(i: int) -> Vector2:
-	return px(_group(i).at) if i >= 0 and (run.houses.has(i) or _new.get("id", -1) == i) else Vector2.ZERO
+	var mine: Array = run.bodies.get(i, [])
+	if mine.is_empty():
+		return px(run.houses[i].at) if run.houses.has(i) else Vector2.ZERO
+	return px(mine.reduce(func(sum: Vector2, b: Dictionary) -> Vector2: return sum + b.pos, Vector2.ZERO) / mine.size())
 
 
-## A group where it stands now, in tiles, and where it would if it were let go.
-func _ground(i: int) -> Rect2:
-	var r: Rect2 = run.box_of(_group(i))
-	if i == _in_hand():
-		r.position += _taken_to(i) / TILE
-	return r
-
-
+## What a group takes up as drawn, in HUD units.
 func plot_rect(i: int) -> Rect2:
-	var r := _ground(i)
-	return Rect2(hud_at_tile(r.position), r.size * TILE * zoom)
-
-
-func _plot_box(i: int) -> Rect2:
-	var r := _ground(i).grow(0.15)
-	return Rect2(px(r.position), r.size * TILE)
+	for g: Array in _groups(false):
+		if g[0] == i:
+			return Rect2(Vector2(g[2], g[4]) * zoom + pan, Vector2(g[3] - g[2], g[6] - g[4]) * zoom)
+	return Rect2(_plot(i) * zoom + pan, Vector2.ZERO)
 
 
 ## The group whose banner, or one of whose units, is at a point of the HUD; of several the one in front. The one in the hand never is.
@@ -121,24 +142,42 @@ func _kept(key: Array, work: Callable) -> Variant:
 func _find_under(at: Vector2) -> int:
 	if _over_ui(at):
 		return -1
-	var held := _in_hand()
+	var flag := flag_under(at, 0.0)
+	if flag >= 0:
+		return flag
 	var p := board_at(at)
-	for g: Array in _groups(false):
-		if g[0] != held and run.houses.has(g[0]) and _cloth_at(g).has_point(p * TILE):
-			return g[0]
 	var best := -1
 	var front := -INF
+	var near_by := -1
+	var least: float = Hand.reach() / zoom / TILE
 	for u: Dictionary in m.units:
 		var i := int(u.get("plot", -1))
-		if i != held and run.houses.has(i) and u.pos.y > front:
-			var half := _unit_dims(u) * 0.42 / TILE
-			if Rect2(_unit_drawn(u) - half, half * 2.0).has_point(p):
+		if not run.houses.has(i):
+			continue
+		var half := _unit_dims(u) * 0.42 / TILE
+		var off := (p - _unit_drawn(u)).abs() - half
+		if off.x <= 0.0 and off.y <= 0.0:
+			if u.pos.y > front:
 				front = u.pos.y
 				best = i
-	if best < 0:
-		for i: int in run.houses:
-			if i != held and _ground(i).has_point(p):
-				return i
+		elif off.max(Vector2.ZERO).length() < least:
+			least = off.max(Vector2.ZERO).length()
+			near_by = i
+	return best if best >= 0 else near_by
+
+
+## The group whose banner is at a point of the HUD, or the nearest no further off than `more`, in HUD units. `but` is none of them.
+func flag_under(at: Vector2, more := 6.0, but := -1) -> int:
+	var best := -1
+	var least := more + 0.01
+	for g: Array in _groups(false):
+		if g[0] == but or not run.houses.has(g[0]):
+			continue
+		var r := _cloth_at(g)
+		var far := at.distance_to(at.clamp(r.position * zoom + pan, r.end * zoom + pan))
+		if far < least:
+			least = far
+			best = g[0]
 	return best
 
 
@@ -147,7 +186,7 @@ func plot_near(at: Vector2) -> int:
 		return -1
 	var h := taken()
 	var i := plot_under(at)
-	if h.has("plot") and not dragging():
+	if h.has("plot"):
 		return i if i >= 0 and i != h.plot and _joins(h, i) else -1
 	if i >= 0 or not h.has("slot"):
 		return i
@@ -178,22 +217,19 @@ func _look() -> void:
 
 # --- what is in the hand ---
 
+## Nobody is carried: who is in the hand stays until he is let go.
 func _in_hand() -> int:
-	return _new.id if not _new.is_empty() else super()
+	return -1
 
 
-## Where a group goes if the pointer is at `at`: what was taken by its edge is held by its edge, and out of the shop it is over the fingertip.
+## Where a group goes if the pointer is at `at`: its middle, over the fingertip where a finger points.
 func _goes(h: Dictionary, at: Vector2) -> Vector2:
 	return _kept(["goes", at, pan, zoom, h.get("slot", -1), h.get("plot", -1)], _spot_for.bind(h, at))
 
 
 func _spot_for(h: Dictionary, at: Vector2) -> Vector2:
-	var p := board_at(at - (Vector2(0, RAISED * Ui.point) if Hand.finger and h.has("slot") else Vector2.ZERO))
-	if h.has("slot"):
-		var kind: String = run.slot(h.slot).kind
-		return run.settle_at(Banners.half_of(kind, run.crowd({"makes": kind})), p)
-	var g: Dictionary = run.houses[h.plot]
-	return run.settle_at(run.box(h.plot).size / 2.0, g.at + p - board_at(h.from), h.plot)
+	var g: Dictionary = {"makes": run.slot(h.slot).kind} if h.has("slot") else run.houses[h.plot]
+	return Banners.settle_at(Banners.half_of(g.makes, run.crowd(g)), board_at(at - (Vector2(0, RAISED * Ui.point) if Hand.finger else Vector2.ZERO)))
 
 
 ## As in rounds, but with `at`, the place a group would stand at, in tiles. With a full army, somebody from the shop takes the place of whom he is held over (swap).
@@ -207,7 +243,7 @@ func target(at := _mouse) -> Dictionary:
 		out.to = "sell" if h.has("plot") else "freeze"
 		out.tone = out.to
 		return out
-	var i := plot_under(at)
+	var i := flag_under(at, 6.0, h.get("plot", -1)) if drags else plot_under(at) # among others one can go too, so only a banner takes what is held over it
 	if not drags and not _feeding.is_empty() and _aims(h, _feeding[1]) and (i < 0 or run.houses.has(i)):
 		i = _feeding[1]
 	if i >= 0 and i != h.get("plot", -1):
@@ -224,32 +260,6 @@ func target(at := _mouse) -> Dictionary:
 	if run.bar_buy(h.slot) != "":
 		return out.merged({"to": "plot", "plot": run.free_plots()[0], "tone": "bad"}, true)
 	return out.merged({"to": "plot", "plot": run.free_plots()[0], "tone": "free", "at": _goes(h, at)}, true)
-
-
-## Puts whom the hand brings from the shop onto the land as it comes there, and takes him away as it leaves.
-func _hold() -> void:
-	var over := target()
-	var held := taken()
-	_held_at = over.at if dragging() else Vector2.INF
-	if dragging() and held.has("slot") and over.tone == "free":
-		if _new.is_empty():
-			var kind: String = run.slot(held.slot).kind
-			_new = {"id": over.plot, "kind": kind, "makes": kind, "parts": Banners.PARTS, "at": over.at}
-			rebuild()
-	elif not _new.is_empty():
-		_new = {}
-		rebuild()
-	var i := _in_hand()
-	if i >= 0:
-		var to := _taken_to(i)
-		_hand = Vector2(Motion.to(["hand x", 0], to.x, [44.0, 0.62]), Motion.to(["hand y", 0], to.y, [44.0, 0.62])) if Motion.full() else to
-		for u: Dictionary in m.units:
-			if u.get("plot", -1) == i:
-				u.walking = _hand.distance_to(to) > 0.12 * TILE
-
-
-func _taken_to(plot: int) -> Vector2:
-	return px(_held_at) - px(_group(plot).at) if _held_at != Vector2.INF else Vector2.ZERO
 
 
 func _raised() -> Vector2:
@@ -274,14 +284,7 @@ func _put_down(h: Dictionary, to: int) -> bool:
 			_take([])
 			rebuild()
 			return true
-		var from := px(run.houses[h.plot].at) + _hand
-		if _sends.at == Vector2.INF or not run.shift(h.plot, _sends.at):
-			return false
-		_drop(h.plot, from - _plot(h.plot), 4.0)
-		rebuild()
-		return true
-	var from := px(_new.at) + _hand if not _new.is_empty() else Vector2.INF
-	_new = {}
+		return _sends.at != Vector2.INF and run.shift(h.plot, _sends.at)
 	var got := -1
 	match _sends.tone:
 		"swap":
@@ -290,12 +293,14 @@ func _put_down(h: Dictionary, to: int) -> bool:
 			got = to if run.buy(h.slot, to) else -1
 		_:
 			got = run.place(h.slot, _sends.at) if _sends.at != Vector2.INF else -1
+	return _bought(got, h.slot)
+
+
+func _bought(got: int, slot: int) -> bool:
 	if got < 0:
-		hud.refuse("Army full" if run.free_plots().is_empty() and run.copper >= run.slot(h.slot).get("price", 0) else WHY.copper)
-		rebuild()
+		hud.refuse(WHY.copper if run.copper < run.slot(slot).get("price", 0) else "Army full")
 		return false
 	_take([])
-	_drop(got, from - _plot(got) if from != Vector2.INF else Vector2(0, -0.9 * TILE), 7.0)
 	rebuild()
 	return true
 
@@ -305,12 +310,7 @@ func _buy_in_front(i: int) -> void:
 	if i < 0 or run.slot(i).is_empty():
 		return
 	var mates := run.takers(run.slot(i).kind)
-	var got: int = mates[0] if not mates.is_empty() and run.buy(i, mates[0]) else run.place(i)
-	if got < 0:
-		hud.refuse(WHY.copper if run.copper < run.slot(i).price else "Army full")
-		return
-	_drop(got, Vector2(0, -1.6 * TILE), 6.0)
-	rebuild()
+	_bought(mates[0] if not mates.is_empty() and run.buy(i, mates[0]) else run.place(i), i)
 
 
 func gains() -> Dictionary:
@@ -324,19 +324,50 @@ func gains() -> Dictionary:
 	return out
 
 
+## The same arrow for who is in the shop and who is on the land.
 func _draw_arrow() -> void:
 	var h := taken()
 	var over := target()
-	if h.is_empty() or menu or _in_hand() >= 0 and not over.tone in ["sell", "freeze", "merge"] or over.to == "" and not dragging():
+	if h.is_empty() or menu or over.to == "" and not dragging():
 		arrow.let_go(false)
 		arrow.draw(ui)
 		return
-	if over.at == Vector2.INF:
-		super()
-		return
-	var r: Rect2 = hud.slot_rect(h.slot)
-	arrow.aim(Vector2(r.end.x - 8.0, r.get_center().y), hud_at_tile(over.at), over.tone)
+	var from: Vector2
+	if h.has("slot"):
+		var r: Rect2 = hud.slot_rect(h.slot)
+		var list: Rect2 = hud.list_rect()
+		from = Vector2(r.end.x - 8.0, clampf(r.get_center().y, list.position.y + 8.0, list.end.y - 8.0))
+	else:
+		from = _plot(h.plot) * zoom + pan
+	var goal := _mouse - Vector2(0, RAISED * Ui.point if Hand.finger else 0.0)
+	if over.to in ["sell", "freeze"]:
+		goal = _brink(hud.pad_rect(), from)
+	elif over.at != Vector2.INF:
+		goal = hud_at_tile(over.at)
+	elif run.houses.has(over.plot):
+		goal = _cloth(over.plot).get_center()
+	arrow.aim(from, goal, over.tone)
 	arrow.draw(ui)
+
+
+## The shapes of those who would come there, faintly, where the arrow points.
+func _draw_goal() -> void:
+	var h := taken()
+	var over := target()
+	if h.is_empty() or over.at == Vector2.INF or not dragging():
+		return
+	var g: Dictionary = {"makes": run.slot(h.slot).kind} if h.has("slot") else run.houses[h.plot]
+	var one: Dictionary = _sample(g.makes, 1)[1]
+	var art := Sprites.pixel(g.makes)
+	if art == null:
+		return
+	var size := _unit_dims(one)
+	var n: int = run.crowd(g)
+	var up := Vector2(0, rise(one) + _lift(one.air, 0))
+	var spots: Array = range(n).map(func(k: int) -> Vector2: return over.at + R.in_rank(k, n, D.stats(g.makes).r))
+	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)
+	for at: Vector2 in spots:
+		draw_texture_rect(art, Rect2(Pix.snap(px(at) - up - size / 2.0), size), false, Color(1.35, 1.35, 1.35, 0.6))
 
 
 # --- what is drawn ---
@@ -350,58 +381,50 @@ func _draw_unknown() -> void:
 	pass
 
 
-## The ground under groups: the field while one is dragged, round whoever is pointed at or picked a line, and lines to all who are near or in line with whom that matters to.
+## Nothing lies on the ground but, while somebody is dragged, the line he does not get over, and lines to all who are near or in line with whom that matters to.
 func _draw_plots() -> void:
+	_bonds.clear()
 	if phase != "build":
 		return
 	var held := taken()
-	var hand := _in_hand()
-	var aim := target()
 	if dragging():
 		var f := Banners.FIELD
-		draw_rect(Rect2(px(f.position), f.size * TILE), Color(Ui.TEXT, 0.03))
-		Pix.box_line(self, Rect2(px(f.position), f.size * TILE), 0, Color(Ui.TEXT, 0.4), 1)
-	var gains := gainers()
-	var over := plot_under(_mouse) if _pointed and Hand.there() else -1
-	for i: int in run.houses.keys() + ([_new.id] if not _new.is_empty() else []):
-		var col: Color = TIERS[R.tier_of(run.who, _group(i).kind)]
-		var r := _plot_box(i)
-		draw_rect(r, Color(col, 0.1))
-		if i == hand or i == held.get("plot", -1) or i == over:
-			Pix.box_line(self, r, 0, Ui.TEXT, 1)
-		if i in gains or held.has("slot") and run.swells and _merges(held, i):
-			Pix.box_line(self, r.grow(T), 0, Ui.UP if i in gains else AMBER, 1)
-	if aim.to == "plot" and aim.at == Vector2.INF and run.houses.has(aim.plot):
-		for k in 2:
-			Pix.box_line(self, _plot_box(aim.plot).grow(k * T), 0, Arrow.TONES[aim.tone], 1)
-	_draw_bonds(hand if hand >= 0 else held.get("plot", -1))
+		Pix.line(self, px(Vector2(f.end.x, f.position.y)), px(f.end), Color(Ui.TEXT, 0.35))
+	for i: int in gainers():
+		_bonds[i] = Ui.UP
+	if held.has("slot") and run.swells:
+		for i: int in run.houses:
+			if _merges(held, i):
+				_bonds[i] = AMBER
+	var aim := target()
+	if aim.at != Vector2.INF:
+		var h: Dictionary = {"kind": run.slot(held.slot).kind, "makes": run.slot(held.slot).kind} if held.has("slot") else run.houses[held.plot]
+		_draw_bonds(held.get("plot", -1), h, aim.at)
+	elif held.has("plot"):
+		_draw_bonds(held.plot, run.houses[held.plot], run.houses[held.plot].at)
 
 
-## Thin lines from group `i` to those it has something to do with.
-func _draw_bonds(i: int) -> void:
-	if i < 0:
-		return
-	# Where it is held, not where it stood.
-	var g: Dictionary = _group(i)
-	var there: Vector2 = g.at
-	g.at = _ground(i).get_center()
-	run.trial = g
+## Thin lines from group `h`, if it stands at `at`, to those it has something to do with, whose banners light up.
+func _draw_bonds(i: int, h: Dictionary, at: Vector2) -> void:
+	var was: Dictionary = run.houses.get(i, {})
+	run.houses.erase(i)
+	run.trial = {"kind": h.kind, "makes": h.makes, "parts": h.get("parts", Banners.PARTS), "at": at}
 	if run.who.has("line"):
-		for l: Array in run.in_line(i):
+		for l: Array in run.in_line(-1):
 			for j: int in l:
-				_bond(i, j, AMBER)
-	var mine := R.entry(run.who, g.kind)
-	for j: int in run.beside(i):
-		var its := R.entry(run.who, run.houses[j].kind)
-		if ABOUT.any(func(k: String) -> bool: return mine.has(k)) or its.has("drills"):
-			_bond(i, j, Ui.UP)
+				_bond(at, j, AMBER)
+	var mine := R.entry(run.who, h.kind)
+	for j: int in run.beside(-1):
+		if ABOUT.any(func(k: String) -> bool: return mine.has(k)) or R.entry(run.who, run.houses[j].kind).has("drills"):
+			_bond(at, j, Ui.UP)
 	run.trial = {}
-	g.at = there
+	if not was.is_empty():
+		run.houses[i] = was
 
 
-func _bond(i: int, j: int, col: Color) -> void:
-	Pix.line(self, px(_group(i).at), px(_group(j).at), col)
-	Pix.box_line(self, _plot_box(j), 0, col, 1)
+func _bond(from: Vector2, j: int, col: Color) -> void:
+	Pix.line(self, px(from), px(run.houses[j].at), col)
+	_bonds[j] = col
 
 
 ## Banners are in place of the labels of a grid.
@@ -411,6 +434,8 @@ func _draw_labels(_base: Transform2D) -> void:
 
 func _draw_signs(base: Transform2D) -> void:
 	super(base)
+	if phase == "build":
+		_draw_goal()
 	var seen := 1.0 if phase == "build" else clampf(1.0 - _met / FURL, 0.0, 1.0) if phase == "fight" else 0.0
 	if seen <= 0.0:
 		return
@@ -501,7 +526,7 @@ func _hangs(theirs_: bool) -> Dictionary:
 		var least := INF
 		for i in PLACES.size():
 			var r := _hung(all[k], PLACES[i]).grow(grip)
-			var cost := 0.04 * i + 8.0 * _covers(r, head) + (8.0 if r.position.y < top else 0.0)
+			var cost := 0.04 * i - (0.25 if i == _hanging[side].get(all[k][0], -1) else 0.0) + 8.0 * _covers(r, head) + (8.0 if r.position.y < top else 0.0)
 			for h: Rect2 in hung:
 				cost += 6.0 * _covers(r, h)
 			for j in bodies.size():
@@ -531,9 +556,12 @@ func _draw_banner(g: Array, seen: float) -> void:
 		var off := r.position - Vector2(g[2], g[4])
 		var key := "flag %s %d" % [ours, i]
 		r.position = Pix.snap(Vector2(g[2], g[4]) + Vector2(Motion.to(key + " x", off.x, Motion.GLIDE), Motion.to(key + " y", off.y, Motion.GLIDE)))
-	var lit: bool = ours and phase == "build" and (i == _in_hand() or i == taken().get("plot", -1) or i == _over_plot and not dragging())
+	var lit: bool = ours and phase == "build" and (i == taken().get("plot", -1) or i == _over_plot and not dragging())
+	var aim := target() if ours and phase == "build" else {}
+	var tone: Color = Arrow.TONES[aim.tone] if aim.get("to", "") == "plot" and aim.at == Vector2.INF and aim.plot == i else _bonds.get(i, Color.TRANSPARENT) if ours else Color.TRANSPARENT
 	var col: Color = TIERS[R.tier_of(run.who, g[1])].darkened(0.3) if ours else Color("b8382e")
-	var ink := Color(Ui.TEXT if lit else Ui.INK, seen)
+	lit = lit or tone.a > 0.0
+	var ink := Color(tone if tone.a > 0.0 else Ui.TEXT if lit else Ui.INK, seen)
 	var part := func(at: Rect2, c: Color) -> void: draw_rect(at, Color(c, c.a * seen))
 	var mid := r.get_center().x
 	# The pole, the bar, then the cloth with its two tails.

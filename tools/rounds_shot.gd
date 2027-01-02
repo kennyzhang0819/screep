@@ -106,6 +106,8 @@ func _initialize() -> void:
 	if opts.has("shop"):
 		for i in opts.shop.get_slice_count(","):
 			v.run.shop[i] = {"kind": opts.shop.get_slice(",", i), "price": v.R.PRICE}
+	if v.run.has_method("rest"):
+		v.run.rest()
 	v.restart()
 	if what in ["fight", "result", "end"]:
 		v._go()
@@ -162,8 +164,6 @@ func _initialize() -> void:
 		if v.carry.has("plot"):
 			v.carry.from = v.plot_rect(v.carry.plot).get_center()
 		v._pointed = true
-		if v.has_method("_hold"):
-			v._hold()
 	v.queue_redraw()
 	v.ui.queue_redraw()
 	await _keep(args[0])

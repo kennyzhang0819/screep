@@ -1739,6 +1739,7 @@ pub struct Post {
     pub n: Option<i64>, // how many stand there, where an army of zombies says so
     pub grown: Gain,
     pub at: Option<(f64, f64)>, // where a group with a banner was put (sim/banners.gd), which then stands in ranks,
+    pub spots: Vec<(f64, f64)>, // where each of its units is, if that is known,
     pub lines: Option<i64>, // in how many lines it is, and
     pub bulk: f64, // how much stronger than its kind
 }
@@ -1795,6 +1796,10 @@ impl Town {
                 None => None,
                 Some(at) => Some((at[0].as_f64().ok_or("a house that stands nowhere")?, at[1].as_f64().ok_or("a house that stands nowhere")?)),
             };
+            let mut spots = vec![];
+            for s in h.get("spots").and_then(Value::as_array).into_iter().flatten() {
+                spots.push((s[0].as_f64().ok_or("a unit that stands nowhere")?, s[1].as_f64().ok_or("a unit that stands nowhere")?));
+            }
             if parts < 1.0 || at.is_none() && parts > who.most_parts(level as i64, data.rules.LEVELS as i64) as f64 {
                 return Err(format!("a house of level {level} with {parts} parts"));
             }
@@ -1802,7 +1807,7 @@ impl Town {
                 None => None,
                 Some(n) => Some(n.as_f64().filter(|&n| n >= 1.0 && name == ZOMBIES).ok_or("a house that says how many it sends")? as i64),
             };
-            houses.push(Post { n, plot: plot as usize, makes: data.kind(makes)?, kind: kind.into(), level: level as i64, parts: parts as i64, grown, at, lines: h.get("lines").and_then(Value::as_f64).map(|n| n as i64), bulk: h.get("bulk").and_then(Value::as_f64).unwrap_or(1.0) });
+            houses.push(Post { n, plot: plot as usize, makes: data.kind(makes)?, kind: kind.into(), level: level as i64, parts: parts as i64, grown, at, spots, lines: h.get("lines").and_then(Value::as_f64).map(|n| n as i64), bulk: h.get("bulk").and_then(Value::as_f64).unwrap_or(1.0) });
         }
         houses.sort_by_key(|h| h.plot);
         let tier = t.get("tier").map_or(Some(data.shop.tiers as f64), Value::as_f64).ok_or("the tier of a town is no number")?.trunc() as i64;

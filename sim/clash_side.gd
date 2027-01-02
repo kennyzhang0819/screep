@@ -125,6 +125,8 @@ func _send(plots: Dictionary, i: int, level: int, want: int, n: int, before: int
 	for k in range(before, before + n):
 		var off := R.in_rank(k, all, r) if free else Vector2.from_angle(k * 2.4) * apart * sqrt(k)
 		var to := room_point(0, at + Vector2(off.x * ahead.x, off.y)) # a mirror of the other side's
+		if h.has("spots"): # everybody where he stood while his player prepared; a second wave where the first was
+			to = room_point(0, spot(h.spots[k % h.spots.size()]))
 		if k >= before + now:
 			husks.append({"kind": h.makes, "pos": to, "face": ahead.x, "rank": level, "bulk": _bulk, "t": float(who.brood.after), "time": float(who.brood.after), "wave": true})
 			_note_gains(husks[-1])
