@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders a run of rounds and saves a PNG.
-## godot --path . -s tools/rounds_shot.gd -- out.png [start|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all|foes: a unit clicked, or all of ours or of theirs] [houses=PLOT:KIND:LEVEL:PARTS:PERCENT GAINED,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [menu=1: with the pause menu] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
+## godot --path . -s tools/rounds_shot.gd -- out.png [start|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all|foes|KIND: a unit clicked, one of theirs of that kind, or all of ours or of theirs] [square=Attack|Defense|...: open in its box] [houses=PLOT:KIND:LEVEL:PARTS:PERCENT GAINED,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [menu=1: with the pause menu] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
 ## [phone=WxH: a phone of so many points, with win= its pixels] [notch=L,T,R,B: points it hides] [touch=1: a finger, not a mouse] [take=SLOT, or take=plotN: selected] [reduced=1]
 ## [gifts=KIND,...: free units on offer] [levels=KIND,...: units offered for a new level] [copper=N] [scroll=N: the shop, by so many slots] `pack=ID` is the pack that is played.
 ## `start` is the page where a hero is picked, `mode=ID` the mode of the run: `zombies` or `versus`. In a run against zombies `round` is the stage, and
@@ -15,6 +15,10 @@ const Towns := preload("res://view/towns.gd")
 const Motion := preload("res://view/motion.gd")
 const Fit := preload("res://view/fit.gd")
 const Hand := preload("res://view/hand.gd")
+
+
+var _square := "" # to be opened in the box
+var _view: Node2D
 
 
 func _initialize() -> void:
@@ -59,6 +63,7 @@ func _initialize() -> void:
 		await _keep(args[0])
 		return
 	var v := View.new()
+	_view = v
 	v.picked = args[2] if args.size() > 2 else "marshal"
 	v.pack = opts.get("pack", "")
 	v.run_seed = game_seed
@@ -114,6 +119,8 @@ func _initialize() -> void:
 		v._take(v._ours())
 	elif opts.get("pick", "") == "ours":
 		v._take([v.m.units[0].id])
+	elif opts.has("pick") and v.D.UNITS.has(opts.pick):
+		v._watch([v.foes().filter(func(b: Dictionary) -> bool: return b.body.kind == opts.pick)[0].id])
 	elif opts.has("pick"):
 		v._watch(v.foes().map(func(b: Dictionary) -> int: return b.id).slice(0, 1000 if opts.pick == "foes" else 1))
 	v.paused = true
@@ -137,6 +144,7 @@ func _initialize() -> void:
 	if opts.has("key"):
 		v._key_slot(int(opts.key) - 1)
 	_finger(opts, mouse)
+	_square = opts.get("square", "")
 	if opts.has("take"):
 		if "plot" in opts.take:
 			v.looked = {"plot": int(opts.take.trim_prefix("plot"))}
@@ -164,6 +172,8 @@ func _finger(opts: Dictionary, mouse: Vector2) -> void:
 
 func _keep(out: String) -> void:
 	for i in 30: # whatever is on its way arrives
+		if i == 10 and _square != "":
+			_view.card.press(_square)
 		Motion.advance(0.05)
 		root.propagate_call("queue_redraw")
 		await process_frame

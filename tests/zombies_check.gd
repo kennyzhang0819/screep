@@ -56,6 +56,7 @@ func _initialize() -> void:
 		check_dragons()
 		check_smash()
 		check_gimmicks()
+		check_steady()
 	if part in ["", "view"]:
 		await check_view()
 		await check_still()
@@ -162,7 +163,7 @@ func check_units() -> void:
 		expect(not R.SHARED.has(k) and R.PACKS.values().all(func(p: Dictionary) -> bool: return not p.pool.has(k)) and not k in D.basics() and not k in D.base_kinds(), "nobody can buy %s" % k)
 		expect(Rich.has(k), "%s has a picture" % k)
 		var said: String = Texts.says({}, k)
-		expect(not range(10).any(func(n: int) -> bool: return str(n) in said) and said.length() <= 80, "%s is told in a plain line: %s" % [k, said])
+		expect(not range(10).any(func(n: int) -> bool: return str(n) in said) and said.length() <= (80 if not R.ZOMBIES.houses[k].get("boss", false) else 110), "%s is told in a plain line: %s" % [k, said])
 		expect(not "{" in Words.about(k), "and in numbers: %s" % Words.about(k))
 	expect(not R.COMMANDERS.has(R.ZOMBIES.who.key) and is_same(R.who(R.ZOMBIES.who.key), R.ZOMBIES.who), "who leads them is no hero to pick, but can be looked up")
 
@@ -553,6 +554,76 @@ func check_gimmicks() -> void:
 	for kind: String in ["zombie_bloater", "zombie_gravemaw"]:
 		expect(not D.stats(kind).passive.has("returns"), "%s stays down" % kind)
 	expect(Risen.over(0.0, 2.5) == 0.0 and Risen.over(1.0, 1.5) == 1.0 and Risen.over(2.5, 0.0) == 0.0, "he falls, lies and gets up")
+
+
+## Nothing of a player's keeps a boss from attacking, or moves him: whoever can do such a thing to somebody tries it on every boss, and on a Brute, whom it stops.
+const STOPPERS := ["rhino", "mammoth", "sporecap", "mosquito", "pack_alpha", "eagle", "titan", "gobbler", "mind_leech", "harpooner", "war_engine", "raider", "hacker", "thornblade", "kite_bloom", "snapvine", "elder_bloom", "drowsebell", "hush_moss", "thunderer", "ironthorn", "antlion"]
+const STOPS := ["fear", "lift", "stasis", "lull", "hush", "jam", "leash", "abduct", "haze", "fungus"] # abilities that do nothing else, or do it beside their damage
+
+
+func check_steady() -> void:
+	for k: String in R.HOUSES:
+		if R.is_zombie(k):
+			continue
+		for s: Dictionary in [D.stats(k), D.stats(k, true)]:
+			var able: bool = s.get("stun", 0.0) > 0.0 or s.get("passive", {}).get("charge", {}).has("stun") or s.get("passive", {}).has("toss") or s.get("passive", {}).has("drags") or D.spells(s).any(func(a: Dictionary) -> bool: return a.has("stun") or a.name in STOPS)
+			expect(not able or k in STOPPERS, "%s stops others, so it has to be tried on bosses" % k)
+	var all: Array = R.ZOMBIES.houses.keys().filter(func(k: String) -> bool: return R.ZOMBIES.houses[k].get("boss", false))
+	expect(all.size() >= 8, "all bosses are tried")
+	for who: String in STOPPERS:
+		expect(_stopped(who, "zombie_brute") != "", "%s does stop a Brute" % who)
+		for boss: String in all:
+			var by := _stopped(who, boss)
+			expect(by == "", "%s does not stop %s (%s)" % [who, boss, by])
+			expect("Cannot be stunned or frozen." in Texts.says({}, boss), "%s says so" % boss)
+
+
+## What of `who` stops or moves one of these, "" if nothing does.
+func _stopped(who: String, whom: String) -> String:
+	var town := a_run().town()
+	town.houses = [{"plot": 9, "kind": who, "makes": who, "level": 1}]
+	var foes := Zombies.army(1, 0)
+	foes.houses = [{"plot": 9, "kind": whom, "makes": whom, "level": 1, "n": 1 if whom != "zombie_brute" else 3}, {"plot": 1, "kind": "zombie", "makes": "zombie", "level": 1, "n": 1}]
+	var c := Clash.new()
+	c.open(town, foes, 3)
+	var ours: RefCounted = c.sides[0]
+	for s: RefCounted in c.sides:
+		s.marching = false
+		for x: Dictionary in s.units:
+			x.max_hp = 1e7
+			x.hp = 1e7
+			x.pos = Vector2(14.0 if s == ours else 17.0, 12.0 + s.units.find(x) * 0.6)
+	for i in 7 * D.TICK_HZ:
+		if i % 20 == 10:
+			for u: Dictionary in ours.units:
+				u.energy = 200.0
+				u.ab = 0.0
+				if u.has("waits"):
+					u.waits.fill(0.0)
+				for b: Dictionary in ours.bugs:
+					if b.kind == whom:
+						var l := D.spells(ours.ustats(u))
+						if not l.is_empty():
+							ours._use(u, b.pos, (i / 20) % l.size())
+						break
+		ours.events.clear()
+		c.step()
+		if c.sides[1].taken.any(func(x: Dictionary) -> bool: return x.kind == whom):
+			return "led astray"
+		for e: Dictionary in ours.events:
+			if e.type == "fling" and e.kind == whom:
+				return "thrown"
+		for b: Dictionary in ours.shades.values():
+			if b.kind != whom:
+				continue
+			for key: String in ["stun", "stasis", "lift", "pin", "fear", "doze", "jam", "blind"]:
+				if b.get(key, 0.0) > 0.0:
+					return key
+			if b.get("hush", -1) >= c.tick:
+				return "hush"
+			if b.get("hauled", -1) >= c.tick:
+				return "dragged"
+	return ""
 
 
 ## An army of bosses alone against a guard, with nobody able to hurt anybody but this test.

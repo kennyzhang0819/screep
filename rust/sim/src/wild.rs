@@ -17,7 +17,7 @@ impl Side {
             let x = &c.other.all[j];
             let e = &c.d.kinds[x.kind];
             let b = &mut self.shades[j];
-            if !x.unit || x.air || x.moded || b.lifted() || b.hauled == self.tick || e.speed <= 0.0 {
+            if !x.unit || x.air || x.moded || e.unbowed || b.lifted() || b.hauled == self.tick || e.speed <= 0.0 {
                 continue;
             }
             let e = &c.d.kinds[b.kind];

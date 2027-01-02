@@ -79,11 +79,12 @@ static func mines(t: Object, v: Node2D, name: String) -> void:
 		v._take([])
 		await t.click_at(v.hud_at_tile(AT[i]))
 		t.expect(is_same(v.mine_looked(), z) and v._chosen().is_empty() and v.watched == v.NOTHING, "%s: a mine of side %d can be selected" % [name, i])
+		v.card.press("Attack")
 		Ui.seen_text = []
 		await t.frames(3)
 		var said: Array = Ui.seen_text.map(func(w: Array) -> String: return w[0])
 		Ui.seen_text = null
-		t.expect("Mine" in said and "105" in said and v.card.seat.has_area(), "%s: and tells what it does: %s" % [name, said])
+		t.expect("Mine" in said and "Damage: 105" in said and v.card.seat.has_area(), "%s: and tells what it does: %s" % [name, said])
 		v.duel.sides[i].zones.erase(z)
 		await t.frames(1)
 		t.expect(v.mine_looked().is_empty(), "%s: until it is gone" % name)
