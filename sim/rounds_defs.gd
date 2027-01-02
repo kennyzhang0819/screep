@@ -51,7 +51,8 @@ const PAST := 2.0 # tiles behind the last of the enemy where he does
 const STRAY := 7.0 # tiles from the middle of the enemy at most: a straggler does not count as the last
 const BESIDE := 3.0 # tiles between two who come up together
 
-static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind}
+static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind, stolen: {of: the enemy he was, tier} for those only a thief has}
+static var SPOILS := {} # an enemy of data/rounds/zombies.json -> the kind he is once he is stolen; nobody steals those who are not in it
 static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it, grows: percent of health and damage it gains each round, feeds: the same for each unit from the shop that is dropped on it, trains: {hp, dmg} what those beside it gain when it is placed, learns: how many times that counts for it, drills: percent of health and damage those beside it gain each round, food: how many units it counts as when it is eaten, most: percent it can gain}, scent: {rate, most}, guns: how many of an army stand at once}
 static var COMMANDERS := {}
 static var ZOMBIES := {} # data/rounds/zombies.json: who {} leads them, their houses {}, which are in HOUSES too but in no shop, and the armies of every round (sim/zombies.gd)
@@ -70,6 +71,8 @@ static func _static_init() -> void:
 		HOUSES[k].might = float(HOUSES[k].get("might", 1.0))
 		if HOUSES[k].tier > 0:
 			SHARED[k] = HOUSES[k].tier
+		if HOUSES[k].has("stolen"):
+			SPOILS[HOUSES[k].stolen.of] = k
 	PACKS = _read("res://data/rounds/packs.json")
 	for id: String in PACKS:
 		PACKS[id].pool = {}
@@ -175,12 +178,18 @@ static func tier_of(who: Dictionary, kind: String) -> int:
 	if pool.has(kind):
 		return pool[kind]
 	var home := home_of(kind)
-	return PACKS[home].pool[kind] if home != "" else maxi(1, HOUSES[kind].tier)
+	return PACKS[home].pool[kind] if home != "" else int(HOUSES[kind].stolen.tier) if HOUSES[kind].has("stolen") else maxi(1, HOUSES[kind].tier)
 
 
-## Whom a hero can steal: everybody of the other packs but their scouts.
-static func loot(who: Dictionary) -> Array:
-	return HOUSES.keys().filter(func(k: String) -> bool: return not who.pool.has(k) and home_of(k) != "" and not HOUSES[k].get("scout", false))
+## Whom a thief can take from a town or an army he has beaten, each once: no boss, nobody who cannot fight for him, and a scout only where there is nobody else.
+static func spoils(town: Dictionary) -> Array:
+	var all: Array = []
+	for h: Dictionary in town.get("houses", []):
+		var kind: String = SPOILS.get(h.kind, "" if is_zombie(h.kind) else h.kind)
+		if kind != "" and not kind in all:
+			all.append(kind)
+	var some := all.filter(func(k: String) -> bool: return not HOUSES[k].get("scout", false))
+	return all if some.is_empty() else some
 
 
 ## Whether a kind is one of the zombies, whom nobody can buy.
@@ -190,7 +199,7 @@ static func is_zombie(kind: String) -> bool:
 
 ## Whether a kind can be in a town of this commander: it is in his shop, or he may have stolen it.
 static func may_have(who: Dictionary, kind: String) -> bool:
-	return who.pool.has(kind) or who.has("steals") and HOUSES.has(kind)
+	return who.pool.has(kind) or who.has("steals") and HOUSES.has(kind) and not is_zombie(kind)
 
 
 ## What the pack of a commander says about a kind, {} without a pack or in none.

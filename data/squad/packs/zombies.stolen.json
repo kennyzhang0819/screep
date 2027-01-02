@@ -1,0 +1,18 @@
+{
+	"units": {
+		"stolen_grunt": {"like": "orc_grunt", "hp": 170, "dmg": 14},
+		"stolen_spear": {"like": "orc_spear", "hp": 80, "dmg": 28},
+		"stolen_boar": {"like": "orc_boar", "hp": 600, "dmg": 34},
+		"stolen_shaman": {"like": "orc_shaman", "hp": 200, "dmg": 16, "ability": {"name": "mend", "auto": true, "aim": false, "radius": 3.0, "heal": 60, "energy": 40, "cd": 4.0}},
+		"stolen_drum": {"like": "orc_drum", "hp": 700, "passive": {"spawn": {"kind": "stolen_grunt"}}},
+		"stolen_zombie": {"like": "zombie", "hp": 180, "dmg": 14},
+		"stolen_slinger": {"like": "zombie_slinger", "hp": 80, "dmg": 32},
+		"stolen_bloater": {"like": "zombie_bloater", "hp": 230, "passive": {"death": {"dmg": 120}}},
+		"stolen_ghoul": {"like": "zombie_ghoul", "hp": 120, "dmg": 18},
+		"stolen_brute": {"like": "zombie_brute", "hp": 620, "dmg": 40},
+		"stolen_hurler": {"like": "zombie_hurler", "hp": 1800, "dmg": 120, "abilities": [{"name": "sprout", "aim": true, "reach": 13.0, "sows": "stolen_zombie", "n": 3, "life": 15.0, "energy": 45, "cd": 1.0, "behind": true}]},
+		"stolen_drake": {"like": "dragon_drake", "hp": 2200, "dmg": 32},
+		"stolen_wyvern": {"like": "dragon_wyvern", "hp": 500, "dmg": 30},
+		"stolen_horn": {"like": "dragon_horn", "hp": 3400, "dmg": 150}
+	}
+}

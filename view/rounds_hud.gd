@@ -300,7 +300,7 @@ func _whole(y: float) -> float:
 func _roll() -> void:
 	if _round != v.run.round:
 		_round = v.run.round
-		to_top()
+		_go_to(most() if v.run.gifts.any(func(g: Dictionary) -> bool: return g.price == 0) else 0.0) # what was stolen is at the end, and nobody should miss it
 	if not _steps.is_empty() and Motion.now >= _steps.next:
 		scroll(_steps.way)
 		_steps.next = Motion.now + 0.14

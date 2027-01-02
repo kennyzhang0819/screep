@@ -55,23 +55,32 @@ class Player:
         self.plan, self.seed, self.picks = plan, seed, picks
         self.wins = self.losses = 0
         self.log = []
+        self.beaten = []  # the army of each turn so far, {} where he lost: a thief steals from those
 
     def over(self):
         return self.losses >= LIVES or self.wins >= STAGES
 
 
+def shop(b, players, turn):
+    """Their towns. What a player finds in his shop has nothing to do with his fights, so all of them come first, but for a thief, who starts over each turn with what he has beaten by then."""
+    thief = lambda p: "steals" in b.who[p.plan["who"]]
+    some = [p for p in players if thief(p) or turn == 1]
+    for p, row in zip(some, b.play([{"do": "run", "plan": p.plan, "seed": p.seed, "rounds": [turn] if thief(p) else TURNS, "foes": p.beaten} for p in some]) if some else []):
+        p.towns = [None] * (turn - 1) * thief(p) + [x["town"] for x in row["towns"]]
+
+
 def play(b, players, all_):
-    """Whole runs. What a player finds in his shop has nothing to do with his fights, so all his towns come first."""
-    for p, row in zip(players, b.play([{"do": "run", "plan": p.plan, "seed": p.seed, "rounds": TURNS} for p in players])):
-        p.towns = [x["town"] for x in row["towns"]]
+    """Whole runs."""
     for turn in TURNS:
         on = [p for p in players if not p.over()]
         if not on:
             break
+        shop(b, on, turn)
         foes = [army(b, all_, p.wins + 1, p.picks[p.wins]) for p in on]
         rows = b.play([{"do": "fight", "a": p.towns[turn - 1], "b": foe, "seed": 1} for p, foe in zip(on, foes)])
         for p, foe, r in zip(on, foes, rows):
             p.log.append((p.wins + 1, p.picks[p.wins], r["r"], r["t"], r["looks"][-1]))
+            p.beaten.append(foe if r["r"] > 0 else {})
             p.wins, p.losses = p.wins + (r["r"] > 0), p.losses + (r["r"] <= 0)
     return players
 

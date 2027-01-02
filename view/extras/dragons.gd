@@ -81,7 +81,7 @@ func event(e: Dictionary) -> bool:
 				v._shake = maxf(v._shake, 4.0)
 				return true
 		"cast":
-			if e.kind == "dragon_wyvern" and e.ability == "fear":
+			if "dragon_wyvern" in [e.kind, v.D.UNITS.get(e.kind, {}).get("like", "")] and e.ability == "fear": # a stolen one too
 				_cry(e)
 				return true
 	return false

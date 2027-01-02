@@ -16,7 +16,7 @@ PLAIN = lambda w: lord(w) not in ("duplicator", balance.NOBODY)
 class Bench(balance.Bench):
     def full_runs(self, plans, seeds, foes):
         """Runs of these plans with where the copper went: [{round: {town, left, spent, paid}}]."""
-        jobs = [dict({"do": "run", "plan": p, "seed": s, "rounds": ROUNDS}, **({"foes": [foes[(s + r) % len(foes)][r] for r in ROUNDS]} if foes and "steals" in self.who[p["who"]] else {})) for p, s in zip(plans, seeds)]
+        jobs = [dict({"do": "run", "plan": p, "seed": s, "rounds": ROUNDS}, **self.robs(p, s, foes)) for p, s in zip(plans, seeds)]
         return [{int(x["round"]): x for x in row["towns"]} for row in self.play(jobs)]
 
     def clash(self, pairs, rng):

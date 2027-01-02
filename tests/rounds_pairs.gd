@@ -83,12 +83,12 @@ static func run(t: Object) -> void:
 	for i in 3:
 		t.get_one(given, "thornblade", 0)
 	t.expect(given.gifts.size() == 1 and R.PACKS.plants.pool.get(given.gifts[0].kind, 0) == given.tier + R.GIFT, "what a new level offers is out of his pack")
-	# Night Agent takes what his pack has not, whichever it is, and a unit has the tier of its own pack: the Snapper is in tier 1 of Beasts and in tier 2 of the shared shop.
+	# Night Agent steals with any pack, and a unit has the tier of its own pack: the Snapper is in tier 1 of Beasts and in tier 2 of the shared shop.
 	t.expect(R.tier_of(R.COMMANDERS.night_agent, "snapper") == 1, "a stolen unit has the tier of its pack")
 	for pack: String in R.PACKS:
 		var thief: Rounds = t.a_run("night_agent", 500, pack)
-		thief.settle(1, {})
-		t.expect(thief.gifts.size() == thief.who.steals and thief.gifts.all(func(g: Dictionary) -> bool: return not thief.who.pool.has(g.kind)), "he steals what he cannot buy with %s" % pack)
+		thief.settle(1, town(t, "stoker", "", [[1, "wolf"]]))
+		t.expect(thief.gifts.size() == thief.who.steals and thief.gifts.all(func(g: Dictionary) -> bool: return g.kind == "wolf"), "he steals with %s" % pack)
 		t.expect(thief.buy(R.SHOP, 0) and Rounds.fair(thief.town()) and thief.town().pack == pack, "and with %s his town is fair with it" % pack)
 	var met := {}
 	for i in 60:

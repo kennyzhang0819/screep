@@ -27,6 +27,7 @@ var copied := false # whether the last one bought was bought again this round (`
 var last := "" # the kind bought last
 var run := 0 # what tells this run from others
 var met: Array = [] # ids of the towns fought
+var beaten := {} # the town or the army of the last fight, if it was won
 var history: Array = [] # 1 for a win, -1 for a loss, 0 for a draw
 var events: Array = [] # {type, plot}, for the view to show and clear
 var rng := RandomNumberGenerator.new()
@@ -336,6 +337,7 @@ func town() -> Dictionary:
 func settle(result: int, against: Dictionary, kept: Array = []) -> void:
 	met.append(against.get("id", ""))
 	history.append(result)
+	beaten = against if result > 0 else {}
 	if result > 0:
 		wins += 1
 	elif result < 0:
@@ -356,17 +358,19 @@ func _next_round() -> void:
 	_open()
 
 
-## A thief has a few of one kind for nothing out of another faction's pack: of one that he has and that is not of the highest level yet, or of any
-## whose tier his shop has.
+## A thief has a few of one kind for nothing out of the army he has just beaten: of the one that is the furthest merged of those he has, or of any, but
+## one that is of the highest level already only if there is no other.
 func _steal() -> void:
 	if not who.has("steals"):
 		return
-	var all := R.loot(who)
-	var some := all.filter(func(k: String) -> bool: return houses.values().any(func(h: Dictionary) -> bool: return h.kind == k and h.level < R.LEVELS))
-	if some.is_empty():
-		some = all.filter(func(k: String) -> bool: return R.tier_of(who, k) <= tier)
-	if some.is_empty():
+	var has := {}
+	for k: String in R.spoils(beaten):
+		var to := takers(k)
+		has[k] = _copies(to[0]) if not to.is_empty() else -1 if houses.values().any(func(h: Dictionary) -> bool: return h.kind == k) else 0
+	if has.is_empty():
 		return
+	var most: int = has.values().max()
+	var some := has.keys().filter(func(k: String) -> bool: return has[k] == most)
 	var kind: String = some[rng.randi_range(0, some.size() - 1)]
 	for i in who.steals:
 		gifts.append(_on_offer(kind, 0))
