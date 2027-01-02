@@ -557,7 +557,7 @@ func check_gimmicks() -> void:
 
 
 ## Nothing of a player's keeps a boss from attacking, or moves him: whoever can do such a thing to somebody tries it on every boss, and on a Brute, whom it stops.
-const STOPPERS := ["rhino", "mammoth", "sporecap", "mosquito", "pack_alpha", "eagle", "titan", "gobbler", "mind_leech", "harpooner", "war_engine", "raider", "hacker", "thornblade", "kite_bloom", "snapvine", "elder_bloom", "drowsebell", "hush_moss", "thunderer", "ironthorn", "antlion"]
+const STOPPERS := ["rhino", "mammoth", "sporecap", "mosquito", "pack_alpha", "eagle", "titan", "gobbler", "mind_leech", "harpooner", "war_engine", "raider", "hacker", "thornblade", "kite_bloom", "snapvine", "elder_bloom", "drowsebell", "hush_moss", "thunderer", "ironthorn", "antlion", "stolen_boar", "stolen_wyvern"]
 const STOPS := ["fear", "lift", "stasis", "lull", "hush", "jam", "leash", "abduct", "haze", "fungus"] # abilities that do nothing else, or do it beside their damage
 
 
