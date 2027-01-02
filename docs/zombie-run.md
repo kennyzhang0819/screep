@@ -78,7 +78,7 @@ A Shaman of ours heals for 90, the enemy's for 50. The level of a unit adds 10 a
 - **How they are weighed:** `python3 tools/lab/loot.py` puts two houses of each kind into towns of the lab's players, in place of two others, and has all of them fight the same armies. They are to do about as well as the units of their tier in the shop of the Humans. Run it again after a change to them.
 - **Who is whose** shows by the side he stands on, the way he looks and the colour of his health bar, as in Versus when both play one faction.
 
-[After a theft](images/night-agent-shop.png), [orcs](images/night-agent-orcs.png) and [dragons](images/night-agent-dragons.png) fighting for him.
+[After a theft](images/night-agent-shop.png), [orcs](images/night-agent-orcs.png), [zombies](images/night-agent-zombies.png) and [dragons](images/night-agent-dragons.png) fighting for him.
 
 ## The armies
 
