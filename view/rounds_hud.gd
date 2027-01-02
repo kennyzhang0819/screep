@@ -12,7 +12,8 @@ const HEAD_H := 58.0 # the round and the score, over the land
 const SHOP_W := 224.0
 const FIGHT_H := 122.0 # the top of a fight, with the speed under the clock
 const FOOT_H := MID_H + 8.0
-const CARD_W := 816.0 # at most
+const CARD_W := 816.0 # at most, for many
+const ONE_W := 736.0 # and for one
 const ASIDE := 256.0 # of it for the words
 const SLOT_GAP := 6.0
 const BUST_W := 68.0 # a commander's picture
@@ -42,6 +43,7 @@ var _round := -1
 var _flights: Array = [] # units on their way from the plot that earned them to the shop: [what the slot holds, plot, when it leaves]
 var _looked: Array = [] # what looked_at() told last
 var _boxed_at := -INF # when the box at the bottom was last up
+var _crowd := false # the box at the bottom is about many
 var _tellers: Array = [] # the rectangles that only tell about themselves
 
 
@@ -133,7 +135,7 @@ func draw() -> void:
 func mid_block() -> Rect2:
 	var room: Rect2 = v.screen
 	var least := room.position.x + shop_w() + 8.0
-	var wide := minf(CARD_W, room.end.x - 8.0 - least)
+	var wide := minf(CARD_W if _crowd else ONE_W, room.end.x - 8.0 - least)
 	return Rect2(roundf(maxf(least, room.get_center().x - wide / 2.0)), room.end.y - FOOT_H, wide, MID_H)
 
 
@@ -537,6 +539,7 @@ func _draw_looked() -> void:
 
 
 func _tell(at: Array) -> void:
+	_crowd = false
 	_box([at[1].kind, at[1].get("plot", -1)])
 	v.with_side(at[0], func() -> void: v.card.unit(at[1]))
 	Ui.pop(v.ui)
@@ -922,6 +925,7 @@ func _draw_opening(x: float) -> void:
 ## Whoever was clicked, of either side; nothing while there is nobody.
 func _draw_picked() -> void:
 	var z: Dictionary = v.mine_looked()
+	_crowd = v._chosen().size() > 1 or v.watching().size() > 1
 	if not z.is_empty():
 		_box([z.pos])
 		v.card.mine(z)
