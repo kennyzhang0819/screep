@@ -11,9 +11,11 @@ pub mod fort;
 pub mod godot;
 pub mod camps;
 pub mod casters;
+pub mod idle;
 pub mod kits;
 pub mod land;
 pub mod late;
+pub mod paths;
 pub mod plants;
 pub mod player;
 mod ranks;
@@ -44,6 +46,7 @@ const SOURCES: &[&str] = &[
     include_str!("kits.rs"),
     include_str!("land.rs"),
     include_str!("late.rs"),
+    include_str!("paths.rs"),
     include_str!("plants.rs"),
     include_str!("player.rs"),
     include_str!("ranks.rs"),

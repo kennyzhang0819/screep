@@ -33,18 +33,19 @@ impl Side {
             let u = &self.all[i];
             if !self.fights(d, i) {
                 self.follow(c, i, lead);
-            } else if !self.out(c, i) {
-                self.gather(c, i);
             } else if (d.kinds[u.kind].drones.is_some() || !u.cargo.is_empty()) && u.target != NONE {
                 // _carry_on: a carrier stands while its drones or riders have somebody.
                 if u.order != Order::Stop {
                     let at = u.pos;
                     self.order(c, i, Order::Stop, at);
                 }
-            } else if u.order == Order::Stop || u.waited {
-                self.all[i].waited = false;
+            } else if u.order == Order::Stop || u.target == NONE && u.order == Order::March && !self.marching {
+                // _go_on: after whoever is nearest now, not after where somebody was.
+                let (old, fresh) = (u.order_at, u.order == Order::Stop);
                 let at = self.goal(c, i);
-                self.order(c, i, Order::March, at);
+                if fresh || c.land.room_point(at).distance_to(old) > 1.5 {
+                    self.order(c, i, Order::March, at);
+                }
             }
         }
     }
@@ -54,7 +55,7 @@ impl Side {
         let goal = self.theirs(c);
         let (mut front, mut lead) = (INF, None);
         for &i in &self.units {
-            if self.fights(c.d, i) && self.out(c, i) {
+            if self.fights(c.d, i) {
                 let left = self.all[i].pos.distance_squared_to(goal);
                 if left < front {
                     front = left;
@@ -63,11 +64,6 @@ impl Side {
             }
         }
         lead
-    }
-
-    fn out(&self, c: &Ctx, i: usize) -> bool {
-        let u = &self.all[i];
-        u.gone || u.expires.is_some() || (u.pos.x as f64 - self.spot(c.land, c.d.gather.0, c.d.gather.1).x as f64) * self.ahead.x as f64 > 8.0
     }
 
     /// order(): one unit is told to go somewhere.
@@ -87,17 +83,6 @@ impl Side {
         if what == Order::Move {
             u.wind = 0.0;
         }
-    }
-
-    /// A place of its own among those who wait for the wave.
-    fn gather(&mut self, c: &Ctx, i: usize) {
-        if self.all[i].waited {
-            return;
-        }
-        self.all[i].waited = true;
-        let n = self.sent + self.all[i].id;
-        let at = self.spot(c.land, c.d.gather.0, c.d.gather.1) + v2(-self.ahead.x as f64 * (n / 7 % 4) as f64, (n % 7 - 3) as f64).mul(self.r.GATHER_APART);
-        self.order(c, i, Order::March, c.land.room_point(at));
     }
 
     /// Behind the first of the army, if there is one.

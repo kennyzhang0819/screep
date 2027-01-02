@@ -2474,7 +2474,7 @@ func _move_units() -> void:
 		u.firing = false
 		u.walking = false
 		if _held(u):
-			u.push = 0.0
+			u.push = 0.15 if u.walking else 0.0 # whoever runs is no wall
 			u.wind = 0.0
 			continue
 		if u.shift > 0.0:
@@ -2533,7 +2533,9 @@ func _move_units() -> void:
 		if not foe.is_empty():
 			var gap: float = u.pos.distance_to(foe.pos) - s.r - D.BUGS[foe.kind].r
 			u.aim = (foe.pos - u.pos).angle()
-			if gap <= reach(u, s) + ember_reach(u, s, foe):
+			var far := reach(u, s) + ember_reach(u, s, foe)
+			if gap <= far + leans(u, s):
+				got_at(u, gap > far)
 				if u.dash > 0.0:
 					_land(u, s)
 				if o.type != "hold":
@@ -2626,6 +2628,21 @@ func _move_units() -> void:
 			_next_order(h)
 		events.append({"type": "board", "id": p.id, "kind": p.kind, "pos": p.pos, "to": h.id})
 	_boards.clear()
+
+
+## How much farther one reaches over his own who hold him up.
+func leans(_u: Dictionary, _s: Dictionary) -> float:
+	return 0.0
+
+
+## Somebody has whom he was after in reach, or leans over to him.
+func got_at(_u: Dictionary, _leaning: bool) -> void:
+	pass
+
+
+## Whether one slips through between his own, as there is no other way.
+func slipping(_u: Dictionary) -> bool:
+	return false
 
 
 ## A `mobile` unit shoots at what comes in reach without stopping, and goes on facing where it is headed.
@@ -3345,6 +3362,7 @@ func _collide() -> void:
 	var doze := PackedByteArray() # 1 for a bug resting in a jam this tick: nothing pushes it
 	var cross := PackedFloat32Array() # how far a body gives way to the other side
 	var cap := PackedFloat32Array() # the most a body can be pushed in one tick
+	var slips := PackedByteArray() # 1 for one who slips through between his own
 	var sent := PackedByteArray() # 1 for a unit walking where it was told, 2 for an idle one, which lets it by
 	var front := _span() if not bugs_walk else Vector2(-INF, INF)
 	var left_out := PackedInt32Array() # how many bugs before each that is in
@@ -3362,6 +3380,7 @@ func _collide() -> void:
 		side.append(4 if b.get("lift", 0.0) > 0.0 else 3 if s.get("air", false) else 0)
 		doze.append(1 if _dozes(b) or b.get("pin", 0.0) > 0.0 else 0)
 		cross.append(0.0 if b.biting else 1.0)
+		slips.append(0)
 		sent.append(0)
 		cap.append(s.speed * DT * D.PUSH_SPEED)
 	var foes := refs.size()
@@ -3376,6 +3395,7 @@ func _collide() -> void:
 		side.append(3 if u.air else 4 if untouched(u) else 5 if strides(u) else 1)
 		doze.append(0)
 		cross.append(1.0 if walks and told != "hold" else 0.0)
+		slips.append(int(slipping(u)))
 		var idle := told == "stop"
 		sent.append(0 if told == "hold" or u.shift > 0.0 or s.speed <= 0.0 or idle == walks else 2 if idle else 1)
 		cap.append(s.speed * DT * D.PUSH_SPEED)
@@ -3387,6 +3407,7 @@ func _collide() -> void:
 		side.append(2)
 		doze.append(0)
 		cross.append(0.0)
+		slips.append(0)
 		sent.append(0)
 		cap.append(0.0)
 	var n := refs.size()
@@ -3452,7 +3473,7 @@ func _collide() -> void:
 					var sj: int = side[j]
 					if sj == 4 or (si != sj and (si >= 3 or sj >= 3)):
 						continue
-					if si == 1 and sj == 1 and rolling(refs[i]) != rolling(refs[j]):
+					if si == 1 and sj == 1 and rolling(refs[i]) != rolling(refs[j]) or si > 0 and sj > 0 and (slips[i] == 1 or slips[j] == 1):
 						continue
 					var len := sqrt(len2)
 					var push := (d / len if len > 0.0001 else Vector2(1, 0).rotated(((i + (left_out[i] if i < foes else gone)) * 7 + j + (left_out[j] if j < foes else gone)) * 0.7)) * (want - len) * D.SEPARATE
@@ -3570,7 +3591,7 @@ func _solid() -> void:
 				for k in _whose.size():
 					if not _whose[k].has("rank"):
 						_put(ahead, k)
-			_clear_of(u, D.stats(u.kind).r, ahead if roll else stop if u.walking else foes, false)
+			_clear_of(u, D.stats(u.kind).r, foes if slipping(u) else ahead if roll else stop if u.walking else foes, false)
 			if u.room >= 0 and room_at(u.pos) != u.room:
 				u.pos = u.was
 			_at[mine[i]] = u.pos

@@ -28,10 +28,12 @@ impl Order {
 }
 
 #[derive(Clone, Debug)]
-pub struct Round {
+pub struct Path {
     pub pts: Vec<V2>,
     pub i: usize,
     pub until: i64,
+    pub to: V2,      // where he meant to go
+    pub hunts: bool, // or to whoever he can hit
 }
 
 #[derive(Clone, Debug)]
@@ -133,7 +135,6 @@ pub struct Body {
     pub relit: bool,
     pub limb: Option<(usize, V2)>, // whose part it is, and where on him
     pub gone: bool,
-    pub waited: bool,
     pub idle: f64,
     pub holding: i64,
     pub hold_t: f64,
@@ -204,9 +205,11 @@ pub struct Body {
     pub since: f64,
     pub left: f64,
     pub returning: bool,
-    pub round: Option<Round>,
+    pub path: Option<Path>, // round those who stand in his way
     pub trail: Option<Trail>,
-    pub veer: f64, // how far it bears off its way, in radians
+    pub tries: i64, // ways looked for in vain
+    pub slips: i64, // the tick until which it slips through between its own
+    pub shut: i64, // the tick until which it looks for no other way
 }
 
 impl Body {
@@ -220,7 +223,6 @@ impl Body {
         self.order_at = at;
         self.order_target = target;
         self.reeled = false;
-        self.round = None;
     }
 
     /// _next_order.
