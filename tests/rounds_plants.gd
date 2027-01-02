@@ -70,10 +70,10 @@ static func run(t: SceneTree) -> void:
 	t.expect(r.events.filter(func(e: Dictionary) -> bool: return e.type == "grow" and e.plot == 0).size() == full / by, "each time is told once")
 	r.copper = 10
 	t.expect(r.slot(1).kind == "thornblade" and r.buy(1, 5) and r.houses[5].grown == 0, "one kept in ice has not grown")
-	t.expect(r.move(0, 9) and r.houses[9].grown == full, "moving costs nothing")
-	t.expect(r.move(5, 9) and r.houses[9].parts == 2 and r.houses[9].grown == full, "merged, the growth of the older one stays")
+	t.expect(r.move(0, 7) and r.houses[7].grown == full, "moving costs nothing")
+	t.expect(r.move(5, 7) and r.houses[7].parts == 2 and r.houses[7].grown == full, "merged, the growth of the older one stays")
 	_put(r, [0, "thornblade", 20])
-	t.expect(r.move(9, 0) and r.move(0, 8) and r.houses[8].level == 2 and r.houses[8].grown == full, "whichever is put on the other")
+	t.expect(r.move(7, 0) and r.move(0, 8) and r.houses[8].level == 2 and r.houses[8].grown == full, "whichever is put on the other")
 	_put(r, [6, "thornblade", 30, 1, 2])
 	_put(r, [7, "thornblade", 10, 1, 2])
 	r.houses[7].honed = 70
@@ -120,9 +120,9 @@ static func _smiths(t: SceneTree) -> void:
 	t.expect(r.houses[0].grown == 20 and r.houses[1].grown == 90 and r.houses[2].grown == 100 and r.houses[3].grown == 0, "that one grows twice as much")
 	_put(r, [4, "thornblade", 0, 2])
 	t.expect(r.tended() == [4], "the highest level comes first")
-	_put(r, [9, "root_smith"])
+	_put(r, [7, "root_smith"])
 	t.expect(r.tended() == [4, 0], "two smiths tend two plants")
-	r.houses.erase(9)
+	r.houses.erase(7)
 	_put(r, [8, "root_smith", 0, 2])
 	_put(r, [5, "twinbud", 10])
 	t.expect(r.tended() == [4, 0, 5], "one of level 2 has as many hands as the three in it")
@@ -179,35 +179,35 @@ static func _strength(t: SceneTree) -> void:
 	for who: String in ["copyvine", "architect"]:
 		var line: float = R.COMMANDERS[who].get("line", 0.0)
 		for level in [1, 2, 3]:
-			var c := _fight(t, who, range(4).map(func(i: int) -> Array: return [i, "thornblade", 10 * (i + 2), level]), [])
+			var c := _fight(t, who, range(R.ROWS).map(func(i: int) -> Array: return [i, "thornblade", 10 * (i + 2), level]), [])
 			for u: Dictionary in c.sides[0].units:
 				var one: float = R.power("thornblade", level) * u.get("bulk", 1.0)
 				var more := 1.0 + R.lush(10 * (u.plot + 2))
 				t.expect(is_equal_approx(u.max_hp, R.even(s.hp * one * more)) and is_equal_approx(u.max_bark, R.even(s.bark * one * more)) and fmod(u.max_hp, R.EVEN) == 0.0 and fmod(u.max_bark, R.EVEN) == 0.0, "grown by %d%% it has that much more health, in fives (%s)" % [10 * (u.plot + 2), u.max_hp])
 				t.expect(is_equal_approx(c.sides[0].unit_stat(u, "dmg"), s.dmg * one * (more + line) * D.ALLY_POWER), "and damage, which is added to what a full line gives, not times it")
 	# Past the limit each stands for several, and has grown all the same.
-	var crowd := _fight(t, "copyvine", range(12).map(func(i: int) -> Array: return [i, "thornblade", 50, 3]), [])
+	var crowd := _fight(t, "copyvine", range(R.COLS * R.ROWS).map(func(i: int) -> Array: return [i, "thornblade", 50, 3]), [])
 	var u: Dictionary = crowd.sides[0].units[0]
 	t.expect(crowd.sides[0].units.size() == R.LIMIT and u.bulk > 1.0 and is_equal_approx(u.max_hp, R.even(s.hp * R.power("thornblade", 3) * u.bulk * 1.5)), "a crowd past the limit has grown too")
-	var young := _fight(t, "copyvine", [[0, "seed_gate"], [8, "thornblade", 50]], [[8, "guard"], [9, "guard"]])
+	var young := _fight(t, "copyvine", [[0, "seed_gate"], [8, "thornblade", 50]], [[8, "guard"], [7, "guard"]])
 	_until(young, 20.0, func() -> bool: return young.sides[0].units.any(func(x: Dictionary) -> bool: return x.has("expires")))
 	t.expect(young.sides[0].units.any(func(x: Dictionary) -> bool: return x.has("expires") and not x.has("grown")), "what a Seed Gate brings has not grown")
 
 
 static func _finisher(t: SceneTree) -> void:
 	var gain: float = D.stats("elder_bloom").passive.aura.dmg
-	var list := [[4, "elder_bloom"], [8, "thornblade", 0], [9, "nightthorn"], [10, "twinbud", 60], [0, "sun_reed"]]
+	var list := [[4, "elder_bloom"], [8, "thornblade", 0], [7, "nightthorn"], [6, "twinbud", 60], [0, "sun_reed"]]
 	var c := _fight(t, "copyvine", list, [])
 	_until(c, 0.2)
 	t.expect(c.sides[0].units.all(func(u: Dictionary) -> bool: return u.aura_dmg == (gain if u.kind in ["thornblade", "bigbloom"] else 0.0)) and _of(c.sides[0], "bigbloom")[0].aura_dmg == gain, "an Elder Bloom lifts those who grow, young ones too, and nobody else")
 	c = Clash.new()
-	c.open(t.a_town("marshal", [[0, "elder_bloom"], [8, "thornblade"], [9, "nightthorn"]]), t.a_town("marshal", []), 1)
+	c.open(t.a_town("marshal", [[0, "elder_bloom"], [8, "thornblade"], [7, "nightthorn"]]), t.a_town("marshal", []), 1)
 	_until(c, 0.2)
 	t.expect(c.sides[0].units.all(func(u: Dictionary) -> bool: return u.aura_dmg == (0.0 if u.kind == "elder_bloom" else gain)), "in the shared shop still every plant")
 
 
 static func _dead(t: SceneTree) -> void:
-	var c := _fight(t, "copyvine", [[0, "grave_bloom"], [8, "thornblade", 50], [9, "thornblade", 40], [10, "nightthorn"]], [[0, "guard"]])
+	var c := _fight(t, "copyvine", [[0, "grave_bloom"], [8, "thornblade", 50], [7, "thornblade", 40], [6, "nightthorn"]], [[0, "guard"]])
 	var s: RefCounted = c.sides[0]
 	var p: Dictionary = D.stats("grave_bloom").passive.revive
 	var bloom: Dictionary = _of(s, "grave_bloom")[0]
@@ -215,7 +215,7 @@ static func _dead(t: SceneTree) -> void:
 		s._hurt_squad(u, INF)
 	_until(c, 0.1)
 	var ripe: Dictionary = s.units.filter(func(u: Dictionary) -> bool: return u.plot == 8)[0]
-	var nearly: Dictionary = s.units.filter(func(u: Dictionary) -> bool: return u.plot == 9)[0]
+	var nearly: Dictionary = s.units.filter(func(u: Dictionary) -> bool: return u.plot == 7)[0]
 	var had: float = bloom.energy
 	s._hurt_squad(ripe, INF)
 	s._hurt_squad(nearly, INF)
@@ -240,7 +240,7 @@ static func _likes(t: SceneTree) -> void:
 
 ## Under a Hush Moss's web nobody on the ground attacks.
 static func _web(t: SceneTree) -> void:
-	var c := _fight(t, "copyvine", [[8, "ironthorn"], [9, "ironthorn"], [4, "hush_moss"]], [[8, "guard"], [9, "guard"], [10, "guard"], [5, "bat"]])
+	var c := _fight(t, "copyvine", [[8, "ironthorn"], [7, "ironthorn"], [4, "hush_moss"]], [[8, "guard"], [7, "guard"], [6, "guard"], [5, "bat"]])
 	var s: RefCounted = c.sides[0]
 	var web := func() -> bool: return s.zones.any(func(z: Dictionary) -> bool: return z.kind == "hush")
 	_until(c, 20.0, web)
@@ -258,7 +258,7 @@ static func _web(t: SceneTree) -> void:
 
 ## The mark of an Ember Poppy is for those with nobody in their own reach.
 static func _mark(t: SceneTree) -> void:
-	var c := _fight(t, "copyvine", [[4, "ember_poppy"], [0, "longthorn"], [1, "longthorn"], [9, "thornblade"]], [[8, "mammoth"], [9, "guard"]], "marshal")
+	var c := _fight(t, "copyvine", [[4, "ember_poppy"], [0, "longthorn"], [1, "longthorn"], [7, "thornblade"]], [[8, "mammoth"], [7, "guard"]], "marshal")
 	var s: RefCounted = c.sides[0]
 	var lit := func() -> bool: return _of(s, "ember_poppy").any(func(u: Dictionary) -> bool: return s.find(u.get("ember", -1)).get("kind", "") == "mammoth")
 	_until(c, 10.0, lit)
@@ -284,7 +284,7 @@ static func _mark(t: SceneTree) -> void:
 
 
 static func _taunt(t: SceneTree) -> void:
-	var c := _fight(t, "copyvine", [[9, "ironthorn"], [4, "glaive_fern"], [6, "glaive_fern"]], [[8, "wolf"], [9, "wolf"], [10, "wolf"]])
+	var c := _fight(t, "copyvine", [[7, "ironthorn"], [4, "glaive_fern"], [6, "glaive_fern"]], [[8, "wolf"], [7, "wolf"], [6, "wolf"]])
 	var s: RefCounted = c.sides[1]
 	var pulled := func() -> Array: return s.units.filter(func(u: Dictionary) -> bool: return s._grip(u.id).get("taunt_t", 0.0) > 0.1)
 	_until(c, 12.0, func() -> bool: return pulled.call().size() >= 5)
@@ -295,7 +295,7 @@ static func _taunt(t: SceneTree) -> void:
 
 ## A Heartwood gives plants near it their shields back while they fight, and walks along.
 static func _feeds(t: SceneTree) -> void:
-	var c := _fight(t, "copyvine", [[4, "heartwood"], [5, "thornblade"], [9, "ironthorn"]], [[9, "mammoth"]], "marshal")
+	var c := _fight(t, "copyvine", [[4, "heartwood"], [5, "thornblade"], [7, "ironthorn"]], [[7, "mammoth"]], "marshal")
 	var s: RefCounted = c.sides[0]
 	var tree: Dictionary = _of(s, "heartwood")[0]
 	var from: Vector2 = tree.pos
@@ -314,13 +314,13 @@ static func _feeds(t: SceneTree) -> void:
 
 
 static func _together(t: SceneTree) -> void:
-	var c := _fight(t, "copyvine", [[1, "glass_bud"], [8, "thornblade"]], [[9, "bear"], [8, "bear"]])
+	var c := _fight(t, "copyvine", [[1, "glass_bud"], [8, "thornblade"]], [[7, "bear"], [8, "bear"]])
 	var s: RefCounted = c.sides[0]
 	var l: Dictionary = D.stats("glass_bud").passive.link
 	_until(c, 1.5)
 	var buds := _of(s, "glass_bud")
 	t.expect(buds.size() == R.HOUSES.glass_bud.units and buds.all(func(u: Dictionary) -> bool: return is_equal_approx(u.linked, l.rate * (buds.size() - 1))), "Glass Buds quicken each other on the way")
-	c = _fight(t, "copyvine", [[0, "gourd_roller"], [8, "thornblade"], [9, "thornblade"]], [[8, "guard"], [9, "guard"], [10, "guard"]])
+	c = _fight(t, "copyvine", [[0, "gourd_roller"], [8, "thornblade"], [7, "thornblade"]], [[8, "guard"], [7, "guard"], [6, "guard"]])
 	var seen := _until(c, 25.0)
 	t.expect(seen.any(func(e: Dictionary) -> bool: return e.type == "boom" and e.kind == "gourd"), "a Gourd Roller's gourds go off in a round")
 
@@ -370,7 +370,7 @@ static func _strangers(t: SceneTree) -> void:
 	# On one gun a War Engine and a smith who tends do not add up.
 	for tended: float in [0.2, 5.0]:
 		c = Clash.new()
-		c.open(t.a_town("marshal", [[8, "war_engine"], [9, "hacker"]]), t.a_town("copyvine", [[0, "ironbark"]]), 1)
+		c.open(t.a_town("marshal", [[8, "war_engine"], [7, "hacker"]]), t.a_town("copyvine", [[0, "ironbark"]]), 1)
 		s = c.sides[0]
 		var more: float = D.stats("war_engine").passive.battery.more
 		var hacker: Dictionary = _of(s, "hacker")[0]

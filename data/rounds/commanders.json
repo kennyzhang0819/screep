@@ -1,7 +1,7 @@
 {
 	"night_agent": {"pack": "humans", "name": "Night Agent", "bends": "Shop", "face": "face_night_agent", "color": "8b7bd8",
-		"trait": "Burglar", "rule": "After each fight, you steal {steals} units from another faction, always the same kind until it is level 3.",
-		"steals": 2},
+		"trait": "Burglar", "rule": "After each win, you steal {steals} units of one kind from the enemy army.",
+		"steals": 3},
 	"copyvine": {"pack": "plants", "name": "Copy Vine", "bends": "Shop", "face": "face_copyvine", "color": "6fae5a",
 		"trait": "Echo", "rule": "Each round, the last shop slot offers the unit you bought last for {repeats} copper.",
 		"repeats": 1},

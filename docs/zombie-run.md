@@ -11,7 +11,7 @@ Start on the title page: a run against fifteen armies of zombies in three acts, 
 - **Three lives.** A lost fight costs one, and so does a draw. Then there is another turn in the shop, with the copper of a round, growth and step towards the next tier, and the same army waits.
 - **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round (as are the lands), apart from the luck of the shop. The same seed is the same run.
 - **At the top** are the name of the land and five pips for its rounds with a skull on the boss; the word act is never on screen, nor how many rounds there are in all. Nothing there tells of the enemies: one sees them over the land. The lives of the whole run are hearts at the top right. Versus shows its wins five at a time and its lives as hearts too.
-- **Every hero has his rule here too,** and none of them asks who the enemy was: Night Agent steals from other heroes, never from the zombies.
+- **Every hero has his rule here too.** Night Agent's asks who the enemy was: he [steals from the army he has just beaten](#what-night-agent-steals).
 - **Nothing is shared with Versus:** no town of a zombie run is kept for others to meet, `Rounds.fair` turns down an army of zombies, and the best run of a hero is written down under a name of its own (`best_key` in `view/rounds_view.gd`).
 
 ## The zombies
@@ -49,6 +49,37 @@ What is left is mostly the walk to the next one. No melee unit can hit a flyer, 
 
 **The boss leads** (`leads`): he does not keep in step with his army, presses on while he strikes until he is 2 tiles from whom he hits (`LEADS` in `sim/squad.gd`), and is drawn above everybody on the ground. Without that his long reach had him stop short at the first quick enemy, and his army ran past and hid him. In round 10 he has the front column to himself; the others come behind him and at his sides, without Hulks and with few flyers.
 
+## What Night Agent steals
+
+After each win three units of one kind that stood in the army he has beaten, for nothing: orcs, zombies and dragons fight for him. `"stolen_grunt"` in `data/rounds/houses.json` is the Grunt as one of ours: `"stolen": {"of": "orc_grunt", "tier": 1}` says whom he was and among whom of the shop he belongs, `units` how many one sends. His numbers are in `data/squad/packs/zombies.stolen.json`, `like` the enemy and with health and damage of his own, so changing the enemies changes no army of a player, and the other way round. Art, text, name and all he does are the enemy's.
+
+| Land | Unit | Tier | Units at level 1, 2, 3 | Health | Damage | As an enemy: health, damage |
+|---|---|---|---|---|---|---|
+| Forest | Grunt | 1 | 6, 18, 36 | 160 | 13 | 230, 17 |
+| Forest | Spear Thrower | 1 | 3, 9, 18 | 75 | 27 | 130, 32 |
+| Forest | Boar Rider | 2 | 2, 6, 12 | 570 | 32 | 720, 42 |
+| Forest | Shaman | 2 | 2, 6, 12 | 230 | 18 | 260, 12 |
+| Forest | War Drum | 3 | 1, 3, 6 | 660 | none | 900, none |
+| Autumn | Zombie | 2 | 4, 12, 24 | 210 | 16 | 240, 16 |
+| Autumn | Slinger | 2 | 3, 9, 18 | 90 | 36 | 110, 32 |
+| Autumn | Bloater | 3 | 3, 9, 18 | 270 | explodes for 160 | 275, explodes for 95 |
+| Autumn | Ghoul | 3 | 3, 9, 18 | 145 | 21 | 180, 22 |
+| Autumn | Brute | 4 | 2, 6, 12 | 740 | 48 | 1170, 65 |
+| Autumn | Hurler | 5 | 1, 3, 6 | 2100 | 140 | 6500, 162 |
+| Inferno | Drake | 4 | 1, 3, 6 | 2700 | 38 | 21500, 109 |
+| Inferno | Wyvern | 4 | 2, 6, 12 | 700 | 45 | 9500, 190 |
+| Inferno | Horned Drake | 5 | 1, 3, 6 | 4700 | 205 | 21500, 276 |
+
+A Shaman of ours heals for 90, the enemy's for 50. The level of a unit adds 10 and 20% to health and damage, as it does for everybody.
+
+- **Nobody steals** a boss, the Egg Nest (it stands still, and would never leave its plot), nor whom others bring along: the Whelps.
+- **Whom they call is ours too:** the War Drum's Grunts and the Hurler's Zombies are `stolen_` ones.
+- **A new enemy in a land that is played** needs such an entry, or `tests/zombies_check.gd` names it.
+- **How they are weighed:** `python3 tools/lab/loot.py` puts two houses of each kind into towns of the lab's players, in place of two others, and has all of them fight the same armies. None is to be better than the best of its tier in the shop of the Humans. Run it again after a change to them.
+- **Who is whose** shows by the side he stands on, the way he looks and the colour of his health bar, as in Versus when both play one faction.
+
+[After a theft](images/night-agent-shop.png), [orcs](images/night-agent-orcs.png), [zombies](images/night-agent-zombies.png) and [dragons](images/night-agent-dragons.png) fighting for him.
+
 ## The armies
 
 `data/rounds/zombies.json` has all of it; a change needs no code.
@@ -56,13 +87,13 @@ What is left is mostly the walk to the next one. No melee unit can hit a flyer, 
 ```json
 "acts": [{"id": "forest", "name": "Forest", "place": 1, "arena": "grove", "rounds": [
 	[
-		{"name": "Shamblers", "front": ["", "zombie 3", "zombie 4", ""]},
-		{"name": "Shamblers and a Slinger", "front": ["", "zombie 2", "zombie 2", ""], "middle": ["", "zombie_slinger 2", "", ""]}
+		{"name": "Shamblers", "front": ["zombie 2", "zombie 3", "zombie 2"]},
+		{"name": "Shamblers and a Slinger", "front": ["zombie 1", "zombie 2", "zombie 1"], "middle": ["", "zombie_slinger 2", ""]}
 	],
 ```
 
 - **A round** is a list of armies, one of which comes. Five rounds in an act, in order.
-- **An army** has up to three columns, `front`, `middle` and `back`, each with four places from top to bottom, as the player's grid has. `"zombie 3"` is three Zombies on that place, `"zombie 3 2"` three of level 2 (+10% health and damage; level 3: +20%), `""` nobody. `name` is for us: the game never shows it, `tools/lab/zombies.py` does.
+- **An army** has up to three columns, `front`, `middle` and `back`, each with three places from top to bottom, as the player's grid has. `"zombie 3"` is three Zombies on that place, `"zombie 3 2"` three of level 2 (+10% health and damage; level 3: +20%), `""` nobody. `name` is for us: the game never shows it, `tools/lab/zombies.py` does.
 - **Any unit of the game may stand among them:** `"rhino 2"` is two Rhinos, as strong as in the shop.
 - At most 120 units or the crowds shrink and get stronger (`LIMIT`). `tests/zombies_check.gd` holds all of this.
 - **`houses`** says what a zombie is worth to casters who pick a target: `tier`, how many one house has (`units`), what is left of their strength for a player who had them, which nobody has now (`might`). What a player reads about them is in `data/rounds/texts.json`, with everybody else.
@@ -79,7 +110,15 @@ It says which share of runs is won, where they end, how every army does the firs
 
 **Those players never look at the army that waits, so what is even for them is too easy for a person** (the owner found so on 2027-01-01). The level is now set with `python3 tools/lab/answers.py`: a player who has three towns to choose from in each round and takes one that wins. The aim is that he wins about half of his runs, and that the bosses (rounds 5, 10 and 15) are the hardest. Before the enemies were made stronger he won 88% of them, and half of his runs without losing a life; now 47 to 55%, and hardly any without. The blind player who merges wins about 6%.
 
-With the plain factions ([enemy-design.md](enemy-design.md)), on 2 January 2027, 256 runs for each of two seeds (5 and 6), the same players before and after: he won 53 and 41% of runs before and wins 59 and 44% now. Another crowd of players moves it by 15 points, so hold a change against the same seeds.
+**On nine plots, with bosses whom nothing stops and who attack from far off** (2 January 2027, armies written anew): he wins 58, 52, 47 and 51% of runs over four seeds (5 to 8, 128 runs each), 52% on average. Giants have a plot each, or they cover one another.
+
+| Round | 1 | 2 | 3 | 4 | **5** | 6 | 7 | 8 | 9 | **10** | 11 | 12 | 13 | 14 | **15** |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Fights won, percent | 100 | 100 | 98 | 87 | 66 | 84 | 97 | 78 | 86 | 72 | 85 | 85 | 92 | 87 | 72 |
+
+Runs won by hero: The Architect 80%, Brood Matron 75, The Stoker 72, Duplicator 61, The Marshal 48, Copy Vine 44, Grease Monk 30, Night Agent 6.
+
+Before that, on twelve plots: with the plain factions ([enemy-design.md](enemy-design.md)), on 2 January 2027, 256 runs for each of two seeds (5 and 6), the same players before and after: he won 53 and 41% of runs before and wins 59 and 44% now. Another crowd of players moves it by 15 points, so hold a change against the same seeds.
 
 | Fights won, percent | 1 | 2 | 3 | 4 | **5** | 6 | 7 | 8 | 9 | **10** | 11 | 12 | 13 | 14 | **15** |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -106,6 +145,11 @@ By hero: The Architect and The Stoker 54%, Brood Matron and Grease Monk 44%, Cop
 | Growth, percent | 0 | 5 | 8 | 9 | 14 | 18 | 21 | 22 | 24 |
 
 The shop is all open from round 12 and the board is full from round 9; from there on only merging adds strength, and it adds a lot: towns of round 10 beat the wall of Brutes of round 8 in 4 of 5 fights and those of round 12 in all, while hardly one of round 8 does. An army has at most 120 bodies, so from round 11 on it takes heavy ones, not more of them.
+
+**Night Agent since he steals from the enemy** (2 January 2027, `answers.py --of 3`, seeds 5, 6 and 7): on nine plots and with the level above he won 6% of his runs by the rule of before, and wins 46% of 96 now (47, 56, 34), in the middle of the eight. On twelve plots, before the bosses attacked from far off, it was 25 and 47%. The lab's thief goes through his run fight by fight, as what he is offered hangs on whom he has beaten; the others still shop for a whole run at once.
+
+- **Three units for a win,** which are a level 2 at once. With two he won 20 to 25%.
+- **Orcs are worth what the shop has in their tiers, zombies a little more, dragons as much as the better units of tier 4 and 5** (`loot.py`: 10 to 16 points over the mean; the Battle Bus has 29). With dragons at the mean he won 28% and lost nearly all runs to Slag and Cinder in round 15: dragons come to him late and never get far in merging.
 
 ## Not in it yet
 

@@ -230,13 +230,13 @@ static func _school(t: SceneTree, houses: Dictionary, pack := "humans") -> Round
 
 ## A Sergeant promotes one of those beside him each round, one more for each level: the lowest rank first, then the highest level.
 static func _drill(t: SceneTree) -> void:
-	var r := _school(t, {5: ["sergeant", 1], 4: ["archer", 1], 6: ["guard", 1], 1: ["archer", 2], 0: ["archer", 1]})
-	var has := func() -> Array: return [4, 6, 1, 0, 5].map(func(i: int) -> int: return r.houses[i].grown / R.RANK)
+	var r := _school(t, {4: ["sergeant", 1], 3: ["archer", 1], 5: ["guard", 1], 1: ["archer", 2], 0: ["archer", 1]})
+	var has := func() -> Array: return [3, 5, 1, 0, 4].map(func(i: int) -> int: return r.houses[i].grown / R.RANK)
 	r._next_round()
 	t.expect(has.call() == [0, 0, 1, 0, 0] and r.houses[1].honed == R.RANK, "a Sergeant promotes the best of those beside him (%s)" % [has.call()])
 	r._next_round()
 	t.expect(has.call() == [1, 0, 1, 0, 0], "then the next")
-	r.houses[5].level = 3
+	r.houses[4].level = 3
 	r._next_round()
 	t.expect(has.call() == [2, 2, 2, 0, 0], "three at level 3, and a Guard gains two ranks (%s)" % [has.call()])
 

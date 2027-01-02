@@ -28,7 +28,7 @@ Nine groups are bought by round 3 or 4, and from then on it is by better tiers i
 | next to (Tinkerer, Conscript, Sergeant) | near: at most 1.5 tiles between two groups. Thin lines to them while one drags |
 | The Architect: full rows and columns | three groups in line, abreast or behind each other, give or take 0.8 tiles. Lines show it |
 | Duplicator: two make a level | two groups of a kind have 25% more health and damage |
-| Night Agent: two of a kind until it is level 3 | one unit of another faction after each fight |
+| Night Agent: three units of one kind out of the army he has beaten | one group, twice as large, of the strongest kind in it, free; nothing after a loss, no boss. With nine groups it waits in the shop and takes the place of one on its banner |
 | a unit offered for a new level | gone |
 | Sergeant: two at level 2, three at 3 | one |
 
@@ -38,9 +38,9 @@ The other five heroes are the same.
 
 `python3 tools/lab/banners.py` plays whole runs by scripted players who shop by tier and a taste, place by what a unit does, and in each round have three armies to choose from, in half a minute; `--tune` finds the strengths. `--grid` has the same kind of player in the run with a grid.
 
-On 2 January 2027, with bosses who attack from far off, the best of three armies in each round: 53% of 64 runs without merging and 62% of 32 with groups that grow (seed 7). The bosses are the hardest: rounds 5, 10 and 15 are won 67, 71 and 79% of the times they are fought. By a player who takes the first army that comes to his mind it was some 15% before their attacks, and with the grid, by its own scripted player, 21% with the best of three (seed 5), since he knows less than those of `answers.py`.
+On 2 January 2027, with the armies and the thief of the game with nine plots, the best of three armies in each round: 55% of 64 runs without merging and 56% of 32 with groups that grow (seed 7). Rounds 5 and 15 are the hardest, won 69 and 71% of the times they are fought. By a player who takes the first army that comes to his mind it was some 15% before their attacks, and with the grid, by its own scripted player, 21% with the best of three (seed 5), since he knows less than those of `answers.py`.
 
-**By hero,** 16 runs each (seed 21), percent of runs won. The middle columns are trials in copies of the game and not in it:
+**By hero,** 16 runs each (seed 21), percent of runs won, before the Night Agent stole from the army he had beaten and before the armies of nine plots: he won 38% of 8 runs afterwards, the others were about where they were. The middle columns are trials in copies of the game and not in it:
 
 | Hero | Now | Without his rule | Tried | With that |
 |---|---|---|---|---|
@@ -64,6 +64,12 @@ With 16 runs a hero may be 25 points off. What is sure all the same: a rule that
 ![The start of a fight](images/banners-fight.png)
 ![Later in it](images/banners-clash.png)
 ![Groups that grow, with three marks](images/banners-swells.png)
+
+## Whose orcs are whose
+
+A stolen orc looks like the orcs it fights: only the side and the colour of the health bar tell. A mock-up, not in the game: below, what is red and what is dark iron on the stolen ones is violet, the colour of the Night Agent, by a rule over the finished sheets.
+
+![Stolen orcs, as they are and in violet](images/stolen-orcs-mockup.png)
 
 ## A proposal: flanking and holding
 

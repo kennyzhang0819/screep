@@ -6,7 +6,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 20 # of the rules: a saved town of another version is not fought
+const VERSION := 21 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 60.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
@@ -14,7 +14,7 @@ const CLEARING := 45.0 # seconds the clock stands still at most while a side wit
 const LAND := "arena"
 
 const COLS := 3 # of plots, the last one is the front of the formation
-const ROWS := 4
+const ROWS := 3
 const SHOP := 5 # houses on offer
 const REROLL := 1
 const INCOME := 10 # every round
@@ -41,20 +41,21 @@ const ABREAST := 2.7 # how far units of a group with a banner stand apart, in ra
 const WIDER := 1.0 # and how much wider than deep they do
 
 const HOUSE_HP := 700.0
-const PLOT := 4.0 # tiles a plot is wide and high
-const EDGE := 5.0 # tiles from our edge of the land to the first plots: room for those who dig, and near enough to the middle that whoever stands in front is met first
+const PLOT := 5.0 # tiles a plot is wide and high
+const EDGE := 2.0 # tiles from our edge of the land to the first plots: a rim, and then as far to the enemy as it ever was
 const DEEP := 2.2 # tiles healers stay behind the first of the army for every column they were put behind it: less than their reach
 const MIDDLE := 13.5 # tiles down the land its middle is (tools/maps/arenas.py)
 const SCAN := 5.0 # tiles at which a unit sees whom to fight, or its reach if that is more
 const FAR := 6.0 # reach from which on one belongs behind the front
-const DUG := 3.0 # tiles from the enemy's edge where those who dig come up, behind his plots
+const DUG := 1.5 # tiles from the enemy's edge where those who dig come up, behind his plots
 
 const RISE := 1.4 # seconds the ground shakes before a sleeper comes up
 const PAST := 2.0 # tiles behind the last of the enemy where he does
 const STRAY := 7.0 # tiles from the middle of the enemy at most: a straggler does not count as the last
 const BESIDE := 3.0 # tiles between two who come up together
 
-static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind}
+static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind, stolen: {of: the enemy he was, tier} for those only a thief has}
+static var SPOILS := {} # an enemy of data/rounds/zombies.json -> the kind he is once he is stolen; nobody steals those who are not in it
 static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it, grows: percent of health and damage it gains each round, feeds: the same for each unit from the shop that is dropped on it, trains: {hp, dmg} what those beside it gain when it is placed, learns: how many times that counts for it, drills: percent of health and damage those beside it gain each round, food: how many units it counts as when it is eaten, most: percent it can gain}, scent: {rate, most}, guns: how many of an army stand at once}
 static var COMMANDERS := {}
 static var ZOMBIES := {} # data/rounds/zombies.json: who {} leads them, their houses {}, which are in HOUSES too but in no shop, and the armies of every round (sim/zombies.gd)
@@ -73,6 +74,8 @@ static func _static_init() -> void:
 		HOUSES[k].might = float(HOUSES[k].get("might", 1.0))
 		if HOUSES[k].tier > 0:
 			SHARED[k] = HOUSES[k].tier
+		if HOUSES[k].has("stolen"):
+			SPOILS[HOUSES[k].stolen.of] = k
 	PACKS = _read("res://data/rounds/packs.json")
 	for id: String in PACKS:
 		PACKS[id].pool = {}
@@ -178,12 +181,18 @@ static func tier_of(who: Dictionary, kind: String) -> int:
 	if pool.has(kind):
 		return pool[kind]
 	var home := home_of(kind)
-	return PACKS[home].pool[kind] if home != "" else maxi(1, HOUSES[kind].tier)
+	return PACKS[home].pool[kind] if home != "" else int(HOUSES[kind].stolen.tier) if HOUSES[kind].has("stolen") else maxi(1, HOUSES[kind].tier)
 
 
-## Whom a hero can steal: everybody of the other packs but their scouts.
-static func loot(who: Dictionary) -> Array:
-	return HOUSES.keys().filter(func(k: String) -> bool: return not who.pool.has(k) and home_of(k) != "" and not HOUSES[k].get("scout", false))
+## Whom a thief can take from a town or an army he has beaten, each once: no boss, nobody who cannot fight for him, and a scout only where there is nobody else.
+static func spoils(town: Dictionary) -> Array:
+	var all: Array = []
+	for h: Dictionary in town.get("houses", []):
+		var kind: String = SPOILS.get(h.kind, "" if is_zombie(h.kind) else h.kind)
+		if kind != "" and not kind in all:
+			all.append(kind)
+	var some := all.filter(func(k: String) -> bool: return not HOUSES[k].get("scout", false))
+	return all if some.is_empty() else some
 
 
 ## Whether a kind is one of the zombies, whom nobody can buy.
@@ -193,7 +202,7 @@ static func is_zombie(kind: String) -> bool:
 
 ## Whether a kind can be in a town of this commander: it is in his shop, or he may have stolen it.
 static func may_have(who: Dictionary, kind: String) -> bool:
-	return who.pool.has(kind) or who.has("steals") and HOUSES.has(kind)
+	return who.pool.has(kind) or who.has("steals") and HOUSES.has(kind) and not is_zombie(kind)
 
 
 ## What the pack of a commander says about a kind, {} without a pack or in none.
@@ -322,7 +331,7 @@ static func even(x: float) -> float:
 ## The middle of plot `i` on the land, in tiles as the left side has it: down a column, then on to the next one towards the
 ## front. Its units stand there when the fight begins.
 static func plot_at(i: int) -> Array:
-	return [EDGE + (i / ROWS + 0.5) * PLOT, MIDDLE + (i % ROWS - 1.5) * PLOT]
+	return [EDGE + (i / ROWS + 0.5) * PLOT, MIDDLE + (i % ROWS - (ROWS - 1) / 2.0) * PLOT]
 
 
 ## Where the `k`th of `n` units of radius `r` stands in a group with a banner (sim/banners.gd), from its middle and with x towards the

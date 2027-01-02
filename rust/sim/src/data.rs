@@ -451,7 +451,7 @@ impl Kind {
 pub struct House {
     pub units: i64,
     pub might: f64,
-    pub pack: String,
+    pub foe: bool, // of an army nobody can buy
 }
 
 /// R.power: what the health and damage of one of a house are multiplied by. Whoever comes from none is as strong as ever.
@@ -540,6 +540,7 @@ pub struct Pooled {
     pub kind: usize,
     pub pack: usize, // the number of its faction
     pub scout: bool,
+    pub foe: bool, // of an army nobody can buy
 }
 
 /// What a house has gained for good, in percent of its health and of its damage: `grown` and `honed` in the scripts.
@@ -591,8 +592,8 @@ pub struct Data {
     pub pool: Vec<Pooled>,
     /// Of each of those, for a commander who has it not in his shop (R.tier_of).
     pub tiers: Vec<i64>,
-    /// Those of them that are in a pack and are no scouts (R.loot).
-    pub listed: Vec<usize>,
+    /// Who each of them is for a thief, if he can have him (R.SPOILS).
+    pub stolen: Vec<Option<usize>>,
     unready: Option<String>, // why nobody can go shopping here
     pub kinds: Vec<Kind>,
     by_name: HashMap<String, Result<usize, String>>,
@@ -607,7 +608,7 @@ pub struct Data {
 
 /// Of no matter to a fight.
 const LOOKS: &[&str] = &["name", "desc", "emoji", "color", "faces", "pack", "shop", "tier", "cost", "paths", "from", "like", "brood", "trick", "pitch", "house", "blurb", "hatch"];
-const HOUSE_LOOKS: &[&str] = &["house", "tier", "says", "boss", "later"];
+const HOUSE_LOOKS: &[&str] = &["house", "tier", "says", "boss", "later", "stolen"];
 const MAP: &[&str] = &["note", "size", "ground", "pad", "front"]; // the last two are where it is drawn
 const PLAN: &[&str] = &["name", "brief", "map", "home", "line"];
 const WHO_LOOKS: &[&str] = &["name", "bends", "face", "color", "trait", "rule", "says", "blurb"];
@@ -1379,7 +1380,7 @@ fn grow_of(packs: &Dict, ranks: i64) -> Result<Grow, String> {
 
 /// The tier of a house in the first pack that has it, or in the shared shop.
 fn tiers_of(houses: &Value, packs: &Value, pool: &[Pooled]) -> Vec<i64> {
-    let tier = |h: &Value| h.get("tier").and_then(Value::as_f64).map_or(0, |t| t as i64);
+    let tier = |h: &Value| h.get("stolen").unwrap_or(h).get("tier").and_then(Value::as_f64).map_or(0, |t| t as i64);
     let packed = |k: &str| packs.as_object().into_iter().flat_map(|p| p.values()).find_map(|p| p["houses"].get(k)).map(tier);
     pool.iter().map(|h| packed(&h.name).unwrap_or_else(|| tier(&houses[&h.name]).max(1))).collect()
 }
@@ -1581,10 +1582,18 @@ impl Data {
             }
             s
         };
-        let like: Vec<(String, String)> = all.iter().filter_map(|(k, s)| Some((k.clone(), s.get("like")?.as_str()?.to_string()))).collect();
-        for (kind, of) in like {
-            let s = over(all.get(&of).ok_or_else(|| format!("{kind} is like nobody"))?, &all[&kind]);
-            all.insert(kind, s);
+        let mut like: Vec<(String, String)> = all.iter().filter_map(|(k, s)| Some((k.clone(), s.get("like")?.as_str()?.to_string()))).collect();
+        while !like.is_empty() {
+            // Whoever is like one who is like a third waits for him.
+            let (now, later): (Vec<_>, Vec<_>) = like.iter().cloned().partition(|(_, of)| !like.iter().any(|(k, _)| k == of));
+            if now.is_empty() {
+                return Err(format!("{} is like himself", like[0].0));
+            }
+            for (kind, of) in now {
+                let s = over(all.get(&of).ok_or_else(|| format!("{kind} is like nobody"))?, &all[&kind]);
+                all.insert(kind, s);
+            }
+            like = later;
         }
         // The first of a list is its `ability` too.
         for s in all.values_mut() {
@@ -1614,7 +1623,8 @@ impl Data {
             });
             let mut h = Reader::new(dict(h, k)?, "house.");
             let scout = h.get("scout").is_some_and(|s| s.as_bool() != Some(false));
-            let house = House { units: h.must("units")? as i64, might: h.num("might", 1.0)?, pack };
+            let foe = theirs.contains_key(k);
+            let house = House { units: h.must("units")? as i64, might: h.num("might", 1.0)?, foe };
             // A house with something about it that is not known here is as good as none.
             match h.done(HOUSE_LOOKS) {
                 Ok(()) => houses.insert(k.clone(), Ok(house)),
@@ -1628,7 +1638,7 @@ impl Data {
                     if tier > 0 {
                         if theirs.contains_key(k) { &mut horde } else { &mut shared }.houses.push((pool.len(), tier));
                     }
-                    pool.push(Pooled { name: k.clone(), kind: *kind, pack: faction, scout })
+                    pool.push(Pooled { name: k.clone(), kind: *kind, pack: faction, scout, foe });
                 }
                 Err(why) => unready = Some(format!("{k}: {why}")),
             }
@@ -1661,7 +1671,10 @@ impl Data {
         // Without a pack he has everybody.
         let mut known = dict(&json("data/rounds/houses.json")?, "houses")?.clone();
         known.extend(theirs.clone());
-        let tiers = tiers_of(&Value::Object(known), &packs, &pool);
+        let known = Value::Object(known);
+        let tiers = tiers_of(&known, &packs, &pool);
+        let of = |h: &Pooled| known[&h.name]["stolen"]["of"].as_str();
+        let stolen = pool.iter().enumerate().map(|(i, h)| if h.foe { pool.iter().position(|s| of(s) == Some(&h.name)) } else { Some(i) }).collect();
         let shared = shops[""].clone()?;
         let all = Pack { houses: (0..pool.len()).filter(|&h| !theirs.contains_key(&pool[h].name)).map(|h| (h, shared.tier(h).unwrap_or(tiers[h]))).collect(), ..Pack::default() };
         whos.insert("lab_plain".into(), who_of(&Dict::new(), &rules, &HashMap::from([(String::new(), Ok(Arc::new(all)))])));
@@ -1697,12 +1710,10 @@ impl Data {
                 unready = Some(format!("nobody is of tier {t}"));
             }
         }
-        let packed = dict(&packs, "packs")?;
-        let listed = (0..pool.len()).filter(|&i| !pool[i].scout && packed.values().any(|p| !p["houses"][&pool[i].name].is_null())).collect();
         let mut grow = grow;
         grow.fed = grow.eaters.iter().filter_map(|k| by_name.get(k).and_then(|i| i.as_ref().ok().copied())).collect();
         grow.kin = grow.growers.iter().filter_map(|k| by_name.get(k).and_then(|i| i.as_ref().ok().copied())).collect();
-        Ok(Data { grow, shop, tiers, listed, pool, unready, rules, kinds, by_name, houses, whos, size, ground, line, core, gather })
+        Ok(Data { grow, shop, tiers, stolen, pool, unready, rules, kinds, by_name, houses, whos, size, ground, line, core, gather })
     }
 
     pub fn kind(&self, name: &str) -> Result<usize, String> {
@@ -1734,6 +1745,18 @@ impl Data {
 
     pub fn house_index(&self, name: &str) -> Result<usize, String> {
         self.pool.iter().position(|h| h.name == name).ok_or_else(|| format!("no house of {name}"))
+    }
+
+    /// R.spoils: whom a thief can take out of these houses, each once, and a scout only where there is nobody else.
+    pub fn spoils(&self, houses: &[usize]) -> Vec<usize> {
+        let mut all: Vec<usize> = vec![];
+        for s in houses.iter().filter_map(|&h| self.stolen[h]) {
+            if !all.contains(&s) {
+                all.push(s);
+            }
+        }
+        let some: Vec<usize> = all.iter().copied().filter(|&h| !self.pool[h].scout).collect();
+        if some.is_empty() { all } else { some }
     }
 
     /// The house that sends a kind, if any does.
@@ -1796,6 +1819,9 @@ impl Town {
                 None => return Err(format!("no house of {kind}")),
                 Some(Err(why)) => return Err(format!("the house of {kind} is not ported yet: {why}")),
                 Some(Ok(_)) => {}
+            }
+            if name != ZOMBIES && data.house(kind).is_some_and(|h| h.foe) {
+                return Err(format!("{kind} is an enemy"));
             }
             if name != ZOMBIES && who.steals == 0 && !who.pack.houses.iter().any(|h| data.pool[h.0].name == kind) {
                 return Err(format!("{kind} is not in his shop"));

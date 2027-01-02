@@ -203,7 +203,24 @@ func check_rules_of_heroes() -> void:
 	expect(is_equal_approx(hp_of(twins, 0), R.even(alone * 1.25)), "two of a kind are stronger for the Duplicator")
 	var thief := started("night_agent")
 	thief.settle(1, thief.ahead())
-	expect(thief.gifts.size() == 1, "the Night Agent steals one")
+	var of: Array = R.spoils(thief.beaten)
+	var got: String = thief.gifts[0].kind
+	expect(thief.gifts.size() == 1 and got in of and thief.gifts[0].price == 0 and of.all(func(k: String) -> bool: return R.tier_of(thief.who, k) <= R.tier_of(thief.who, got)), "the Night Agent steals one group of the strongest he has beaten (%s of %s)" % [got, of])
+	var at := thief.place(thief.shop.size(), Vector2(10, 12))
+	expect(at >= 0 and thief.bodies[at].size() == Banners.PARTS * R.HOUSES[got].units and thief.copper >= 0, "as large as a bought one, and for nothing")
+	var fight := Clash.new()
+	fight.open(thief.town(), thief.ahead(), 1)
+	expect(fight.sides[0].units.size() == thief.bodies[at].size(), "and it fights for him")
+	thief.settle(-1, thief.ahead())
+	expect(thief.gifts.is_empty(), "nothing after a loss")
+	thief.wins = 4
+	thief.settle(1, thief.ahead())
+	expect(thief.gifts.size() == 1 and not R.HOUSES[thief.gifts[0].kind].get("boss", false) and not R.is_zombie(thief.gifts[0].kind), "no boss (%s)" % thief.gifts[0].kind)
+	thief.copper = 99
+	for i in 9:
+		put(thief, "guard")
+	var gift: int = thief.shop.size()
+	expect(thief.bar_buy(gift) == "full" and thief.may_replace(gift, 0) and thief.replace(gift, 0) >= 0 and R.HOUSES[thief.houses[0].kind].has("stolen") and thief.houses.size() == 9, "with nine groups it takes the place of one")
 
 
 func hp_of(run: Banners, plot: int) -> float:

@@ -223,18 +223,19 @@ func gain(plot: int, hp: int, dmg: int) -> void:
 	_arrange()
 
 
-## Without levels there is no end to what a thief goes on with: it is anybody his shop could have by now, first whom he has room to add to.
+## A thief takes a group of the strongest out of the army he has just beaten, of those he can add to where groups grow: it is as large as a bought one,
+## and waits in the shop like any gift, also where nine stand already.
 func _steal() -> void:
 	if not who.has("steals"):
 		return
-	var all := R.loot(who)
-	var some := all.filter(func(k: String) -> bool: return not takers(k).is_empty())
+	var some := R.spoils(beaten)
+	if some.any(func(k: String) -> bool: return not takers(k).is_empty()):
+		some = some.filter(func(k: String) -> bool: return not takers(k).is_empty())
 	if some.is_empty():
-		some = all.filter(func(k: String) -> bool: return R.tier_of(who, k) <= tier)
-	if not some.is_empty():
-		var kind: String = some[rng.randi_range(0, some.size() - 1)]
-		for i in who.steals:
-			gifts.append(_on_offer(kind, 0))
+		return
+	var best: int = some.map(func(k: String) -> int: return R.tier_of(who, k)).max()
+	some = some.filter(func(k: String) -> bool: return R.tier_of(who, k) == best)
+	gifts.append(_on_offer(some[rng.randi_range(0, some.size() - 1)], 0))
 
 
 # --- bodies ---

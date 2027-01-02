@@ -253,7 +253,7 @@ func _to_hand() -> void:
 	for i in 4:
 		v.run.settle(1 if i != 1 else -1, {})
 	v.run.houses.clear()
-	for h: Array in [[5, "guard", 1, 1], [6, "archer", 1, 2], [9, "wolf", 2, 1], [10, "buggy", 1, 1], [7, "medic", 1, 1]]:
+	for h: Array in [[4, "guard", 1, 1], [5, "archer", 1, 2], [7, "wolf", 2, 1], [8, "buggy", 1, 1], [3, "medic", 1, 1]]:
 		v.run.houses[h[0]] = {"kind": h[1], "makes": h[1], "level": h[2], "parts": h[3], "paid": 3 * h[3], "grown": 0}
 	for i in 5:
 		v.run.shop[i] = {"kind": ["bomber", "archer", "guard", "medic", "buggy"][i], "price": 3}

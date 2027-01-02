@@ -58,14 +58,14 @@ func check_player() -> void:
 		var end: Dictionary = got.towns[-1]
 		expect(Rounds.fair(end.town) and end.town.houses.size() > 5, "%s ends with a town that can be fought" % who)
 		expect(end.left >= 0 and end.paid + end.left + end.spent.rolls <= income, "%s spends no more than he gets (%s)" % [who, end.spent])
-	var laid: Dictionary = Worker.answer({"do": "settle", "town": town([["", 0], ["", 7], ["", 10]]), "plan": PLAN}).town
+	var laid: Dictionary = Worker.answer({"do": "settle", "town": town([["", 0], ["", 5], ["", 8]]), "plan": PLAN}).town
 	expect(Rounds.fair(laid) and laid.houses.size() == 3, "a town is laid out with nothing lost")
 
 
 ## A fight goes the way it goes in the game, looked at or not.
 func check_fight() -> void:
 	var a := town([["", 8], ["", 5]])
-	var b := town([["", 9], ["", 4]])
+	var b := town([["", 7], ["", 4]])
 	var seen: Dictionary = Worker.answer({"do": "fight", "a": a, "b": b, "seed": 1})
 	var c := Clash.new()
 	c.open(a, b, 1)

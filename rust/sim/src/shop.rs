@@ -142,6 +142,11 @@ impl<'a> Run<'a> {
         self.shop.len() + self.gifts.len()
     }
 
+    /// _heap: how many of a kind one can have by taking it, all that are free or one.
+    pub fn heap(&self, house: usize) -> usize {
+        self.gifts.iter().filter(|g| g.house == house && g.price == 0).count().max(1)
+    }
+
     /// The slot after the shop's.
     pub fn first_gift(&self) -> usize {
         self.shop.len()
@@ -276,7 +281,7 @@ impl<'a> Run<'a> {
         let want = column_of(self.d, Some(self.who), self.d.pool[house].kind);
         let (mut best, mut least) = (None, 99.0);
         for i in (0..self.plots).filter(|&i| self.at(i).is_none()) {
-            let far = ((i / rows) as i64 - want).abs() as f64 + ((i % rows) as f64 - 1.5).abs() * 0.1;
+            let far = ((i / rows) as i64 - want).abs() as f64 + ((i % rows) as f64 - (rows - 1) as f64 / 2.0).abs() * 0.1;
             if far < least {
                 least = far;
                 best = Some(i);
@@ -456,34 +461,33 @@ impl<'a> Run<'a> {
             "hero": false, "houses": self.yard()})
     }
 
-    fn steal(&mut self) {
+    /// `beaten` is who stood in the army of the last fight, if it was won.
+    fn steal(&mut self, beaten: &[usize]) {
         if self.who.steals == 0 {
             return;
         }
-        let fits = |h: usize| self.who.pack.tier(h).is_none() && self.d.tiers[h] <= self.tier;
-        let had = |h: usize| self.who.pack.tier(h).is_none() && self.houses.iter().any(|b| b.house == h && b.level < self.d.rules.LEVELS as i64);
-        let mut some: Vec<usize> = self.d.listed.iter().copied().filter(|&h| had(h)).collect();
-        if some.is_empty() {
-            some = self.d.listed.iter().copied().filter(|&h| fits(h)).collect();
-        }
-        if some.is_empty() {
-            return;
-        }
+        let had = |h: usize| match self.takers(h).first() {
+            Some(&p) => self.copies(self.at(p).unwrap()),
+            None => -(self.houses.iter().any(|b| b.house == h) as i64),
+        };
+        let has: Vec<(usize, i64)> = self.d.spoils(beaten).into_iter().map(|h| (h, had(h))).collect();
+        let Some(most) = has.iter().map(|h| h.1).max() else { return };
+        let some: Vec<usize> = has.iter().filter(|h| h.1 == most).map(|h| h.0).collect();
         let house = some[self.rng.randi_range(0, some.len() as i64 - 1) as usize];
         for _ in 0..self.who.steals {
             self.gifts.push(Offer { house, price: 0, echo: false, frozen: false });
         }
     }
 
-    /// settle(0, ..): the fight is over, a draw, and the next round opens.
-    pub fn next(&mut self, kept: &[usize]) -> Result<(), String> {
+    /// settle(): the fight is over, and the next round opens. `beaten` are the houses of whom he has won against, if he has.
+    pub fn next(&mut self, beaten: &[usize], kept: &[usize]) -> Result<(), String> {
         self.gifts.retain(|g| g.frozen); // nobody freezes anything else here
         for &p in kept {
             self.promote(p);
         }
         self.round += 1;
         self.grow(self.d.shop.each);
-        self.steal();
+        self.steal(beaten);
         self.ripen();
         self.drill();
         self.open();

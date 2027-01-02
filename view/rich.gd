@@ -60,7 +60,7 @@ static func enable(yes: bool) -> void:
 			_info[k] = _info[SAME[k]]
 		for k: String in D.UNITS if on else {}:
 			if D.UNITS[k].has("like") and not _info.has(k):
-				_like[k] = SAME.get(D.UNITS[k].like, D.UNITS[k].like)
+				_like[k] = SAME.get(D.UNITS[k].like, _like.get(D.UNITS[k].like, D.UNITS[k].like))
 				_info[k] = _info[_like[k]]
 
 

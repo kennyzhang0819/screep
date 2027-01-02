@@ -12,11 +12,13 @@ static var banners := false # in a run without a grid: nobody is next to anybody
 static var ALL: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/texts.json"))
 
 
-## A kind's own entry, or that of the one whose rules it has.
+## A kind's own entry, or that of the one whose rules it has, who may have them from a third.
 static func _its(kind: String) -> Dictionary:
 	if banners and ALL.banners.units.has(kind):
 		return ALL.units[kind].merged(ALL.banners.units[kind], true)
-	return ALL.units.get(kind, ALL.units.get(R.D.UNITS.get(kind, {}).get("like", ""), {}))
+	while kind != "" and not ALL.units.has(kind):
+		kind = R.D.UNITS.get(kind, {}).get("like", "")
+	return ALL.units.get(kind, {})
 
 
 ## {says, tips} of a kind as this hero has it, {} for one that rounds do not know.

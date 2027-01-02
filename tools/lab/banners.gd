@@ -49,7 +49,7 @@ func _grid(hero: String) -> Array:
 	for n in TURNS:
 		bot.build(z)
 		towns.append(z.town())
-		z._next_round.call() if z.over() else z.settle(1, {}, z.likely())
+		z._next_round.call() if z.over() else z.settle(1, z.ahead(), z.likely())
 	return towns
 
 
@@ -63,7 +63,7 @@ func _play(hero: String) -> Array:
 	for n in TURNS:
 		_build()
 		towns.append(run.town())
-		run.settle(1 if n < 14 else -1, {}, run.likely())
+		run.settle(1 if n < 14 else -1, run.ahead(), run.likely())
 	return towns
 
 

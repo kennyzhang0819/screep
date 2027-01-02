@@ -59,7 +59,7 @@ static func _builders(t: SceneTree) -> void:
 	for kind: String in BUILDERS:
 		var a: Dictionary = D.stats(kind).ability
 		var g: Dictionary = D.TURRETS[BUILDERS[kind]]
-		var c: Clash = t.a_clash(t.a_town("marshal", [[4, kind]]), t.a_town("marshal", [[8, "guard"], [9, "guard"], [10, "guard"]]), 0.0)
+		var c: Clash = t.a_clash(t.a_town("marshal", [[4, kind]]), t.a_town("marshal", [[8, "guard"], [7, "guard"], [6, "guard"]]), 0.0)
 		var s: RefCounted = c.sides[0]
 		if not _play(c, 12.0, func(_c: Clash) -> bool: return not _guns(s).is_empty()):
 			t.expect(false, "a %s builds in a fight" % kind)
@@ -78,7 +78,7 @@ static func _builders(t: SceneTree) -> void:
 			return hurt[0])
 		t.expect(hurt[0], "the %s hurts them" % made.kind)
 		# Guns that fire at the ground are of no use against flyers, and nobody builds one for them.
-		c = t.a_clash(t.a_town("marshal", [[4, kind], [8, "archer"]]), t.a_town("beasts", [[8, "bat"], [9, "bat"]]), 0.0)
+		c = t.a_clash(t.a_town("marshal", [[4, kind], [8, "archer"]]), t.a_town("beasts", [[8, "bat"], [7, "bat"]]), 0.0)
 		var up: bool = _play(c, 12.0, func(_c: Clash) -> bool: return not _guns(c.sides[0]).is_empty())
 		t.expect(up == (g.get("hits", "") != "ground"), "a %s against flyers alone %s" % [kind, "builds" if up else "does not build"])
 	# A better builder makes a better gun, not more of them.
@@ -92,7 +92,7 @@ static func _builders(t: SceneTree) -> void:
 ## Never more than so many of an army at once, whoever built them: the oldest goes.
 static func _limit(t: SceneTree) -> void:
 	var most: int = R.PACKS.humans.guns
-	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "welder", 2], [5, "mechanic", 2], [6, "bombardier", 2], [7, "hacker", 2], [8, "guard"]]), t.a_town("marshal", [[8, "guard", 2], [9, "guard", 2], [10, "guard", 2]]), 0.0)
+	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "welder", 2], [5, "mechanic", 2], [6, "bombardier", 2], [7, "hacker", 2], [8, "guard"]]), t.a_town("marshal", [[8, "guard", 2], [7, "guard", 2], [6, "guard", 2]]), 0.0)
 	var s: RefCounted = c.sides[0]
 	var top := [0]
 	var kinds := {}
@@ -120,7 +120,7 @@ static func _engine(t: SceneTree) -> void:
 	var more: float = D.stats("war_engine").passive.battery.more
 	var zaps: Array = []
 	for n in 3:
-		var c: Clash = t.a_clash(t.a_town("marshal", [[4, "mechanic"]] + [[0, "war_engine"], [1, "war_engine"]].slice(0, n)), t.a_town("marshal", [[8, "guard"], [9, "guard"]]), 0.0)
+		var c: Clash = t.a_clash(t.a_town("marshal", [[4, "mechanic"]] + [[0, "war_engine"], [1, "war_engine"]].slice(0, n)), t.a_town("marshal", [[8, "guard"], [7, "guard"]]), 0.0)
 		var s: RefCounted = c.sides[0]
 		_play(c, 12.0, func(_c: Clash) -> bool: return not _guns(s).is_empty())
 		var g: Dictionary = _guns(s)[0]
@@ -141,7 +141,7 @@ static func _engine(t: SceneTree) -> void:
 
 static func _bus(t: SceneTree) -> void:
 	var crew: Dictionary = D.stats("battle_bus").passive.crew
-	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "battle_bus"], [5, "archer"], [6, "sapper"]]), t.a_town("marshal", [[8, "guard", 2], [9, "guard", 2]]), 0.0)
+	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "battle_bus"], [5, "archer"], [6, "sapper"]]), t.a_town("marshal", [[8, "guard", 2], [7, "guard", 2]]), 0.0)
 	var s: RefCounted = c.sides[0]
 	var bus: Dictionary = _of(s, "battle_bus")[0]
 	var riders: Array = bus.cargo.duplicate()
@@ -218,7 +218,7 @@ static func _bus_taken(t: SceneTree) -> void:
 static func _oil(t: SceneTree) -> void:
 	var a: Dictionary = D.stats("chemist").ability
 	for with: Array in [["guard", false], ["archer", false], ["sapper", false], ["flamer", true], ["buggy", true], ["welder", true], ["bombardier", true], ["howitzer", true], ["chopper", true]]:
-		var c: Clash = t.a_clash(t.a_town("marshal", [[4, "chemist"], [5, "chemist"], [8, with[0]], [9, with[0]]]), t.a_town("marshal", [[8, "conscript"], [9, "conscript"], [10, "guard"]]), 0.0)
+		var c: Clash = t.a_clash(t.a_town("marshal", [[4, "chemist"], [5, "chemist"], [8, with[0]], [7, with[0]]]), t.a_town("marshal", [[8, "conscript"], [7, "conscript"], [6, "guard"]]), 0.0)
 		var s: RefCounted = c.sides[0]
 		var slowed := [false]
 		var burnt := [false]
@@ -232,7 +232,7 @@ static func _oil(t: SceneTree) -> void:
 		t.expect(slowed[0], "oil slows (%s)" % with[0])
 		t.expect(burnt[0] == with[1], "a %s %s" % [with[0], "sets it alight" if with[1] else "does not set it alight"])
 	# What it does once lit, and that nobody's own are hurt.
-	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "chemist"], [8, "guard"]]), t.a_town("marshal", [[8, "guard"], [9, "guard"]]), 0.0)
+	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "chemist"], [8, "guard"]]), t.a_town("marshal", [[8, "guard"], [7, "guard"]]), 0.0)
 	var s: RefCounted = c.sides[0]
 	t.expect(_play(c, 20.0, func(_c: Clash) -> bool: return s.zones.any(func(z: Dictionary) -> bool: return z.kind == "oil" and z.fly <= 0.0 and not s.near(z.pos, 1.0).is_empty())), "oil lies under somebody")
 	var z: Dictionary = s.zones.filter(func(x: Dictionary) -> bool: return x.kind == "oil")[0]

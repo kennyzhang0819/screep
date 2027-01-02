@@ -19,7 +19,7 @@ import fast, pool  # noqa: E402
 ROCKS = ("scattered", "dense", "shut in", "gaps")
 OTHERS = 4  # copies with other numbers
 MOVED = 4  # copies in which the abilities are dealt out anew
-LEAST = {"COLS": 3, "ROWS": 4, "MERGE": 3, "LEVELS": 3, "FULL": 100, "RANK": 15, "RANKS": 3}  # or the towns of jobs.py would not be fair
+LEAST = {"COLS": 3, "ROWS": 3, "MERGE": 3, "LEVELS": 3, "FULL": 100, "RANK": 15, "RANKS": 3}  # or the towns of jobs.py would not be fair
 
 
 def rocks(kind, rows, rng):
@@ -100,6 +100,8 @@ def reshop(at, rng):
         for k, v in (("steals", rng.randint(1, 3)), ("repeats", rng.randint(1, 3)), ("free_rolls", rng.randint(1, 3)), ("income", rng.randint(1, 3)), ("level_price", rng.randint(0, 2)), ("hoard", rng.randint(2, 9)), ("line", 0.35)):
             if rng.random() < 0.3:
                 c.setdefault(k, v)
+    for k in set.intersection(*map(set, who.values())) & {"steals", "repeats", "free_rolls", "income", "level_price", "hoard", "line"}:
+        del next(iter(who.values()))[k]  # what all of them have the game takes for no rule, and gives it to the lab's plain one too
     heroes = p
     p = os.path.join(at, "data", "rounds", "houses.json")
     houses = json.load(open(p, encoding="utf-8"))

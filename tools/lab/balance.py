@@ -41,7 +41,7 @@ def sorts(folder, kinds):
 
     def stat(k, what):
         e = units[k]
-        return e[what] if what in e else stat(e["from"], what) if "from" in e else None
+        return e[what] if what in e else stat(e.get("from") or e["like"], what) if "from" in e or "like" in e else None
 
     for k, h in kinds.items():
         reach = stat(k, "range") or 0
@@ -71,7 +71,7 @@ class Bench:
         return self.who[who]["pack"]
 
     def tier(self, kind):
-        return self.pool[self.home_of[kind]][kind] if kind in self.home_of else int(self.houses[kind].get("tier") or 3)
+        return self.pool[self.home_of[kind]][kind] if kind in self.home_of else int(self.houses[kind].get("stolen", self.houses[kind]).get("tier") or 3)
 
     def group(self, who):
         """Whose units are weighed against each other: those of one shop."""
@@ -112,9 +112,19 @@ class Bench:
             self.seconds += time.time() - began
         return rows
 
+    def robs(self, plan, seed, foes):
+        """Whom a thief has beaten in each round of a run, as a part of the job: every other run the armies of Start one after the other, else towns of others, two of three."""
+        if "steals" not in self.who[plan["who"]]:
+            return {}
+        if seed % 2:
+            import zombies
+            acts = zombies.played(json.load(open(os.path.join(self.folder, zombies.ZOMBIES), encoding="utf-8"))["acts"], None)
+            return {"foes": [zombies.army(self, acts, r, (seed + r) % len(acts[r - 1])) for r in ROUNDS]}
+        return {"foes": [foes[(seed + r) % len(foes)][r] if (seed + r) % 3 else {} for r in ROUNDS]} if foes else {}
+
     def runs(self, plans, seeds, foes):
         """The towns of a run of each plan, {round: town}. `foes` are runs to steal from, another in every round."""
-        jobs = [dict({"do": "run", "plan": p, "seed": s, "rounds": ROUNDS}, **({"foes": [foes[(s + r) % len(foes)][r] for r in ROUNDS]} if foes and "steals" in self.who[p["who"]] else {})) for p, s in zip(plans, seeds)]
+        jobs = [dict({"do": "run", "plan": p, "seed": s, "rounds": ROUNDS}, **self.robs(p, s, foes)) for p, s in zip(plans, seeds)]
         return [{int(x["round"]): x["town"] for x in row["towns"]} for row in self.play(jobs)]
 
     def fight(self, pairs, rng):
