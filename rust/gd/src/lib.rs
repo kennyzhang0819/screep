@@ -188,10 +188,6 @@ const UNIT: Table<Body> = &[
     ("linked", |u| if u.risen > 0 { Not } else if u.linked != 0.0 { F(u.linked) } else { Ebb }),
     ("lives", |u| if u.lives > 0 { I(u.lives) } else { Not }),
     ("venom", |u| if u.venom > 0.0 { F(u.venom) } else { Ebb }),
-    ("ablaze", |u| if u.ablaze > 0.0 { F(u.ablaze) } else { Ebb }),
-    ("curse", |u| if u.curse > 0 { I(u.curse) } else { Not }),
-    ("frost", |u| if u.frost > 0.0 { F(u.frost) } else if u.frost_at > -999 { Ebb } else { Not }),
-    ("wild", |u| if u.wild > 0.0 { F(u.wild) } else { Ebb }),
     ("raged", |u| if u.raged != 0.0 { F(u.raged) } else { Ebb }),
     ("last_stand", |u| from_0(u.stood)),
     ("knot", |u| if u.knot.to >= 0 { I(u.knot.by) } else { Not }),
@@ -491,7 +487,7 @@ impl RustClash {
                         venom: u.venom,
                         grip: x.is_some_and(|x| x.stun > 0.0 || on(x.jam) || on(x.rend_t) || on(x.spotted) || on(x.doze) || on(x.stasis) || on(x.pin) || x.hush >= other.tick),
                         odd: kind.is_none() || s.who.dig_in.is_some(),
-                        noted: u.firing || u.veil > 0.0 || u.holding >= 0 || u.ember >= 0 || u.court > 0 || u.wild > 0.0 || u.ablaze > 0.0 || u.frost > 0.0 || u.curse > 0 || u.sewn > 0 || u.fed_tick >= 0 || u.aligned.is_some() || u.seen.is_some() || u.sham.is_some() || u.drones.is_some() || !u.links.is_empty() || !u.cargo.is_empty(), // Kits.special
+                        noted: u.firing || u.veil > 0.0 || u.holding >= 0 || u.ember >= 0 || u.court > 0 || u.sewn > 0 || u.fed_tick >= 0 || u.aligned.is_some() || u.seen.is_some() || u.sham.is_some() || u.drones.is_some() || !u.links.is_empty() || !u.cargo.is_empty(), // Kits.special
                         ..paint::Seen::default()
                     }
                 })
@@ -940,9 +936,6 @@ impl RustClash {
                 }
                 if let Some(t) = h.twin {
                     out.set("twin", d.kinds[t].name.as_str());
-                }
-                if let Some(life) = h.life {
-                    out.set("life", life);
                 }
                 for (key, gained) in [("grown", h.grown.hp), ("honed", h.grown.dmg)] {
                     if gained > 0 {

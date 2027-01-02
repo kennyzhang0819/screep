@@ -496,29 +496,10 @@ def ball(deg, i, r=5.6, c=33):
     return px
 
 
-def tongue(i, w, h, c):
-    """One flame that licks up from (middle, bottom), at i of eight: it swells, leans, sheds its tip and begins again."""
-    px, m, t = {}, c // 2, i / 8
-    high = h * (.74 + .26 * math.sin(2 * math.pi * t))
-    for j in range(round(high)):
-        u = j / high
-        wide = w * (.55 + .75 * u) * (1 - u) ** .8 * 1.25 if u > .12 else w * .42
-        mid = m + 1.5 * u * math.sin(2 * math.pi * (t - u * .7)) * w / 3.4
-        for x in range(math.ceil(mid - wide), math.floor(mid + wide) + 1):
-            e = abs(x - mid) / max(.6, wide)
-            px[x, c - 1 - j] = (HEAT, max(1, min(5, round(4.7 - 2.1 * u - 1.5 * e))))
-    k = (t + .3) % 1  # what has come off
-    if k < .55:
-        y = c - 1 - round(h * (.95 + .5 * k))
-        px[m + round(1.6 * math.sin(6 * t)), y] = (HEAT, 3 if k < .3 else 2)
-    return {q: v for q, v in px.items() if 0 <= q[1] < c}
-
-
 def build_fx():
     import fx
     rows = [[ball(d, i) for i in range(3)] for d in fx.DIRS]
     fx.sheet("shot_dragons", 33, rows, names=["fire"], dirs=9)
-    fx.sheet("ablaze", 21, [[tongue(i, 1.7, 7, 21) for i in range(8)], [tongue(i, 2.8, 12, 21) for i in range(8)]], names=["small", "big"])
 
 
 def film(kind, only=None, z=2, bg=(50, 46, 48, 255)):

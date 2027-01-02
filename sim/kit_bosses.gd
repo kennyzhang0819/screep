@@ -1,7 +1,7 @@
 extends RefCounted
-## Bosses of the zombie run (docs/enemy-design.md), who are units of a side like all others: some hang together of `parts`, each a unit with a place on
+## Bosses and the dead of the zombie run (docs/enemy-design.md). Bosses are units of a side like all others: some hang together of `parts`, each a unit with a place on
 ## the body, and nobody of the other side knows of the body while one of them lives; `twin`s get each other up again; and some leave the `next` form
-## of themselves where they fall. What is to get up is a husk of the side (mission_knacks.gd). `sim` is a clash_side.gd.
+## of themselves where they fall. Whoever `returns` gets up by himself, once. What is to get up is a husk of the side (mission_knacks.gd). `sim` is a clash_side.gd.
 
 const D := preload("res://sim/squad_defs.gd")
 
@@ -43,13 +43,15 @@ static func lives(sim: RefCounted, kind: String) -> bool:
 ## Somebody has fallen for good: what is to come of him.
 static func fell(sim: RefCounted, u: Dictionary) -> void:
 	var p := _passive(u.kind)
-	if u.has("expires"):
+	if u.has("expires") or u.has("eaten"):
 		return
 	if p.has("twin") and lives(sim, p.twin.kind):
 		_leave(sim, u, u.kind, p.twin.time, p.twin.hp)
 		sim.husks[-1].twin = p.twin.kind
 	elif p.has("next"):
 		_leave(sim, u, p.next.kind, p.next.time, 1.0)
+	elif p.has("returns") and not u.has("relit"):
+		_leave(sim, u, u.kind, p.returns.time, p.returns.hp)
 
 
 static func _leave(sim: RefCounted, u: Dictionary, kind: String, time: float, hp: float) -> void:

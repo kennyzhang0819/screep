@@ -325,7 +325,7 @@ pub struct Kind {
     pub leads: bool,
     pub door: Option<(f64, f64)>, // cut, front
     pub unbowed: bool, // nobody turns him against his own
-    pub renews: f64, // fills the shields of all of its side once it has this part of its health left
+    pub returns: Option<(f64, f64)>, // time, hp: gets up by himself, once
     pub part: bool, // hangs on another, who carries it
     pub parts: Vec<(Brood, V2)>, // that hang on him, and where
     pub twin: Option<Brood>, // who gets him up again: after `every` seconds, with the share `life` of his health
@@ -908,7 +908,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         door: None,
         unbowed: false,
         part: false,
-        renews: 0.0,
+        returns: None,
         parts: vec![],
         twin: None,
         next: None,
@@ -1042,7 +1042,10 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         k.leads = p.flag("leads")?;
         k.unbowed = p.flag("unbowed")?;
         k.part = p.flag("part")?;
-        k.renews = p.num("renews", 0.0)?;
+        if let Some(mut x) = p.part("returns", "returns.")? {
+            k.returns = Some((x.must("time")?, x.must("hp")?));
+            x.done(&[])?;
+        }
         if let Some(v) = p.get("parts") {
             for x in v.as_array().ok_or("parts")? {
                 let at: Vec<f64> = x["at"].as_array().ok_or("parts.at")?.iter().filter_map(Value::as_f64).collect();
@@ -1766,7 +1769,6 @@ pub struct Town {
     pub tier: i64, // that its shop has reached
     pub round: f64,
     pub houses: Vec<Post>, // by plot
-    pub camp: crate::camps::Camp,
 }
 
 impl Town {
@@ -1822,7 +1824,7 @@ impl Town {
         houses.sort_by_key(|h| h.plot);
         let tier = t.get("tier").map_or(Some(data.shop.tiers as f64), Value::as_f64).ok_or("the tier of a town is no number")?.trunc() as i64;
         let round = v["round"].as_f64().ok_or("a town with no number for its round")?;
-        Ok(Town { who, tier, round, houses, camp: crate::camps::read(data, t.get("foes"))? })
+        Ok(Town { who, tier, round, houses })
     }
 
     pub fn at(&self, plot: usize) -> Option<&Post> {
