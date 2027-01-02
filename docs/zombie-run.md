@@ -140,6 +140,8 @@ The shop is all open from round 12 and the board is full from round 9; from ther
 
 **Night Agent since he steals from the enemy** (2 January 2027, `answers.py --of 3`): 25% of 72 runs won before (seeds 5, 6 and 7: 17, 29, 29), 47% of 96 now (47, 47, 47). The lab's thief goes through his run fight by fight, as what he is offered hangs on whom he has beaten; the others still shop for a whole run at once. Two units for a win instead of three left him at 20 to 25%, and with units 5% stronger than now he won 61%.
 
+With the bosses that attack from far off, which came in later that day, every hero of the Humans wins less: against Slag and Cinder in round 15 their towns win 18 to 35% of fights, all heroes together 48 to 60%. So he wins 26% of 96 runs there (25, 38, 16), and 12% of 72 by the rule of before (8, 8, 21), beside The Marshal at 21 and Grease Monk at 25%. He is left at the worth of the units in the shop, as it is that round that has to be set anew and not he.
+
 ## Not in it yet
 
 What is meant to come, and what is there for it:
