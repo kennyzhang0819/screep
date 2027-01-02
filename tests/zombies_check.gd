@@ -259,9 +259,9 @@ func check_giants() -> void:
 	for k: String in ["zombie_hulk", "zombie_gravemaw"]:
 		for before: String in ["zombie", "zombie_hulk"]:
 			var ours := a_run().town()
-			ours.houses = [{"plot": 5, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 6, "kind": "guard", "makes": "guard", "level": 1}]
+			ours.houses = [{"plot": 4, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 5, "kind": "guard", "makes": "guard", "level": 1}]
 			var theirs := Zombies.army(1, 0)
-			theirs.houses = [{"plot": 9, "kind": before, "makes": before, "level": 1, "n": 20 if before == "zombie" else 1}, {"plot": 5, "kind": k, "makes": k, "level": 1, "n": 1}]
+			theirs.houses = [{"plot": 7, "kind": before, "makes": before, "level": 1, "n": 20 if before == "zombie" else 1}, {"plot": 4, "kind": k, "makes": k, "level": 1, "n": 1}]
 			var c := Clash.new()
 			c.open(ours, theirs, 3)
 			for s: RefCounted in c.sides:
@@ -310,7 +310,7 @@ func pair(ours: String, theirs: String, far := 1.5) -> Array:
 	var town := a_run().town()
 	town.houses = [{"plot": 5, "kind": ours, "makes": ours, "level": 1}]
 	var foes := Zombies.army(1, 0)
-	foes.houses = [{"plot": 9, "kind": theirs, "makes": theirs, "level": 1, "n": 1}]
+	foes.houses = [{"plot": 7, "kind": theirs, "makes": theirs, "level": 1, "n": 1}]
 	var c := Clash.new()
 	c.open(town, foes, 3)
 	var u: Dictionary = c.sides[0].units[0]
@@ -422,7 +422,7 @@ func check_factions() -> void:
 ## A fight of one house of ours against two of each of theirs.
 func duel_of(ours: String, theirs: Array) -> Clash:
 	var town := a_run().town()
-	town.houses = [{"plot": 9, "kind": ours, "makes": ours, "level": 1}]
+	town.houses = [{"plot": 7, "kind": ours, "makes": ours, "level": 1}]
 	var foes := Zombies.army(1, 0)
 	foes.houses = range(theirs.size()).map(func(i: int) -> Dictionary: return {"plot": 8 + i, "kind": theirs[i], "makes": theirs[i], "level": 1, "n": 2})
 	var c := Clash.new()
@@ -530,9 +530,9 @@ func check_steady() -> void:
 ## What of `who` stops or moves one of these, "" if nothing does.
 func _stopped(who: String, whom: String) -> String:
 	var town := a_run().town()
-	town.houses = [{"plot": 9, "kind": who, "makes": who, "level": 1}]
+	town.houses = [{"plot": 7, "kind": who, "makes": who, "level": 1}]
 	var foes := Zombies.army(1, 0)
-	foes.houses = [{"plot": 9, "kind": whom, "makes": whom, "level": 1, "n": 1 if whom != "zombie_brute" else 3}, {"plot": 1, "kind": "zombie", "makes": "zombie", "level": 1, "n": 1}]
+	foes.houses = [{"plot": 7, "kind": whom, "makes": whom, "level": 1, "n": 1 if whom != "zombie_brute" else 3}, {"plot": 1, "kind": "zombie", "makes": "zombie", "level": 1, "n": 1}]
 	var c := Clash.new()
 	c.open(town, foes, 3)
 	var ours: RefCounted = c.sides[0]
