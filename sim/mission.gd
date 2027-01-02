@@ -561,7 +561,7 @@ func _provoke(_b: Dictionary, _id: int) -> void:
 
 
 func fling(b: Dictionary, to: Vector2) -> void:
-	if b.body.has("rank"):
+	if b.body.has("rank") and not unbowed(b.kind):
 		super(b, to)
 
 

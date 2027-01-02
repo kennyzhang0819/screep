@@ -125,7 +125,7 @@ impl Side {
             }
             Spell::Lull => {
                 for j in self.near(c, at, a.radius) {
-                    if c.other.all[j].unit {
+                    if c.other.all[j].unit && !self.steady(d, j) {
                         self.shades[j].doze = Some(maxf(self.shades[j].doze.unwrap_or(0.0), a.time));
                     }
                 }
@@ -171,6 +171,9 @@ impl Side {
             }
             Does::Haze => {
                 for j in self.near(c, z.pos, z.radius) {
+                    if self.steady(c.d, j) {
+                        continue;
+                    }
                     let b = &mut self.shades[j];
                     b.blind = Some(0.1);
                     b.blind_to = z.far;
@@ -299,7 +302,8 @@ impl Side {
         match a.spell {
             Spell::Leash => x.expires.is_none() && c.other.units.len() > 1 && !e.unbowed,
             Spell::Backfire => e.casts && x.energy > 0.0,
-            Spell::Jam => !e.light && !b.jammed(),
+            Spell::Jam => !e.light && !b.jammed() && !e.unbowed,
+            Spell::Abduct => !e.unbowed,
             Spell::Cling => x.air && !self.zones.iter().any(|z| z.does == Does::Cling && z.target == self.foe_id(j)),
             _ => true,
         }
@@ -361,14 +365,15 @@ impl Side {
         let at_stake = c.other.stake(c.d, j);
         let hit = minf(1.0, a.dmg * power / all);
         let casts = c.d.kinds[x.kind].casts;
+        let steady = c.d.kinds[x.kind].unbowed;
         match a.spell {
             Spell::Storm => at_stake * hit * r.PART_STORM,
             Spell::Nuke => at_stake * hit * r.PART_NUKE,
-            Spell::Fungus => at_stake * (hit + r.PART_FUNGUS),
+            Spell::Fungus => at_stake * (hit + if steady { 0.0 } else { r.PART_FUNGUS }),
             Spell::Blackout => at_stake * minf(x.bark + if x.ward_t > 0.0 { x.ward } else { 0.0 }, a.soak * power) / all + if casts { minf(x.energy, a.drain) / r.PAR * mean.0 * r.PART_ENERGY } else { 0.0 },
             Spell::Haze => {
                 let k = c.other.stats(c.d, j);
-                if !x.air && k.armed() && k.range > 1.0 {
+                if !x.air && !steady && k.armed() && k.range > 1.0 {
                     at_stake * r.PART_HAZE
                 } else {
                     0.0
@@ -377,7 +382,7 @@ impl Side {
             Spell::Corrode if b.rend_t.unwrap_or(0.0) < 1.0 => at_stake * r.PART_CORRODE,
             Spell::Reveal => at_stake * r.PART_REVEAL * (if b.expose_t.unwrap_or(0.0) < 1.0 { a.more } else { 0.0 } + if b.dim { 1.0 / (1.0 - r.STEALTH) - 1.0 } else { 0.0 }),
             Spell::Cling if x.air => at_stake * hit,
-            Spell::Lull if b.stun <= 0.0 && !b.dozes() => at_stake * r.PART_LULL,
+            Spell::Lull if !steady && b.stun <= 0.0 && !b.dozes() => at_stake * r.PART_LULL,
             Spell::Tangle if x.knot.to < self.tick => at_stake * r.PART_TANGLE,
             Spell::Leash => at_stake * r.PART_LEASH,
             Spell::Jam if b.stun <= 0.0 && !b.lifted() => at_stake * r.PART_JAM,
@@ -511,9 +516,9 @@ impl Side {
             Spell::Rampart => a.hp * self.r.PART_SHAM / mean.1 * mean.0,
             Spell::Stasis | Spell::Timewarp => {
                 let part = if a.spell == Spell::Stasis { self.r.PART_TRAP } else { self.r.PART_WARP };
-                near.fold(0.0, |sum, j| sum + c.other.stake(c.d, j) * part)
+                near.filter(|&j| a.spell == Spell::Timewarp || !self.steady(c.d, j)).fold(0.0, |sum, j| sum + c.other.stake(c.d, j) * part)
             }
-            Spell::Hush => near.fold(0.0, |sum, j| sum + c.other.stake(c.d, j) * self.r.PART_HAZE),
+            Spell::Hush => near.filter(|&j| !self.steady(c.d, j)).fold(0.0, |sum, j| sum + c.other.stake(c.d, j) * self.r.PART_HAZE),
             Spell::Nova | Spell::NovaBall | Spell::Barrage | Spell::Yamato => near.fold(0.0, |sum, j| sum + c.other.stake(c.d, j) * minf(1.0, a.dmg * power / (self.shades[j].hp + c.other.all[j].bark))),
             Spell::Hop => return INF,
             _ => mean.0,

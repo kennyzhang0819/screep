@@ -104,8 +104,10 @@ static func zone(sim: RefCounted, z: Dictionary) -> bool:
 		"stasis":
 			z.arm -= DT
 			z.armed = z.arm <= 0.0
-			if z.armed and sim.near(z.pos, TRIP).any(func(b: Dictionary) -> bool: return b.get("lift", 0.0) <= 0.0):
+			if z.armed and sim.near(z.pos, TRIP).any(func(b: Dictionary) -> bool: return b.get("lift", 0.0) <= 0.0 and not sim.unbowed(b.kind)):
 				for b: Dictionary in sim.near(z.pos, z.radius):
+					if sim.unbowed(b.kind):
+						continue
 					b.stasis = maxf(b.get("stasis", 0.0), z.time)
 					b.stun = maxf(b.stun, z.time)
 					b.biting = false
@@ -132,7 +134,7 @@ static func _bug_at(sim: RefCounted, at: Vector2) -> Dictionary:
 	var bd := INF
 	for b: Dictionary in sim.near(at, D.PICK):
 		var d: float = b.pos.distance_to(at) - D.BUGS[b.kind].r
-		if d < bd and b.get("lift", 0.0) <= 0.0:
+		if d < bd and b.get("lift", 0.0) <= 0.0 and not sim.unbowed(b.kind):
 			bd = d
 			best = b
 	return best

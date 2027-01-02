@@ -148,7 +148,7 @@ impl Side {
                 continue;
             }
             let there = self.near(c, b.pos, radius);
-            let all = self.low(c, there).into_iter().filter(|&j| self.shades[j].biting).count();
+            let all = self.low(c, there).into_iter().filter(|&j| self.shades[j].biting && !self.steady(c.d, j)).count();
             if all > most {
                 most = all;
                 best = Some(b.pos);

@@ -1049,7 +1049,7 @@ func can_take(u: Dictionary, a: Dictionary, x: Dictionary) -> bool:
 		return MORE[8].can_take(self, u, a, x)
 	if a.name == "sew":
 		return x.has("rank") and not x.has("expires") and x.get("sewn", 0) < a.max and x.pos.distance_to(u.pos) <= a.reach
-	if a.name == "devour" and (D.BUGS[x.kind].weight == "heavy" and x.hp > x.max_hp * a.giant or unbowed(x.kind)):
+	if a.name in ["devour", "lift", "abduct"] and unbowed(x.kind) or a.name == "devour" and D.BUGS[x.kind].weight == "heavy" and x.hp > x.max_hp * a.giant:
 		return false
 	if a.name == "fuse_bomb" and x.get("fused", false):
 		return false
@@ -1160,6 +1160,8 @@ func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 					v.ward_t = a.time
 		"fear":
 			for b: Dictionary in near(u.pos, a.radius):
+				if unbowed(b.kind):
+					continue
 				b.fear = a.time
 				b.target = -1
 				b.taunt_t = 0.0
@@ -1167,7 +1169,8 @@ func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 			zones.append({"kind": a.name, "owner": u.id, "pos": u.pos, "radius": a.radius, "dmg": a.dmg * power, "t": float(a.lands), "stun": a.stun, "low": a.get("hits", "") == "ground", "spell": true})
 		"nova", "quake":
 			for b: Dictionary in _low(near(u.pos, a.radius)) if a.get("hits", "") == "ground" else near(u.pos, a.radius):
-				b.stun = maxf(b.stun, a.stun)
+				if not unbowed(b.kind):
+					b.stun = maxf(b.stun, a.stun)
 				_hurt_bug(b, a.dmg * power, 1.0, true)
 		"build":
 			if state == "build" and a.get("rebuild", false):
@@ -3282,7 +3285,7 @@ func _afflict(b: Dictionary, chill: Dictionary, stun: float) -> void:
 	if not chill.is_empty():
 		b.slow = maxf(b.slow if b.slow_t > 0.0 else 0.0, chill.slow)
 		b.slow_t = maxf(b.slow_t, chill.time)
-	if stun > 0.0:
+	if stun > 0.0 and not unbowed(b.kind):
 		b.stun = maxf(b.stun, stun)
 
 
@@ -3986,7 +3989,8 @@ func _raise(u: Dictionary) -> void:
 		return
 
 
-## Bosses are neither eaten nor turned, and nobody but their own rule gets them up again.
+## Bosses are neither eaten nor turned, nothing keeps them from attacking or moves them (docs/enemy-design.md), and nobody but their own rule gets
+## them up again.
 static func unbowed(kind: String) -> bool:
 	return D.UNITS.has(kind) and D.stats(kind).get("passive", {}).get("unbowed", false)
 

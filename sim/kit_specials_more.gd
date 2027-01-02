@@ -63,7 +63,7 @@ static func zone(sim: RefCounted, z: Dictionary) -> bool:
 		"fate_cold":
 			if (sim.tick + int(z.by)) % 2 == 0:
 				for b: Dictionary in sim.bugs:
-					if b.get("chilled", -1) != z.by and b.hp > 0.0 and sim.room_at(b.pos) == z.room:
+					if b.get("chilled", -1) != z.by and b.hp > 0.0 and sim.room_at(b.pos) == z.room and not sim.unbowed(b.kind):
 						b.chilled = z.by
 						b.stasis = maxf(b.get("stasis", 0.0), z.freeze)
 						b.stun = maxf(b.stun, z.freeze)
