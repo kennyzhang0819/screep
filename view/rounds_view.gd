@@ -94,7 +94,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	Arrow.ready() # or the first drag would stutter
-	run = Zombies.new() if mode_of_run == "zombies" else Rounds.new()
+	run = _new_run()
 	run.start(picked, run_seed, pack)
 	super()
 	add_child(ambience)
@@ -103,11 +103,20 @@ func _ready() -> void:
 	settings.keys = Settings.keys()
 
 
+func _new_run() -> Rounds:
+	return Zombies.new() if mode_of_run == "zombies" else Rounds.new()
+
+
+## What stands on our side while building.
+func _town() -> Dictionary:
+	return run.town()
+
+
 func _new_sim(game_seed: int) -> Squad:
 	var clash: Clash
 	if phase == "build":
 		clash = Clash.new()
-		clash.open(run.town(), NOBODY, game_seed)
+		clash.open(_town(), NOBODY, game_seed)
 		_show_ahead(clash)
 	else:
 		clash = Native.clash(run.town(), foe, game_seed)
@@ -1032,6 +1041,11 @@ func taken() -> Dictionary:
 	return {"plot": plot} if plot >= 0 else {}
 
 
+## The plot whose units are dragged, -1 for none.
+func _in_hand() -> int:
+	return carry.plot if carry.has("plot") and dragging() else -1
+
+
 ## Whether what is held down on has been taken anywhere.
 func dragging() -> bool:
 	return not carry.is_empty() and (carry.get("far", false) or carry.from.distance_to(_mouse) > Hand.slack())
@@ -1677,13 +1691,18 @@ func _sample(kind: String, level: int) -> Array:
 	var key := "%s %d" % [kind, level]
 	if not samples.has(key):
 		var t := run.town()
-		t.houses = [{"plot": 0, "kind": kind, "makes": kind, "level": level}]
+		t.houses = [_one(kind, level)]
 		t.hero = false
 		var c := Clash.new()
 		c.open(t, NOBODY, 1)
 		samples[key] = c
 	var s: Mission = samples[key].sides[0]
 	return [s, s.units[0]]
+
+
+## A house as it comes out of the shop.
+func _one(kind: String, level: int) -> Dictionary:
+	return {"plot": 0, "kind": kind, "makes": kind, "level": level}
 
 
 ## Calls `does` with another side as ours.
@@ -1716,7 +1735,7 @@ func stands(b: Dictionary) -> Vector2:
 	var plot := _moved_with(b)
 	if phase != "build" or plot < 0:
 		return p
-	if carry.has("plot") and plot == carry.plot and dragging():
+	if plot == _in_hand():
 		var to := _taken_to(plot)
 		if to != Vector2.ZERO:
 			to += _raised()
@@ -1752,13 +1771,13 @@ func _give_painter() -> void:
 
 ## In the town units are carried, dropped and nudged by the pointer.
 func place_some(core: RefCounted) -> void:
-	if phase != "build" or _hops.is_empty() and _drops.is_empty() and not (carry.has("plot") and dragging()):
+	if phase != "build" or _hops.is_empty() and _drops.is_empty() and _in_hand() < 0:
 		return
 	var ids := PackedInt64Array()
 	var stand := PackedVector2Array()
 	var top := PackedVector2Array()
 	for u: Dictionary in m.units:
-		if carry.has("plot") or _hops.has(u.plot) or _drops.has(u.plot):
+		if _in_hand() >= 0 or _hops.has(u.plot) or _drops.has(u.plot):
 			ids.append(u.id)
 			stand.append(stands(u))
 			top.append(px(_unit_drawn(u)))

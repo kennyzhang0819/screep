@@ -212,10 +212,19 @@ func buy(i: int, plot: int) -> bool:
 	if houses.has(plot):
 		_fuse(plot, 1, s.price)
 	else:
-		houses[plot] = {"kind": s.kind, "makes": s.kind, "level": 1, "parts": 1, "paid": s.price, "grown": 0, "honed": 0}
+		houses[plot] = _bought(s, plot)
 		events.append({"type": "place", "plot": plot})
 	_train(plot)
 	return true
+
+
+func _bought(s: Dictionary, _plot: int) -> Dictionary:
+	return {"kind": s.kind, "makes": s.kind, "level": 1, "parts": 1, "paid": s.price, "grown": 0, "honed": 0}
+
+
+## The plots next to one.
+func beside(plot: int) -> Array:
+	return R.beside(plot)
 
 
 ## The free plot for a kind: in position if there is one, else as near to it as can be.
@@ -229,6 +238,11 @@ func suits(kind: String) -> int:
 			least = far
 			best = i
 	return best
+
+
+## How many were bought for a house.
+func _bought_in(h: Dictionary) -> int:
+	return R.copies(who, h.level, h.parts)
 
 
 func _copies(plot: int) -> int:
@@ -415,8 +429,8 @@ func likely(fate := 0) -> Array:
 func trained(kind: String, plot: int) -> Array:
 	var mine := R.entry(who, kind)
 	if mine.has("trains"):
-		return R.beside(plot).filter(func(i: int) -> bool: return rises(i) > 0)
-	return [plot] if mine.has("joins") and R.beside(plot).any(func(i: int) -> bool: return houses.has(i) and R.ranks(who, houses[i].get("grown", 0)) > 0) \
+		return beside(plot).filter(func(i: int) -> bool: return rises(i) > 0)
+	return [plot] if mine.has("joins") and beside(plot).any(func(i: int) -> bool: return houses.has(i) and R.ranks(who, houses[i].get("grown", 0)) > 0) \
 			and (not houses.has(plot) or houses[plot].get("grown", 0) == 0) else []
 
 
@@ -442,7 +456,7 @@ func _drill() -> void:
 	for i: int in at:
 		var n := int(R.entry(who, houses[i].kind).get("drills", 0)) * int(houses[i].level)
 		if n > 0:
-			var some := R.beside(i).filter(func(k: int) -> bool: return rises(k) > 0)
+			var some := beside(i).filter(func(k: int) -> bool: return rises(k) > 0)
 			some.sort_custom(func(a: int, b: int) -> bool:
 				var x: Dictionary = houses[a]
 				var y: Dictionary = houses[b]
@@ -468,7 +482,7 @@ func tended() -> Array:
 	var hands := 0
 	for h: Dictionary in houses.values():
 		if D.stats(h.makes).get("passive", {}).get("nurtures", false):
-			hands += R.copies(who, h.level, h.parts)
+			hands += _bought_in(h)
 	if hands == 0:
 		return []
 	var at := houses.keys().filter(func(i: int) -> bool: return R.grows(who, houses[i].kind) > 0 and houses[i].get("grown", 0) + R.grows(who, houses[i].kind) < R.most_gain(houses[i].kind))
@@ -512,6 +526,6 @@ static func fair(t: Dictionary) -> bool:
 		if h.makes != R.makes(h.kind, int(h.get("grown", 0))):
 			return false
 		var parts := int(h.get("parts", 1))
-		if parts < 1 or parts > R.most_parts(his, int(h.level)):
+		if parts < 1 or not h.has("at") and parts > R.most_parts(his, int(h.level)):
 			return false
 	return true

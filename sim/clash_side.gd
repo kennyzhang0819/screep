@@ -114,17 +114,19 @@ func _send(plots: Dictionary, i: int, level: int, want: int, n: int, before: int
 		_bulk /= R.HOUSES[h.makes].might
 	_grown = int(h.get("grown", 0))
 	_honed = int(h.get("honed", 0))
-	var at: Vector2 = spot(R.plot_at(i))
-	var digs: bool = who.has("digs") and i / R.ROWS == 0 and not rival.town.houses.is_empty()
+	var free: bool = h.has("at") # a group with a banner (sim/banners.gd) stands where it was put, and in ranks
+	var at: Vector2 = spot(h.at if free else R.plot_at(i))
+	_bulk *= float(h.get("bulk", 1.0))
+	var digs: bool = who.has("digs") and not free and i / R.ROWS == 0 and not rival.town.houses.is_empty()
 	if digs:
 		at = rival.spot([R.DUG, at.y])
-	var more: float = who.line * R.lines(plots, i) if who.has("line") else 0.0
+	var more: float = who.line * _lines(plots, i) if who.has("line") else 0.0
 	if digs:
 		more += who.digs * town.round
 	var r: float = D.stats(h.makes).r
 	var apart: float = minf(r * APART, maxf(0.0, R.PLOT / 2.0 - r) / sqrt(maxf(1.0, all - 1))) # nobody stands off his plot
 	for k in range(before, before + n):
-		var off := Vector2.from_angle(k * 2.4) * apart * sqrt(k)
+		var off := R.in_rank(k, all, r) if free else Vector2.from_angle(k * 2.4) * apart * sqrt(k)
 		var to := room_point(0, at + Vector2(off.x * ahead.x, off.y)) # a mirror of the other side's
 		if k >= before + now:
 			husks.append({"kind": h.makes, "pos": to, "face": ahead.x, "rank": level, "bulk": _bulk, "t": float(who.brood.after), "time": float(who.brood.after), "wave": true})
@@ -164,12 +166,17 @@ func join(u: Dictionary) -> void:
 	whole += u.hp
 
 
+## The same for one of `plots`: groups with banners are told by who set them up.
+static func _lines(plots: Dictionary, i: int) -> int:
+	return int(plots[i].lines) if plots[i].has("lines") else R.lines(plots, i)
+
+
 ## How many full lines the house on a plot of ours is in.
 func lines_at(plot: int) -> int:
 	var plots := {}
 	for h: Dictionary in town.houses:
 		plots[int(h.plot)] = h
-	return R.lines(plots, plot)
+	return _lines(plots, plot)
 
 
 ## Puts those it comes with (`crew`) into a bus. They are as strong for their kind as the bus is for its own.
@@ -263,8 +270,16 @@ static func _of_house(u: Dictionary) -> bool:
 
 
 ## The plot furthest in front, of two beside each other the upper one.
-static func _front(at: Array) -> int:
-	return at.reduce(func(a: int, b: int) -> int: return b if b / R.ROWS > a / R.ROWS or b / R.ROWS == a / R.ROWS and b < a else a)
+func _front(at: Array) -> int:
+	return at.reduce(func(a: int, b: int) -> int: return b if _deep(b) > _deep(a) or _deep(b) == _deep(a) and b < a else a)
+
+
+## How far in front a house of ours was put.
+func _deep(plot: int) -> float:
+	for h: Dictionary in town.houses:
+		if int(h.plot) == plot and h.has("at"):
+			return h.at[0]
+	return float(plot / R.ROWS)
 
 
 ## Whose houses the fight has made better: all that still stand, but after a lost one only the one that lasted longest.

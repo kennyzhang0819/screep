@@ -7,6 +7,7 @@ const Ui := preload("res://view/ui.gd")
 const Title := preload("res://view/title.gd")
 const RoundsBrief := preload("res://view/rounds_brief.gd")
 const RoundsView := preload("res://view/rounds_view.gd")
+const BannersView := preload("res://view/banners_view.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
 const Saves := preload("res://view/saves.gd")
@@ -18,7 +19,9 @@ const Fit := preload("res://view/fit.gd")
 const Web := preload("res://view/web.gd")
 const Perf := preload("res://view/perf.gd")
 
-const MODES := {"start": "zombies", "versus": "versus"} # the button of the title page -> the mode of the runs it leads to
+const MODES := {"start": "banners", "versus": "versus"} # the button of the title page -> the mode of the runs it leads to: "zombies" is the run with a grid, which `grid` puts behind Start
+
+static var grid: bool = Perf.asked().has("grid") # `-- grid=1`, or ?grid=1
 
 var screen: Node # the current screen's root
 var current := "" # title, rounds_brief or rounds
@@ -140,7 +143,7 @@ func _chose(action: String) -> void:
 	if action == "quit":
 		get_tree().quit()
 	else:
-		show_heroes(MODES[action])
+		show_heroes("zombies" if action == "start" and grid else MODES[action])
 
 
 ## The page where a hero is picked for a run of `mode`.
@@ -154,7 +157,8 @@ func show_heroes(mode: String, way := 1.0) -> void:
 
 ## `pack` is the one he plays, nothing for his own.
 func play_rounds(mode: String, commander: String, pack := "") -> void:
-	var view := RoundsView.new()
+	var view: RoundsView = BannersView.new() if mode == "banners" else RoundsView.new()
+	BannersView.Banners.swells = Perf.asked().has("swells") # groups that grow when one buys a kind again
 	view.picked = commander
 	view.pack = pack
 	view.mode_of_run = mode

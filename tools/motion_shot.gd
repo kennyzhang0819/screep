@@ -415,3 +415,34 @@ func _fight() -> void:
 	await wait(1.3)
 	await tap("r_next")
 	await wait(1.2)
+
+
+## A run with banners: a group out of the shop, one that is moved past another, then the fight from there.
+func _banners() -> void:
+	filming = false
+	app.play_rounds("banners", "marshal")
+	await wait(0.5)
+	var v: Node = app.screen
+	v.act_since = -INF
+	v.run.copper = 50
+	for i in 5:
+		v.run.shop[i] = {"kind": ["guard", "archer", "conscript", "buggy", "medic"][i], "price": 3}
+	for i in [1, 2, 3]:
+		v.run.place(i)
+	v.rebuild()
+	await wait(0.6)
+	filming = true
+	await go(v.hud.slot_rect(0).get_center(), 0.1)
+	press(true)
+	await go(v.hud_at_tile(Vector2(15, 7)), 0.5)
+	await wait(0.2)
+	press(false)
+	await wait(0.4)
+	await go(v.hud_at_tile(v.run.houses[1].at), 0.15)
+	press(true)
+	await go(v.hud_at_tile(Vector2(16, 19)), 0.6)
+	await wait(0.3)
+	press(false)
+	await wait(0.3)
+	await tap("r_ready")
+	await wait(4.0)

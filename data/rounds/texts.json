@@ -10,6 +10,18 @@
 		"Learns": "Gains {learns} ranks at a time.",
 		"Blood Scent": "+{rate%} attack speed for every 10% of your units that are gone. Max +{most%}."
 	},
+	"banners": {
+		"shared": {
+			"Trains": "When placed, units near it gain a rank.",
+			"Joins": "Gains a rank when placed near a unit that has one.",
+			"Drills": "Each round, a unit near it gains a rank."
+		},
+		"units": {
+			"conscript": {"says": "Cheap ranged attacker that comes in large numbers. Gains a rank when placed near a unit that has one."},
+			"tinkerer": {"says": "Nearby allies regain energy and abilities faster. When placed, units near it gain a rank."},
+			"sergeant": {"says": "Ranged attacker. Each round, a unit near it gains a rank."}
+		}
+	},
 	"structures": {
 		"autogun": {
 			"says": "Attacks the closest enemy."

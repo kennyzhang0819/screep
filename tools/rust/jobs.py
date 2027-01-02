@@ -93,6 +93,17 @@ def town(rng, pair, kinds, n, levels, i):
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 
 
+def bannered(rng, town):
+    """The same as groups with banners (sim/banners.gd): wherever one likes, in ranks, of up to four copies, and told how many lines they are in."""
+    for h in town["houses"]:
+        h["at"] = [round(rng.uniform(3, 20), 2), round(rng.uniform(3, 24), 2)]
+        if "n" not in h:
+            h.update({"level": 1, "parts": rng.randint(1, 4), "lines": rng.randint(0, 2)})
+        if rng.random() < 0.4:
+            h["bulk"] = round(rng.uniform(0.6, 1.6), 3)
+    return town
+
+
 def horde(rng, kinds, n, i):
     """An army of a run against zombies, which says how many stand on a plot (sim/zombies.gd)."""
     some = [k for k in kinds if k in ZOMBIES] + rng.sample(kinds, 2)
@@ -149,6 +160,8 @@ def main():
             theirs, whos[1] = [k for k in rng.choice(STOLEN) if k in kinds], ("night_agent", rng.choice(("", *PACKS)))
         a = town(rng, whos[0], few, n, levels, i)
         b = town(rng, whos[1], theirs, max(1, n + rng.randint(-1, 1)), levels, i) if i % 6 != 2 else horde(rng, kinds, min(n, 8), i)
+        if i % 3 == 1:
+            a, b = bannered(rng, a), bannered(rng, b)
         print(json.dumps({"do": "fight", "key": str(i), "seed": rng.randint(1, 10 ** 6), "a": a, "b": b}))
 
 

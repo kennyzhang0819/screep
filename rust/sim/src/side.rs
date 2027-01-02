@@ -90,6 +90,7 @@ pub struct Side {
     pub woken: i64,
     pub tier: i64,
     pub lasted: i64, // the plot of the house whose last unit fell last
+    deep: Vec<f64>, // by plot, how far in front it is
     pub scent: i64, // steps of Blood Scent
     pub embers: Option<Vec<(i64, f64, i64)>>, // whom Ember Poppies have marked: his id, how much farther he is reached, and the tick
     pub root: Option<usize>, // the first Heartwood
@@ -167,6 +168,7 @@ impl Side {
             lost: 0,
             woken: 0,
             lasted: NONE,
+            deep: vec![],
             scent: 0,
             embers: None,
             root: None,
@@ -436,6 +438,8 @@ impl Side {
 
     pub fn settle_in(&mut self, d: &Data, land: &Land, town: &Town, against: &Town) {
         self.muster_ranks(town);
+        let (rows, cols) = (self.r.ROWS as usize, self.r.COLS as usize);
+        self.deep = (0..rows * cols).map(|i| town.at(i).and_then(|h| h.at).map_or((i / rows) as f64, |at| at.0)).collect();
         self.lusher = town.houses.iter().filter_map(|h| d.kinds[h.makes].grove).fold(0.0, |most, g| maxf(most, g.0));
         let groups: Vec<(usize, i64, i64)> = town.houses.iter().flat_map(|h| self.wants(d, h).into_iter().map(|(level, want)| (h.plot, level, want))).collect();
         let many = self.muster(&groups.iter().map(|g| g.2).collect::<Vec<_>>());
@@ -507,16 +511,18 @@ impl Side {
             bulk /= d.house(&k.name).unwrap().might;
         }
         let y = self.r.MIDDLE + ((i % rows) as f64 - 1.5) * self.r.PLOT;
-        let mut at = self.spot(land, self.r.EDGE + ((i / rows) as f64 + 0.5) * self.r.PLOT, y);
-        let digs = town.who.digs.filter(|_| i / rows == 0 && !against.houses.is_empty()).map(|more| more * town.round);
+        let (x, y) = h.at.unwrap_or((self.r.EDGE + ((i / rows) as f64 + 0.5) * self.r.PLOT, y));
+        let mut at = self.spot(land, x, y);
+        bulk *= h.bulk;
+        let digs = town.who.digs.filter(|_| h.at.is_none() && i / rows == 0 && !against.houses.is_empty()).map(|more| more * town.round);
         if digs.is_some() {
             at = v2(if self.seat == 1 { self.r.DUG } else { land.w as f64 - self.r.DUG }, at.y as f64);
         }
         let apart = minf(k.r * self.r.APART, maxf(0.0, self.r.PLOT / 2.0 - k.r) / maxf(1.0, (all - 1) as f64).sqrt());
-        let lines = (0..rows).all(|r| town.at(i / rows * rows + r).is_some()) as i64 + (0..cols).all(|c| town.at(c * rows + i % rows).is_some()) as i64;
+        let lines = h.lines.unwrap_or_else(|| (0..rows).all(|r| town.at(i / rows * rows + r).is_some()) as i64 + (0..cols).all(|c| town.at(c * rows + i % rows).is_some()) as i64);
         let more = town.who.line.map_or(0.0, |line| line * lines as f64) + digs.unwrap_or(0.0);
         for j in before..before + n {
-            let off = V2::from_angle(j as f64 * 2.4).mul(apart).mul((j as f64).sqrt());
+            let off = if h.at.is_some() { self.in_rank(j, all, k.r) } else { V2::from_angle(j as f64 * 2.4).mul(apart).mul((j as f64).sqrt()) };
             let to = land.room_point(at + V2 { x: off.x * self.ahead.x, y: off.y });
             if let Some((t, _)) = wave.filter(|_| j >= before + now) {
                 self.husks.push(Husk { kind: h.makes, pos: to, face: self.ahead.x as f64, rank: level, bulk, grown: h.grown, t, time: t, wave: true, hp: None, twin: None });
@@ -541,6 +547,15 @@ impl Side {
                 }
             }
         }
+    }
+
+    /// R.in_rank
+    fn in_rank(&self, k: i64, n: i64, r: f64) -> V2 {
+        let files = (n as f64 * self.r.WIDER).sqrt().ceil() as i64;
+        let ranks = (n as f64 / files as f64).ceil() as i64;
+        let row = k / files;
+        let of = if row < ranks - 1 { files } else { n - files * row };
+        v2(((ranks - 1) as f64 / 2.0 - row as f64) * r * self.r.ABREAST, ((k % files) as f64 - (of - 1) as f64 / 2.0) * r * self.r.ABREAST)
     }
 
     /// Puts those it comes with into a bus.
@@ -1437,9 +1452,9 @@ impl Side {
             shades[i].known
         });
         self.kills += (there - self.bugs.len()) as i64;
-        let rows = self.r.ROWS as i64;
         let fell = down.iter().map(|&i| &self.all[i]).filter(|u| u.hp <= 0.0 && u.plot != NONE && u.sham.is_none() && u.expires.is_none()).map(|u| u.plot);
-        if let Some(plot) = fell.max_by_key(|p| (p / rows, -p)) {
+        let first = |a: &i64, b: &i64| self.deep[*a as usize].total_cmp(&self.deep[*b as usize]).then(b.cmp(a));
+        if let Some(plot) = fell.max_by(first) {
             self.lasted = plot;
         }
         self.units.retain(|&i| self.all[i].hp > 0.0);

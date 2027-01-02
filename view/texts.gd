@@ -7,11 +7,15 @@ extends RefCounted
 const R := preload("res://sim/rounds_defs.gd")
 const GIVEN := ["feeds", "grows", "trains", "learns", "drills", "food", "scent", "lifts"] # of an entry of a pack: what makes a unit another one there
 
+static var banners := false # in a run without a grid: nobody is next to anybody, only near
+
 static var ALL: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/texts.json"))
 
 
 ## A kind's own entry, or that of the one whose rules it has.
 static func _its(kind: String) -> Dictionary:
+	if banners and ALL.banners.units.has(kind):
+		return ALL.units[kind].merged(ALL.banners.units[kind], true)
 	return ALL.units.get(kind, ALL.units.get(R.D.UNITS.get(kind, {}).get("like", ""), {}))
 
 
@@ -42,7 +46,7 @@ static func structure(kind: String) -> Dictionary:
 
 ## A square that many units have.
 static func shared(kind: String, square: String) -> String:
-	return _its(kind).get("tips", {}).get(square, ALL.shared[square])
+	return _its(kind).get("tips", {}).get(square, ALL.banners.shared.get(square, ALL.shared[square]) if banners else ALL.shared[square])
 
 
 ## What a spell does, whoever has it now: the text of the one it is told of.

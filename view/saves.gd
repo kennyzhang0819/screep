@@ -2,7 +2,7 @@ extends RefCounted
 ## What the player has on disk, from when the game had another name: Godot keeps `user://` in a folder named after it. It is copied once, if there
 ## is nothing here yet, and the old folder stays as it is.
 
-const WAS := "Screep"
+const WAS := "Pixel Bonk" # the game without this experiment, whose folder is only read
 const FILES := ["settings.cfg", "towns.json", "best.cfg", "last.cfg"]
 
 

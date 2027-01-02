@@ -57,6 +57,7 @@ func _initialize() -> void:
 		check_smash()
 		check_gimmicks()
 	if part in ["", "view"]:
+		load("res://view/app.gd").grid = true # Start is the run with banners on this branch
 		await check_view()
 		await check_still()
 		await Picks.of_mode(self, "zombies", false)

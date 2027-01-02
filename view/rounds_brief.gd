@@ -13,6 +13,7 @@ const Sound := preload("res://view/sound.gd")
 const PackArt := preload("res://view/pack_art.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
+const Banners := preload("res://sim/banners.gd")
 
 signal start(mode: String, commander: String)
 signal back
@@ -49,6 +50,11 @@ func _ready() -> void:
 	_open()
 
 
+## A hero as the mode has him.
+func _who(id: String) -> Dictionary:
+	return Banners.of(R.COMMANDERS[id]) if mode == "banners" else R.COMMANDERS[id]
+
+
 ## Who can be picked, and who is at first.
 func _open() -> void:
 	if picked == "":
@@ -64,7 +70,7 @@ func _process(delta: float) -> void:
 	Hand.frame(delta)
 	_came = Motion.now - _since
 	_time += delta
-	var col := Color(R.COMMANDERS[picked].color)
+	var col := Color(_who(picked).color)
 	_hue = col if _hue.a == 0.0 else _hue.lerp(col, 1.0 - exp(-14.0 * delta))
 	screen = Ui.safe(get_viewport().get_visible_rect())
 	Ui.fit(get_viewport().get_final_transform().get_scale().x)
@@ -145,11 +151,11 @@ func face_rect(i: int) -> Rect2:
 func _draw() -> void:
 	_hits.clear()
 	_tip = []
-	Words.who = R.COMMANDERS[picked]
+	Words.who = _who(picked)
 	Ui.ground(self, screen, Ui.BG.darkened(0.25))
 	var x := face_rect(ACROSS - 1).end.x + (14.0 if Ui.low else 30.0)
 	_part(3.0, 420.0)
-	_draw_picked(Rect2(x, screen.position.y, screen.end.x - x, screen.size.y), R.COMMANDERS[picked])
+	_draw_picked(Rect2(x, screen.position.y, screen.end.x - x, screen.size.y), _who(picked))
 	Ui.pop(self)
 	_part(0.0)
 	if not Ui.low:
@@ -174,7 +180,7 @@ func _draw() -> void:
 
 ## A commander in a frame of his colour. The one that is picked, or under the pointer, stands out.
 func _draw_face(r: Rect2, id: String) -> void:
-	var who: Dictionary = R.COMMANDERS[id]
+	var who := _who(id)
 	var col := Color(who.color)
 	var on := id == picked
 	var hot := r.has_point(_hover)

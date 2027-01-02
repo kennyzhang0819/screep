@@ -37,6 +37,9 @@ const RANKS := 3 # how many there are
 const RIPE := 50 # percent of health a plant has gained when a Grave Bloom can raise it
 const LIMIT := 120 # units a town sends at most; past it houses send fewer and stronger ones (muster)
 
+const ABREAST := 2.7 # how far units of a group with a banner stand apart, in radii
+const WIDER := 1.0 # and how much wider than deep they do
+
 const HOUSE_HP := 700.0
 const PLOT := 4.0 # tiles a plot is wide and high
 const EDGE := 5.0 # tiles from our edge of the land to the first plots: room for those who dig, and near enough to the middle that whoever stands in front is met first
@@ -320,6 +323,20 @@ static func even(x: float) -> float:
 ## front. Its units stand there when the fight begins.
 static func plot_at(i: int) -> Array:
 	return [EDGE + (i / ROWS + 0.5) * PLOT, MIDDLE + (i % ROWS - 1.5) * PLOT]
+
+
+## Where the `k`th of `n` units of radius `r` stands in a group with a banner (sim/banners.gd), from its middle and with x towards the
+## enemy: in ranks, wider than they are deep.
+static func in_rank(k: int, n: int, r: float) -> Vector2:
+	var files := files_of(n)
+	var ranks := ceili(float(n) / files)
+	var row := k / files
+	var of := files if row < ranks - 1 else n - files * row
+	return Vector2(((ranks - 1) / 2.0 - row) * r * ABREAST, (k % files - (of - 1) / 2.0) * r * ABREAST)
+
+
+static func files_of(n: int) -> int:
+	return ceili(sqrt(n * WIDER))
 
 
 static func pack(kind: String) -> String:

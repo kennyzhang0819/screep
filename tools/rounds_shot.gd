@@ -3,11 +3,13 @@ extends SceneTree
 ## godot --path . -s tools/rounds_shot.gd -- out.png [start|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all|foes: a unit clicked, or all of ours or of theirs] [houses=PLOT:KIND:LEVEL:PARTS:PERCENT GAINED,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [menu=1: with the pause menu] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
 ## [phone=WxH: a phone of so many points, with win= its pixels] [notch=L,T,R,B: points it hides] [touch=1: a finger, not a mouse] [take=SLOT, or take=plotN: selected] [reduced=1]
 ## [gifts=KIND,...: free units on offer] [levels=KIND,...: units offered for a new level] [copper=N] [scroll=N: the shop, by so many slots] `pack=ID` is the pack that is played.
+## `mode=banners` is a run without a grid (docs/banners.md), `swells=1` with groups that grow.
 ## `start` is the page where a hero is picked, `mode=ID` the mode of the run: `zombies` or `versus`. In a run against zombies `round` is the stage, and
 ## `army=N` which of its armies waits; `act=SECONDS` since its act began, with its name over the land; `lands=ID,ID,ID` the lands of its acts, with their own enemies, drawn or not.
 ## The scripted player builds up to `round`; the fights before it are not played.
 
 const View := preload("res://view/rounds_view.gd")
+const BannersView := preload("res://view/banners_view.gd")
 const Brief := preload("res://view/rounds_brief.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Rich := preload("res://view/rich.gd")
@@ -58,7 +60,9 @@ func _initialize() -> void:
 		_finger(opts, mouse)
 		await _keep(args[0])
 		return
-	var v := View.new()
+	if opts.has("swells"):
+		BannersView.Banners.swells = true
+	var v: View = BannersView.new() if opts.get("mode", "") == "banners" else View.new()
 	v.picked = args[2] if args.size() > 2 else "marshal"
 	v.pack = opts.get("pack", "")
 	v.run_seed = game_seed
@@ -68,11 +72,11 @@ func _initialize() -> void:
 	var bot := Bot.new(game_seed)
 	for i in (int(args[3]) if args.size() > 3 else 5) - 1:
 		bot.build(v.run)
-		v.run.settle(1 if i % 3 != 1 or v.mode_of_run == "zombies" else -1, {})
+		v.run.settle(1 if i % 3 != 1 or v.mode_of_run in ["zombies", "banners"] else -1, {})
 	if opts.has("lands"):
 		load("res://sim/zombies.gd").early = true
 		v.run.acts = Array(opts.lands.split(","))
-	if v.mode_of_run == "zombies" and opts.has("army"):
+	if v.mode_of_run in ["zombies", "banners"] and opts.has("army"):
 		v.run.picks[v.run.stage() - 1] = int(opts.army)
 	if what == "merged":
 		for k in 3:
@@ -146,7 +150,10 @@ func _initialize() -> void:
 		v.carry = {"from": Vector2(-999, -999)}
 		v.carry["plot" if "plot" in opts.drag else "slot"] = int(opts.drag.trim_prefix("plot"))
 		if v.carry.has("plot"):
-			v.carry.from = v.hud_at_tile(v.m.spot(v.R.plot_at(v.carry.plot)))
+			v.carry.from = v.plot_rect(v.carry.plot).get_center()
+		v._pointed = true
+		if v.has_method("_hold"):
+			v._hold()
 	v.queue_redraw()
 	v.ui.queue_redraw()
 	await _keep(args[0])

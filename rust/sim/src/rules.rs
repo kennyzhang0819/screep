@@ -64,6 +64,8 @@ numbers! {
     MIDDLE: Num "rounds_defs" "MIDDLE",
     SCAN: Num "rounds_defs" "SCAN",
     DUG: Num "rounds_defs" "DUG",
+    ABREAST: Num "rounds_defs" "ABREAST",
+    WIDER: Num "rounds_defs" "WIDER",
     APART: Num "clash_side" "APART",
     VEER_SEES: Num "clash_side" "VEER_SEES",
     VEER_STEP: Num "clash_side" "VEER_STEP",
@@ -210,7 +212,7 @@ numbers! {
 const SHOP: &[&str] = &["WINS", "LIVES", "SHOP", "REROLL", "INCOME", "PRICE", "TIERS", "TIER_OPENS", "TIER_ROUND", "TIER_SCOUT"];
 
 /// Scripts in sim/ that have no part in a fight: scripted players, and the shop but for what says whether a town is fair.
-const APART: &[&str] = &["rounds_bot.gd", "squad_bot.gd", "squad_pro.gd", "zombies.gd"];
+const APART: &[&str] = &["rounds_bot.gd", "squad_bot.gd", "squad_pro.gd", "zombies.gd", "banners.gd"];
 const SHOP_SCRIPT: &str = "rounds.gd";
 const FAIR: &str = "static func fair(";
 
