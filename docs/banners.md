@@ -35,6 +35,18 @@ The other five heroes are the same.
 
 `python3 tools/lab/banners.py` plays whole runs by scripted players who shop by tier and a taste, place by what a unit does, and in each round have three armies to choose from, in half a minute; `--tune` finds the strengths. `--grid` has the same kind of player in the run with a grid.
 
+On 2 January 2027, the best of three armies in each round: 50% of 48 runs without merging and 62% of 32 with groups that grow (seed 7). The same kind of player who takes the first army that comes to his mind won 15%, and with the grid, by its own scripted player, 21% with the best of three (seed 5), since he knows less than those of `answers.py`.
+
+**How much the place matters:** 24 armies of rounds 4 to 14, each in six orders (as the player puts them, turned round, in a corner, spread wide, all at the back, in two wings), 288 fights: a quarter of them hang on the order, the rest are won or lost in every one. No order is the best: each won 38 to 44%. So a place matters against this army here, not as a rule to learn.
+
+**Speed:** a fight of 84 units takes the library 0.16 ms a tick and the scripts 4 ms, of the 33 there are.
+
+![Preparation](images/banners-preparation.png)
+![Dragging](images/banners-dragging.png)
+![The start of a fight](images/banners-fight.png)
+![Later in it](images/banners-clash.png)
+![Groups that grow, with three marks](images/banners-swells.png)
+
 ## Code
 
 | | |

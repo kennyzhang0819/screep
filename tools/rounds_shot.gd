@@ -121,6 +121,8 @@ func _initialize() -> void:
 	elif opts.has("pick"):
 		v._watch(v.foes().map(func(b: Dictionary) -> int: return b.id).slice(0, 1000 if opts.pick == "foes" else 1))
 	v.paused = true
+	if "_met" in v and not v.m.marching:
+		v._met = 9.0 # the banners are furled by then
 	if opts.has("zoom"):
 		v.zoom = clampf(float(opts.zoom), v._zoom_out(), v.ZOOM_MAX) if opts.zoom != "out" else v._zoom_out()
 		v.look_at_tile(Vector2(v.m.size) / 2.0)

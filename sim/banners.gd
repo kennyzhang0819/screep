@@ -170,9 +170,12 @@ func may_replace(i: int, plot: int) -> bool:
 func replace(i: int, plot: int) -> int:
 	if not may_replace(i, plot):
 		return -1
-	var at: Vector2 = houses[plot].at
+	var was := box(plot)
 	sell(plot)
-	return place(i, at)
+	var new := place(i, was.get_center())
+	if new >= 0 and box(new).size == box(new).size.min(was.size): # who is no bigger fits where he stood, however narrow it is there
+		houses[new].at = was.get_center()
+	return new
 
 
 ## Puts group `i` as near to `at` as it can stand.
