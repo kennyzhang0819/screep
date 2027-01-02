@@ -236,6 +236,6 @@ impl Side {
     fn smite(&mut self, c: &mut Ctx, z: &Zone, w: &mut Wrath, j: usize) {
         w.been.push(j);
         self.strike(c, j, z.dmg);
-        self.afflict(j, None, z.stun);
+        self.afflict(c.d, j, None, z.stun);
     }
 }
