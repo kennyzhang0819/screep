@@ -225,7 +225,7 @@ func suits(kind: String) -> int:
 	var best := -1
 	var least := 99.0
 	for i: int in free_plots():
-		var far := absf(i / R.ROWS - want) + absf(i % R.ROWS - 1.5) * 0.1
+		var far := absf(i / R.ROWS - want) + absf(i % R.ROWS - (R.ROWS - 1) / 2.0) * 0.1
 		if far < least:
 			least = far
 			best = i

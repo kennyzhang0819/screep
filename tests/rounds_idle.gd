@@ -4,15 +4,18 @@ extends RefCounted
 
 const D := preload("res://sim/squad_defs.gd")
 const Clash := preload("res://sim/clash.gd")
+const R := preload("res://sim/rounds_defs.gd")
 const FIGHTS := "res://tests/idle_fights.json"
 const LONG := 2 * D.TICK_HZ # ticks without any of it, if he has not gone anywhere either
 const WALK := 5 * D.TICK_HZ # and if he has: a way round a front takes its time
-const MOST := 0.05 # of the time of all who have somebody to hit: round five Drakes there is no room for a hundred
-const EVER := 12.0 # seconds for any one of them
+const MOST := 0.01 # of the time of all who have somebody to hit
+const EVER := 8.0 # seconds for any one of them
 
 
 static func check(t: Object) -> void:
 	for f: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(FIGHTS)):
+		var fits := func(h: Dictionary) -> bool: return h.plot < R.COLS * R.ROWS
+		t.expect(f.a.houses.all(fits) and f.b.houses.all(fits), "%s is of another grid: take other fights from tools/lab/idle.py" % f.key)
 		var c := Clash.new()
 		c.open(f.a, f.b, int(f.seed))
 		var got := watch(c)

@@ -41,13 +41,14 @@ const RUNS_OUT := ["brace", "taunt_t"] # seconds left: how long ago it ended is 
 static var ID := func(b: Dictionary) -> int: return b.id
 const NEAR := 1.0 # around whom near() is asked
 const WHO := ["stoker", "marshal", "architect", "duplicator", "brood_matron", "night_agent", "copyvine"]
-const HUMANS := ["battle_bus", "battle_bus", "chemist", "chemist", "flamer", "welder", "mechanic", "bombardier", "war_engine", "hacker", "guard", "guard"] # guns, riders and oil in one fight
-const FORT := ["harpooner", "saboteur", "minelayer", "guard_tower", "walking_keep", "prowler", "prowler", "rigger", "walker", "medic", "guard", "sergeant"] # mines, bombs and hooks
-const WILD := ["pangolin", "mind_leech", "blowfly", "antlion", "antlion", "locust", "carrion_rat", "carrion_rat", "clutch_spider", "dragon", "devourer"]
-const BONDS := ["nightshade", "snaptrap", "dewcup", "burstpod", "bindweed", "sporecaller", "sunbloom", "tangle_lily", "grove_mother", "dew_lens", "glaive_fern", "glaive_fern"] # who works on others
-const PLANTS := ["grave_bloom", "grave_bloom", "blight_lord", "ember_poppy", "hush_moss", "gourd_roller", "ironthorn", "heartwood", "thornblade", "thornblade", "thornblade"]
-const LANDS := [["tomb_guard", "zombie", "zombie_caller", "zombie_hurler", "dragon_wyvern", "dragon_far", "ice_lampling", "dragon_nest", "dragon_near", "sea_hermit", "tomb_scorpion", "ice_hunter"],
-	["sea_king", "orc_drum", "sea_siren", "sea_jelly", "tomb_worm", "sea_trident", "ice_ray", "dragon_horn", "ice_lancer", "dragon_drake", "sea_crab", "orc_boar"]] # by plot, the enemies who have rules of their own
+const HUMANS := ["battle_bus", "chemist", "flamer", "welder", "mechanic", "bombardier", "war_engine", "hacker", "guard"] # guns, riders and oil in one fight
+const FORT := ["harpooner", "saboteur", "minelayer", "guard_tower", "walking_keep", "prowler", "rigger", "walker", "sergeant"] # mines, bombs and hooks
+const WILD := ["pangolin", "mind_leech", "blowfly", "antlion", "locust", "carrion_rat", "clutch_spider", "dragon", "devourer"]
+const BONDS := ["nightshade", "snaptrap", "dewcup", "burstpod", "bindweed", "sporecaller", "sunbloom", "tangle_lily", "grove_mother"] # who works on others
+const PLANTS := ["grave_bloom", "blight_lord", "ember_poppy", "hush_moss", "gourd_roller", "ironthorn", "heartwood", "thornblade", "thornblade"]
+const LANDS := [["tomb_guard", "zombie", "zombie_caller", "zombie_hurler", "dragon_wyvern", "dragon_far", "ice_lampling", "dragon_nest", "dragon_near"],
+	["sea_king", "orc_drum", "sea_siren", "sea_jelly", "tomb_worm", "sea_trident", "ice_ray", "dragon_horn", "ice_lancer"],
+	["sea_hermit", "tomb_scorpion", "ice_hunter", "dragon_drake", "sea_crab", "orc_boar"]] # by plot, the enemies who have rules of their own
 const ALL := ["night_agent"] # who can have anybody, as he steals
 const WANTED := ["strike", "raise", "usurp", "ember", "hush", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "oil", "ignite", "zap", "unload", "gone", "seeds", "venom", "pay", "stand"] # what has to come up in the fights
 const DOES := {"ignite": "chemist", "usurp": "blight_lord", "zap": "mechanic", "seeds": "bindweed", "venom": "nightshade", "pay": "rover", "stand": "thunderer"} # whose doing it is, where it is no ability
@@ -163,6 +164,10 @@ func check_word() -> void:
 
 
 ## A town of these, or of somebody else of his shop for whom its commander cannot have. Everybody has gained something for good, or nothing.
+func _land(i: int) -> Array:
+	return range(LANDS[i].size()).map(func(p: int) -> Dictionary: return {"plot": p, "kind": LANDS[i][p], "makes": LANDS[i][p], "level": 1, "n": 1 if p > 4 else 3})
+
+
 func town(kinds: Array, who := "night_agent", level := 1, pack := "") -> Dictionary:
 	var houses: Array = []
 	var his := R.who(who, pack)
@@ -216,10 +221,10 @@ func _by_scripts(a: Dictionary, b: Dictionary) -> int:
 
 ## What Rounds.fair turns down is turned down, and nothing else.
 func check_fair() -> void:
-	var bent := [["plot", -1], ["plot", 12], ["plot", 11], ["plot", 2.7], ["grown", 101], ["grown", 100], ["grown", -1], ["honed", 101], ["honed", 40.5], ["level", 0], ["level", 4], ["level", 3.0], ["kind", "nobody"], ["makes", "wolf"], ["plot", null], ["v", R.VERSION - 1], ["v", null], ["who", "nobody"], ["who", "duplicator"], ["id", null], ["hero", null], ["houses", null], ["pack", "beasts"], ["pack", "humans"], ["pack", ""], ["pack", "nobody"], ["pack", 5], ["", 0]]
+	var bent := [["plot", -1], ["plot", 9], ["plot", 8], ["plot", 2.7], ["grown", 101], ["grown", 100], ["grown", -1], ["honed", 101], ["honed", 40.5], ["level", 0], ["level", 4], ["level", 3.0], ["kind", "nobody"], ["makes", "wolf"], ["plot", null], ["v", R.VERSION - 1], ["v", null], ["who", "nobody"], ["who", "duplicator"], ["id", null], ["hero", null], ["houses", null], ["pack", "beasts"], ["pack", "humans"], ["pack", ""], ["pack", "nobody"], ["pack", 5], ["", 0]]
 	for b: Array in bent:
 		var t := town([])
-		t.houses = [{"plot": 5, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 11, "kind": "bat", "makes": "bat", "level": 1}]
+		t.houses = [{"plot": 5, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 8, "kind": "bat", "makes": "bat", "level": 1}]
 		var at: Dictionary = t.houses[0] if b[0] in ["plot", "level", "kind", "makes", "grown", "honed"] else t
 		if b[1] == null:
 			at.erase(b[0])
@@ -281,10 +286,12 @@ func check_fights(n: int) -> void:
 			a = town(BONDS, "marshal", 1, "plants")
 			b = Zombies.army(10 if f / 6 % 2 == 0 else 8, f / 12 % 2)
 			if f / 6 % 3 < 2: # and those of all lands
-				var all: Array = LANDS[f / 6 % 3]
-				b.houses = range(12).map(func(p: int) -> Dictionary: return {"plot": p, "kind": all[p], "makes": all[p], "level": 1, "n": 1 if p > 4 else 3})
+				b.houses = _land(f / 6 % 3)
 		if f % 6 == 0:
 			a = town(WILD, "marshal", 1, "beasts")
+			if f / 6 % 2 == 0:
+				b = Zombies.army(1, 0)
+				b.houses = _land(2)
 		if f % 6 == 5:
 			a = town(FORT, "copyvine", 1, "humans")
 		if f % 6 in [1, 5]:
@@ -293,7 +300,7 @@ func check_fights(n: int) -> void:
 			var who := missing.map(func(what: String) -> String: return DOES.get(what, Home.who(what))).filter(func(k: String) -> bool: return k != "")
 			for i in 9:
 				who.append(who[i % who.size()] if not who.is_empty() else "guard")
-			a = town(who.slice(0, 9) + ["bear", "ironbark", "guard"], ALL[0])
+			a = town(who.slice(0, 6) + ["bear", "ironbark", "guard"], ALL[0])
 		if opts.has("only") and f != int(opts.only):
 			continue
 		var game := Clash.new()

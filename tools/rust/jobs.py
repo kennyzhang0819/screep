@@ -8,8 +8,8 @@ DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "dat
 PACKS, HOUSES, COMMANDERS = (json.load(open(os.path.join(DATA, n + ".json"), encoding="utf-8")) for n in ("packs", "houses", "commanders"))
 ZOMBIES = json.load(open(os.path.join(DATA, "zombies.json"), encoding="utf-8"))["houses"]  # enemies, whom nobody has: those Night Agent steals are houses of their own
 
-VERSION = int(re.search(r"^const VERSION := (\d+)", open(os.path.join(DATA, "..", "..", "sim", "rounds_defs.gd"), encoding="utf-8").read(), re.M)[1])
-CELLS = 12  # COLS times ROWS
+RULES = {k: int(v) for k, v in re.findall(r"^const (\w+) := (\d+)\b", open(os.path.join(DATA, "..", "..", "sim", "rounds_defs.gd"), encoding="utf-8").read(), re.M)}
+VERSION, CELLS = RULES["VERSION"], RULES["COLS"] * RULES["ROWS"]
 WHO = {w: COMMANDERS.get(w, {}).get("plots", CELLS) for w in ("lab_plain", *COMMANDERS)}
 
 # Rules that only show where two of a kind meet: two slows, two stuns, two auras on one body. Random towns seldom have them.

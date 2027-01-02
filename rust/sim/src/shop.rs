@@ -281,7 +281,7 @@ impl<'a> Run<'a> {
         let want = column_of(self.d, Some(self.who), self.d.pool[house].kind);
         let (mut best, mut least) = (None, 99.0);
         for i in (0..self.plots).filter(|&i| self.at(i).is_none()) {
-            let far = ((i / rows) as i64 - want).abs() as f64 + ((i % rows) as f64 - 1.5).abs() * 0.1;
+            let far = ((i / rows) as i64 - want).abs() as f64 + ((i % rows) as f64 - (rows - 1) as f64 / 2.0).abs() * 0.1;
             if far < least {
                 least = far;
                 best = Some(i);

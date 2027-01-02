@@ -310,9 +310,9 @@ func check_giants() -> void:
 	for k: String in ["zombie_hulk", "zombie_gravemaw"]:
 		for before: String in ["zombie", "zombie_hulk"]:
 			var ours := a_run().town()
-			ours.houses = [{"plot": 5, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 6, "kind": "guard", "makes": "guard", "level": 1}]
+			ours.houses = [{"plot": 4, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 5, "kind": "guard", "makes": "guard", "level": 1}]
 			var theirs := Zombies.army(1, 0)
-			theirs.houses = [{"plot": 9, "kind": before, "makes": before, "level": 1, "n": 20 if before == "zombie" else 1}, {"plot": 5, "kind": k, "makes": k, "level": 1, "n": 1}]
+			theirs.houses = [{"plot": 7, "kind": before, "makes": before, "level": 1, "n": 20 if before == "zombie" else 1}, {"plot": 4, "kind": k, "makes": k, "level": 1, "n": 1}]
 			var c := Clash.new()
 			c.open(ours, theirs, 3)
 			for s: RefCounted in c.sides:
@@ -340,7 +340,7 @@ func check_boss() -> void:
 	for at: Array in [[5, 0], [5, 1], [10, 0], [10, 1]]:
 		var i: int = at[1]
 		var c := Clash.new()
-		c.open(a_run("marshal", 9).town().merged({"houses": range(12).map(func(p: int) -> Dictionary: return {"plot": p, "kind": "guard" if p > 7 else "archer", "makes": "guard" if p > 7 else "archer", "level": 3})}, true), Zombies.army(at[0], i), 4)
+		c.open(a_run("marshal", 9).town().merged({"houses": range(R.COLS * R.ROWS).map(func(p: int) -> Dictionary: return {"plot": p, "kind": "guard" if p > 5 else "archer", "makes": "guard" if p > 5 else "archer", "level": 3})}, true), Zombies.army(at[0], i), 4)
 		var side: RefCounted = c.sides[1]
 		var boss: Dictionary = side.units.filter(func(u: Dictionary) -> bool: return R.ZOMBIES.houses.get(u.kind, {}).get("boss", false))[0]
 		expect(D.stats(boss.kind).passive.get("leads", false) and side.units.all(func(u: Dictionary) -> bool: return u.id == boss.id or u.pos.x > boss.pos.x + 2.0), "army %d stands behind its boss" % i)
@@ -361,7 +361,7 @@ func pair(ours: String, theirs: String, far := 1.5) -> Array:
 	var town := a_run().town()
 	town.houses = [{"plot": 5, "kind": ours, "makes": ours, "level": 1}]
 	var foes := Zombies.army(1, 0)
-	foes.houses = [{"plot": 9, "kind": theirs, "makes": theirs, "level": 1, "n": 1}]
+	foes.houses = [{"plot": 7, "kind": theirs, "makes": theirs, "level": 1, "n": 1}]
 	var c := Clash.new()
 	c.open(town, foes, 3)
 	var u: Dictionary = c.sides[0].units[0]
@@ -473,7 +473,7 @@ func check_factions() -> void:
 ## A fight of one house of ours against two of each of theirs.
 func duel_of(ours: String, theirs: Array) -> Clash:
 	var town := a_run().town()
-	town.houses = [{"plot": 9, "kind": ours, "makes": ours, "level": 1}]
+	town.houses = [{"plot": 7, "kind": ours, "makes": ours, "level": 1}]
 	var foes := Zombies.army(1, 0)
 	foes.houses = range(theirs.size()).map(func(i: int) -> Dictionary: return {"plot": 8 + i, "kind": theirs[i], "makes": theirs[i], "level": 1, "n": 2})
 	var c := Clash.new()
@@ -581,9 +581,9 @@ func check_steady() -> void:
 ## What of `who` stops or moves one of these, "" if nothing does.
 func _stopped(who: String, whom: String) -> String:
 	var town := a_run().town()
-	town.houses = [{"plot": 9, "kind": who, "makes": who, "level": 1}]
+	town.houses = [{"plot": 7, "kind": who, "makes": who, "level": 1}]
 	var foes := Zombies.army(1, 0)
-	foes.houses = [{"plot": 9, "kind": whom, "makes": whom, "level": 1, "n": 1 if whom != "zombie_brute" else 3}, {"plot": 1, "kind": "zombie", "makes": "zombie", "level": 1, "n": 1}]
+	foes.houses = [{"plot": 7, "kind": whom, "makes": whom, "level": 1, "n": 1 if whom != "zombie_brute" else 3}, {"plot": 1, "kind": "zombie", "makes": "zombie", "level": 1, "n": 1}]
 	var c := Clash.new()
 	c.open(town, foes, 3)
 	var ours: RefCounted = c.sides[0]
@@ -631,7 +631,7 @@ func bosses(kinds: Array) -> Clash:
 	var f := pair("guard", "zombie", 6.0)
 	var c := Clash.new()
 	var foes := Zombies.army(1, 0)
-	foes.houses = range(kinds.size()).map(func(i: int) -> Dictionary: return {"plot": 9 - 4 * i, "kind": kinds[i], "makes": kinds[i], "level": 1, "n": 1})
+	foes.houses = range(kinds.size()).map(func(i: int) -> Dictionary: return {"plot": 7 - 3 * i, "kind": kinds[i], "makes": kinds[i], "level": 1, "n": 1})
 	c.open(f[0].sides[0].town, foes, 3)
 	for u: Dictionary in c.sides[0].units:
 		u.max_hp = 1e9
@@ -826,7 +826,7 @@ func check_still() -> void:
 	v.run.round = at[0]
 	v.run.picks[at[0] - 1] = at[1]
 	v.run.houses.clear()
-	for p: int in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]:
+	for p: int in [0, 1, 2, 3, 4, 5, 6, 8]:
 		v.run.houses[p] = {"kind": "guard" if p != 4 else "medic", "makes": "guard" if p != 4 else "medic", "level": 1, "parts": 1, "paid": 3, "grown": 0, "honed": 0}
 	v.restart()
 	await frames(10)
@@ -860,8 +860,8 @@ func check_still() -> void:
 	await drag.call(plot.call(0), plot.call(4))
 	expect(v.run.houses[0].kind == "medic" and v.run.houses[4].kind == "guard", "two houses changed places")
 	still.call("swaps two houses")
-	await drag.call(plot.call(5), plot.call(10))
-	expect(v.run.houses.has(10) and not v.run.houses.has(5), "one was moved")
+	await drag.call(plot.call(5), plot.call(7))
+	expect(v.run.houses.has(7) and not v.run.houses.has(5), "one was moved")
 	still.call("moves a house")
 	var many: int = v.run.houses.size()
 	await drag.call(plot.call(1), plot.call(2))
