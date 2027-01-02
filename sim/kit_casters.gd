@@ -74,7 +74,7 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 			for b: Dictionary in sim.near(at, a.radius):
 				if not b.has("body"):
 					b.stun = maxf(b.stun, a.time) # what never fights a side of its own only stands there
-				elif b.body.has("rank"):
+				elif b.body.has("rank") and not sim.unbowed(b.kind):
 					b.doze = maxf(b.get("doze", 0.0), a.time)
 		"reveal":
 			for b: Dictionary in sim.near(at, a.radius):
@@ -144,8 +144,9 @@ static func zone(sim: RefCounted, z: Dictionary) -> bool:
 				sim.events.append({"type": "boom", "pos": z.pos, "radius": z.radius, "kind": "corrode"})
 		"haze":
 			for b: Dictionary in sim.near(z.pos, z.radius):
-				b.blind = 0.1
-				b.blind_to = z.far
+				if not sim.unbowed(b.kind):
+					b.blind = 0.1
+					b.blind_to = z.far
 		"cling":
 			var b: Dictionary = sim.find(z.target)
 			if not b.is_empty():
@@ -305,7 +306,7 @@ static func can_take(sim: RefCounted, u: Dictionary, a: Dictionary, x: Dictionar
 		"cling":
 			return y.air and not sim.zones.any(func(z: Dictionary) -> bool: return z.kind == "cling" and z.target == x.id)
 		"jam":
-			return D.BUGS[x.kind].weight == "heavy" and x.get("jam", 0.0) <= 0.0
+			return D.BUGS[x.kind].weight == "heavy" and x.get("jam", 0.0) <= 0.0 and not sim.unbowed(y.kind)
 	return true
 
 
@@ -374,11 +375,11 @@ static func _gain(sim: RefCounted, u: Dictionary, a: Dictionary, b: Dictionary, 
 		"storm", "nuke":
 			return at_stake * hit * PART[a.name]
 		"fungus":
-			return at_stake * (hit + PART.fungus)
+			return at_stake * (hit + (PART.fungus if not sim.unbowed(x.kind) else 0.0))
 		"blackout":
 			return at_stake * minf(x.bark + (x.ward if x.ward_t > 0.0 else 0.0), a.soak * sim.rank_power(u)) / all + (minf(x.energy, a.drain) / PAR * mean[0] * PART.energy if D.casts(x.kind) else 0.0)
 		"haze":
-			return at_stake * PART.haze if not x.air and D.armed(sim.rival.ustats(x)) and sim.rival.ustats(x).range > 1.0 else 0.0
+			return at_stake * PART.haze if not x.air and not sim.unbowed(x.kind) and D.armed(sim.rival.ustats(x)) and sim.rival.ustats(x).range > 1.0 else 0.0
 		"corrode":
 			return at_stake * PART.corrode if b.get("rend_t", 0.0) < 1.0 else 0.0
 		"reveal":
@@ -386,7 +387,7 @@ static func _gain(sim: RefCounted, u: Dictionary, a: Dictionary, b: Dictionary, 
 		"cling":
 			return at_stake * hit if x.air else 0.0
 		"lull":
-			return at_stake * PART.lull if b.stun <= 0.0 and b.get("doze", 0.0) <= 0.0 else 0.0
+			return at_stake * PART.lull if not sim.unbowed(x.kind) and b.stun <= 0.0 and b.get("doze", 0.0) <= 0.0 else 0.0
 		"tangle":
 			return at_stake * PART.tangle if x.get("knot_to", -1) < sim.tick else 0.0
 		"leash":
@@ -500,11 +501,13 @@ static func worth(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2) ->
 		"stasis", "timewarp":
 			sum = 0.0
 			for b: Dictionary in near:
-				sum += sim.rival.stake(b.body) * PART["trap" if a.name == "stasis" else "warp"]
+				if a.name == "timewarp" or not sim.unbowed(b.kind):
+					sum += sim.rival.stake(b.body) * PART["trap" if a.name == "stasis" else "warp"]
 		"hush":
 			sum = 0.0
 			for b: Dictionary in near:
-				sum += sim.rival.stake(b.body) * PART.haze
+				if not sim.unbowed(b.kind):
+					sum += sim.rival.stake(b.body) * PART.haze
 		"nova", "nova_ball", "barrage", "yamato":
 			sum = 0.0
 			for b: Dictionary in near:

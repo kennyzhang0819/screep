@@ -157,8 +157,7 @@ impl Side {
         self.come_down(i, r.to);
         let a = k.spell(crate::data::Spell::Harpoon).unwrap();
         for j in self.within(c, Some(k), r.to, a.radius) {
-            let b = &mut self.shades[j];
-            b.stun = maxf(b.stun, a.stun);
+            self.afflict(c.d, j, None, a.stun);
             self.strike(c, j, r.dmg);
         }
         tell!(self, "boom", "pos" => Val::At(r.to), "radius" => Val::Num(a.radius), "kind" => Val::Word("harpooner".into()));

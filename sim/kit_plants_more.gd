@@ -71,6 +71,8 @@ static func zone(sim: RefCounted, z: Dictionary) -> bool:
 		"hush":
 			if sim.tick % 3 == 0:
 				for b: Dictionary in sim._low(sim.near(z.pos, z.radius)):
+					if sim.unbowed(b.kind):
+						continue
 					b.hush = sim.tick + 4
 					if not b.has("spell") and not b.has("body"): # in a match its own side holds its fire (mission.gd)
 						b.spell = "hush"
@@ -136,7 +138,7 @@ static func advise(sim: RefCounted, u: Dictionary, a: Dictionary) -> Dictionary:
 				var b: Dictionary = foes[i]
 				if not b.biting or sim.zones.any(func(z: Dictionary) -> bool: return z.kind == "hush" and z.pos.distance_to(b.pos) < z.radius * 1.5):
 					continue
-				var n: int = sim._low(sim.near(b.pos, a.radius)).filter(func(o: Dictionary) -> bool: return o.biting).size()
+				var n: int = sim._low(sim.near(b.pos, a.radius)).filter(func(o: Dictionary) -> bool: return o.biting and not sim.unbowed(o.kind)).size()
 				if n >= 3 and n * 70.0 > best.get("worth", 0.0):
 					best = {"at": b.pos, "worth": n * 70.0}
 			return best

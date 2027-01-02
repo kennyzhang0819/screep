@@ -456,13 +456,24 @@ func check_long() -> void:
 	await frames(2)
 	expect(v.run.copper == 50 and v.marked(1), "%s: which stays, for it is a tap after all" % size)
 	# The numbers under the squares of the box.
-	var square: Vector2 = v.card.seat.position + Vector2(v.card.TEXT_X + 20.0, 56.0)
-	finger(square, true)
-	Hand.advance(Hand.LONG + 0.05)
-	await frames(2)
-	expect(v._mouse.distance_to(square) < 1.0 and Hand.tells() and v.marked(1), "%s: and a press on a square of it asks for its numbers, with the unit still selected" % size)
-	finger(square, false)
-	await frames(2)
+	var told := func() -> String:
+		Ui.seen_text = []
+		await settle()
+		var out := "\n".join(Ui.seen_text.map(func(t: Array) -> String: return t[0]))
+		Ui.seen_text = null
+		return out
+	expect(not "Damage: " in await told.call() and not "Armor: " in await told.call(), "%s: the box has no numbers by itself" % size)
+	await tap(spot(v, "square:Attack"))
+	var it: String = await told.call()
+	expect(v.card.opened() == "Attack" and "Damage: " in it and "Range: " in it and not "Armor: " in it and v.marked(1), "%s: a tap on its attack shows them and they stay, with the unit still selected" % size)
+	await tap(spot(v, "square:Defense"))
+	it = await told.call()
+	expect(v.card.opened() == "Defense" and "Health: " in it and "Armor: " in it and "Move speed: " in it and not "Damage: " in it, "%s: another square takes its place" % size)
+	await tap(spot(v, "square:Defense"))
+	expect(v.card.opened() == "" and not "Armor: " in await told.call() and v.marked(1), "%s: a second tap puts them away" % size)
+	await tap(spot(v, "square:Attack"))
+	await tap(slot(v, 2))
+	expect(v.card.opened() == "" and not "Damage: " in await told.call() and v.marked(2), "%s: and so does one anywhere else" % size)
 	v.get_parent().queue_free()
 	await frames(2)
 
@@ -814,7 +825,7 @@ func check_box(v: Node, kind: String, name: String) -> void:
 	for i in all.size():
 		for k in i:
 			expect(not all[i][1].grow(-1.0).intersects(all[k][1].grow(-1.0)), "%s: %s and %s of %s lie over each other" % [name, all[i][0], all[k][0], kind])
-	expect(said.any(func(t: String) -> bool: return t.begins_with("(+")) and "Armor" in said and v.unit_tags(v.looked_at()[1])[0] in said, "%s: %s has its numbers, what it gained and its tags: %s" % [name, kind, said])
+	expect(not said.any(func(t: String) -> bool: return "(+" in t or t in ["Armor", "Damage", "Health", "Speed", "Range"]) and v.unit_tags(v.looked_at()[1])[0] in said, "%s: %s has its tags and no list of numbers: %s" % [name, kind, said])
 
 
 ## The page of heroes by finger: a tap picks, and what he does is on the page.

@@ -38,6 +38,8 @@ TOGETHER = [("sapper", "canopy_ark"), ("raider", "prowler", "warden", "flamer"),
 # Units of several packs: only Night Agent can have them in one town.
 STOLEN = [("arbalest", "everoak", "drowsebell", "brood_hive"), ("drop_beacon", "nurse", "brood_egg", "barricader", "ambulance"), ("battle_bus", "ember_poppy", "elder_bloom", "hush_moss"), ("battle_bus", "blight_lord", "flesh_tailor", "conscript"), ("grave_bloom", "devourer", "thornblade", "battle_bus"),
           ("blight_lord", "flesh_tailor", "wolf", "thornblade"), ("brood_egg", "glass_bud", "war_engine", "hacker", "twinbud"), ("chemist", "dew_lens", "sun_reed", "ironthorn")]
+# Who stuns, throws, drags, lifts or silences others, which a boss does not feel.
+STOPPERS = re.search(r"const STOPPERS := \[(.*?)\]", open(os.path.join(DATA, "..", "..", "tests", "zombies_check.gd"), encoding="utf-8").read())[1].replace('"', "").split(", ")
 GAINS = {k: h for p in PACKS.values() for k, h in p["houses"].items()}  # what the packs say of a house, for good and all
 
 
@@ -93,11 +95,13 @@ def town(rng, pair, kinds, n, levels, i):
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 
 
-def horde(rng, kinds, n, i):
+def horde(rng, kinds, n, i, boss=False):
     """An army of a run against zombies, which says how many stand on a plot (sim/zombies.gd)."""
     some = [k for k in kinds if k in ZOMBIES] + rng.sample(kinds, 2)
+    led = rng.choice([k for k in some if ZOMBIES.get(k, {}).get("boss")] or some) if boss else None
     return {"v": VERSION, "id": "rust-%d" % i, "run": 0, "who": "zombies", "round": rng.randint(1, 10), "wins": 0, "losses": 0, "hero": False, "tier": 5,
-            "houses": [{"plot": p, "kind": k, "makes": k, "level": rng.choice((1, 1, 2, 3)), "n": rng.choice((1, 2, 3, 5, 8, 20))} for p in rng.sample(range(CELLS), n) for k in [rng.choice(some)]]}
+            "houses": [{"plot": p, "kind": k, "makes": k, "level": rng.choice((1, 1, 2, 3)), "n": rng.choice((1, 2, 3, 5, 8, 20))} for p in rng.sample(range(CELLS - bool(led)), n) for k in [rng.choice(some)]]
+            + ([{"plot": CELLS - 1, "kind": led, "makes": led, "level": 1, "n": 1}] if led else [])}
 
 
 def plan(rng, pair, kinds):
@@ -142,13 +146,15 @@ def main():
                 n, levels = rng.choice((3, 4)), [3]
         if i % 16 == 7:  # more than a town may send
             few, theirs, n, levels = kinds, kinds, CELLS, [1, 2, 2, 3]
+        if i % 12 == 2:  # against a boss, whom nothing stops
+            few = rng.sample([k for k in STOPPERS if k in kinds] or kinds, 3)
         whos = [one_for(rng, few), one_for(rng, theirs)]
         if i % 16 == 3:
             few, whos[0] = [k for k in rng.choice(STOLEN) if k in kinds], ("night_agent", rng.choice(("", *PACKS)))
         if i % 32 == 3:
             theirs, whos[1] = [k for k in rng.choice(STOLEN) if k in kinds], ("night_agent", rng.choice(("", *PACKS)))
         a = town(rng, whos[0], few, n, levels, i)
-        b = town(rng, whos[1], theirs, max(1, n + rng.randint(-1, 1)), levels, i) if i % 6 != 2 else horde(rng, kinds, min(n, 8), i)
+        b = town(rng, whos[1], theirs, max(1, n + rng.randint(-1, 1)), levels, i) if i % 6 != 2 else horde(rng, kinds, min(n, 8), i, i % 12 == 2)
         print(json.dumps({"do": "fight", "key": str(i), "seed": rng.randint(1, 10 ** 6), "a": a, "b": b}))
 
 

@@ -1029,13 +1029,19 @@ impl Side {
         }
     }
 
-    pub fn afflict(&mut self, j: usize, chill: Option<(f64, f64)>, stun: f64) {
+    /// unbowed: one of theirs whom nothing keeps from attacking.
+    pub fn steady(&self, d: &Data, j: usize) -> bool {
+        d.kinds[self.shades[j].kind].unbowed
+    }
+
+    pub fn afflict(&mut self, d: &Data, j: usize, chill: Option<(f64, f64)>, stun: f64) {
+        let steady = self.steady(d, j);
         let b = &mut self.shades[j];
         if let Some((slow, time)) = chill {
             b.slow = maxf(if b.slow_t > 0.0 { b.slow } else { 0.0 }, slow);
             b.slow_t = maxf(b.slow_t, time);
         }
-        if stun > 0.0 {
+        if stun > 0.0 && !steady {
             b.stun = maxf(b.stun, stun);
         }
     }
@@ -1052,7 +1058,7 @@ impl Side {
 
     /// Throws one of theirs to `to`, or as near as there is floor on the way.
     pub fn fling(&mut self, c: &Ctx, j: usize, to: V2) {
-        if !c.other.all[j].unit {
+        if !c.other.all[j].unit || self.steady(c.d, j) {
             return;
         }
         let from = self.shades[j].pos;
