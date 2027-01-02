@@ -34,6 +34,8 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 			_wander(sim, y)
 		"abduct":
 			var b := _prey(sim, u, a, at)
+			if sim.unbowed(b.kind):
+				return
 			var dir: Vector2 = (b.pos - u.pos).normalized()
 			b.pin = 0.0
 			b.fetched = FETCHED
@@ -91,7 +93,8 @@ static func zone(sim: RefCounted, z: Dictionary) -> bool:
 	if z.kind != "fungus":
 		return false
 	for b: Dictionary in sim.near(z.pos, z.radius):
-		b.pin = maxf(b.get("pin", 0.0), 0.1)
+		if not sim.unbowed(b.kind):
+			b.pin = maxf(b.get("pin", 0.0), 0.1)
 		sim._hurt_bug(b, z.dps * DT, DT, true)
 	return true
 
@@ -104,7 +107,7 @@ static func _prey(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2) ->
 	var bd := INF
 	for b: Dictionary in sim.near(at, D.PICK):
 		var d: float = b.pos.distance_to(at) + (0.0 if D.BUGS[b.kind].weight == "heavy" else 100.0)
-		if d < bd and b.pos.distance_to(u.pos) <= a.reach + D.BUGS[b.kind].r:
+		if d < bd and b.pos.distance_to(u.pos) <= a.reach + D.BUGS[b.kind].r and not sim.unbowed(b.kind):
 			bd = d
 			best = b
 	return best

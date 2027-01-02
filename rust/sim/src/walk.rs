@@ -366,7 +366,7 @@ impl Side {
         let (id, kind) = (u.id, u.kind);
         let at = u.pos + V2::from_angle(u.aim).mul(k.r);
         for j in self.within(c, Some(k), at, radius) {
-            self.afflict(j, None, stun);
+            self.afflict(c.d, j, None, stun);
         }
         tell!(self, "land", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "radius" => Val::Num(radius));
     }
@@ -583,7 +583,7 @@ impl Side {
                     if angle_difference(aim, (b.pos - pos).angle()).abs() < 0.55 {
                         let light = d.kinds[b.kind].light;
                         self.hurt(c, j, dps * DT * (1.0 + self.focus(i, k, light)) * k.edge(light), DT);
-                        self.afflict(j, k.chill, 0.0);
+                        self.afflict(c.d, j, k.chill, 0.0);
                     }
                 }
                 return;
@@ -636,7 +636,7 @@ impl Side {
                 let e = &d.kinds[b.kind];
                 if closest_on(b.pos, pos, end).distance_to(b.pos) <= width + e.r {
                     self.hurt(c, j, dmg * k.edge(e.light), 1.0);
-                    self.afflict(j, k.chill, k.stun);
+                    self.afflict(c.d, j, k.chill, k.stun);
                 }
             }
             tell!(self, "line", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(end), "dir" => Val::Num(aim), "width" => Val::Num(width));
@@ -649,7 +649,7 @@ impl Side {
                 if !self.shades[j].lifted() {
                     let light = d.kinds[self.shades[j].kind].light;
                     self.hurt(c, j, dmg * k.edge(light), 1.0);
-                    self.afflict(j, None, k.stun);
+                    self.afflict(c.d, j, None, k.stun);
                     self.envenom(c, i, k, j);
                 }
             }

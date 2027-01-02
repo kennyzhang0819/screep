@@ -972,7 +972,7 @@ impl Side {
                 let (mut best, mut bd) = (None, INF);
                 self.each_near(d, c.land, at, self.r.PICK, |j, b| {
                     let far = b.pos.distance_to(at) - d.kinds[b.kind].r;
-                    if far < bd && !b.lifted() {
+                    if far < bd && !b.lifted() && !d.kinds[b.kind].unbowed {
                         bd = far;
                         best = Some(j);
                     }
@@ -1074,7 +1074,7 @@ impl Side {
                     list = self.low(c, list);
                 }
                 for j in list {
-                    self.shades[j].stun = maxf(self.shades[j].stun, a.stun);
+                    self.afflict(d, j, None, a.stun);
                     self.strike(c, j, a.dmg * power);
                 }
             }
@@ -1138,6 +1138,9 @@ impl Side {
             }
             Spell::Abduct => {
                 let j = mark.unwrap();
+                if self.steady(d, j) {
+                    return true;
+                }
                 let dir = (self.shades[j].pos - pos).normalized();
                 self.shades[j].pin = Some(0.0);
                 self.shades[j].fetched = Some(self.r.FETCHED);
@@ -1202,6 +1205,9 @@ impl Side {
             }
             Spell::Fear => {
                 for j in self.near(c, pos, a.radius) {
+                    if self.steady(d, j) {
+                        continue;
+                    }
                     let b = &mut self.shades[j];
                     b.fear = Some(a.time);
                     b.target = NONE;
@@ -1406,14 +1412,14 @@ impl Side {
                 for j in self.within(c, k, to, s.splash) {
                     let dmg = hit(j, self);
                     self.hurt_by(c, j, dmg, 1.0, spell);
-                    self.afflict(j, chill, stun);
+                    self.afflict(c.d, j, chill, stun);
                     self.poison(c, j, s.venom);
                 }
                 tell!(self, "boom", "pos" => Val::At(to), "radius" => Val::Num(s.splash), "kind" => Val::Kind(kind));
             } else if let Some(j) = target {
                 let dmg = hit(j, self) * if spell { 1.0 } else { self.stopped(c, j, s.from) };
                 self.hurt_by(c, j, dmg, 1.0, spell);
-                self.afflict(j, chill, stun);
+                self.afflict(c.d, j, chill, stun);
                 self.poison(c, j, s.venom);
                 tell!(self, "hit", "kind" => Val::Kind(kind), "pos" => Val::At(to), "dir" => Val::Num((to - s.from).angle()));
             }
@@ -1531,8 +1537,10 @@ impl Side {
                 Does::Yamato => self.charge_up(c, z),
                 Does::Fungus => {
                     for j in self.near(c, z.pos, z.radius) {
-                        let b = &mut self.shades[j];
-                        b.pin = Some(maxf(b.pin.unwrap_or(0.0), 0.1));
+                        if !self.steady(c.d, j) {
+                            let b = &mut self.shades[j];
+                            b.pin = Some(maxf(b.pin.unwrap_or(0.0), 0.1));
+                        }
                         self.hurt_by(c, j, z.dps * DT, DT, true);
                     }
                 }
@@ -1550,8 +1558,11 @@ impl Side {
                 Does::Trap => {
                     z.arm -= DT;
                     z.armed = z.arm <= 0.0;
-                    if z.armed && self.near(c, z.pos, self.r.TRIP).iter().any(|&j| !self.shades[j].lifted()) {
+                    if z.armed && self.near(c, z.pos, self.r.TRIP).iter().any(|&j| !self.shades[j].lifted() && !self.steady(c.d, j)) {
                         for j in self.near(c, z.pos, z.radius) {
+                            if self.steady(c.d, j) {
+                                continue;
+                            }
                             let b = &mut self.shades[j];
                             b.stasis = Some(maxf(b.stasis.unwrap_or(0.0), z.time));
                             b.stun = maxf(b.stun, z.time);
@@ -1563,7 +1574,7 @@ impl Side {
                 }
                 Does::Warp => {
                     for j in self.near(c, z.pos, z.radius) {
-                        self.afflict(j, Some((z.slow, 0.2)), 0.0);
+                        self.afflict(c.d, j, Some((z.slow, 0.2)), 0.0);
                     }
                 }
                 Does::Burn => {
@@ -1578,7 +1589,7 @@ impl Side {
                             self.poison(c, j, z.venom * DT);
                         }
                         if z.slow > 0.0 {
-                            self.afflict(j, Some((z.slow, 0.5)), 0.0);
+                            self.afflict(c.d, j, Some((z.slow, 0.5)), 0.0);
                         }
                     }
                 }
@@ -1625,7 +1636,9 @@ impl Side {
                     if self.tick % 3 == 0 {
                         let list = self.near(c, z.pos, z.radius);
                         for j in self.low(c, list) {
-                            self.shades[j].hush = self.tick + 4;
+                            if !self.steady(c.d, j) {
+                                self.shades[j].hush = self.tick + 4;
+                            }
                         }
                     }
                 }
@@ -1665,7 +1678,7 @@ impl Side {
             return;
         }
         for &j in &wading {
-            self.afflict(j, Some((z.slow, 0.2)), 0.0);
+            self.afflict(c.d, j, Some((z.slow, 0.2)), 0.0);
         }
         if z.lit {
             return;
@@ -1719,7 +1732,7 @@ impl Side {
         for j in self.caught(c, z) {
             let light = c.d.kinds[self.shades[j].kind].light;
             self.hurt_by(c, j, z.dmg * edge(z.edge.0, z.edge.1, light), 1.0, z.spell);
-            self.afflict(j, None, z.stun);
+            self.afflict(c.d, j, None, z.stun);
             self.poison(c, j, z.venom);
         }
         tell!(self, "boom", "pos" => Val::At(z.pos), "radius" => Val::Num(z.radius), "kind" => Val::Word(z.name.clone()));

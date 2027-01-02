@@ -174,19 +174,24 @@ static func _nearest(sim: RefCounted, u: Dictionary, s: Dictionary, far: float, 
 	return best
 
 
-## The place within `reach` of `mid` with the most enemies round it, INF under `least`; with `low` only those on the ground.
-static func crowd(sim: RefCounted, mid: Vector2, reach: float, r: float, least: int, low := false) -> Vector2:
+## The place within `reach` of `mid` with the most enemies round it, INF under `least`; with `low` only those on the ground. Bosses do
+## not count for what only `stops`.
+static func crowd(sim: RefCounted, mid: Vector2, reach: float, r: float, least: int, low := false, stops := false) -> Vector2:
 	var foes: Array = sim.near(mid, reach)
 	if low:
 		foes = sim._low(foes)
 	var best := Vector2.INF
 	var most := least - 1
 	for i in range(0, foes.size(), maxi(1, foes.size() / 10)):
-		var n: int = sim.near(foes[i].pos, r).size()
+		var n: int = _stoppable(sim, foes[i].pos, r) if stops else sim.near(foes[i].pos, r).size()
 		if n > most and foes[i].pos.distance_to(mid) <= reach:
 			most = n
 			best = foes[i].pos
 	return best
+
+
+static func _stoppable(sim: RefCounted, at: Vector2, r: float) -> int:
+	return sim.near(at, r).filter(func(b: Dictionary) -> bool: return not sim.unbowed(b.kind)).size()
 
 
 # --- abilities ---
@@ -249,14 +254,16 @@ static func _aim(sim: RefCounted, u: Dictionary, a: Dictionary) -> Vector2:
 			return _strongest(sim, u, a, 150.0)
 		"fuse_bomb":
 			return _strongest(sim, u, a, 100.0)
-		"nova", "quake", "fear":
+		"nova", "quake":
 			return u.pos if sim.near(u.pos, a.radius).size() >= LEAST else Vector2.INF
+		"fear":
+			return u.pos if _stoppable(sim, u.pos, a.radius) >= LEAST else Vector2.INF
 		"shield":
 			# For those round him, once the enemy is close enough to shoot at them.
 			var friends: Array = sim.units.filter(func(v: Dictionary) -> bool: return v.pos.distance_to(u.pos) <= a.radius)
 			return u.pos if friends.size() >= 2 and not sim.near(u.pos, a.radius + 4.0).is_empty() else Vector2.INF
 		"stasis":
-			var at := crowd(sim, u.pos, a.reach, a.radius, LEAST, true)
+			var at := crowd(sim, u.pos, a.reach, a.radius, LEAST, true, true)
 			return Vector2.INF if sim.zones.any(func(z: Dictionary) -> bool: return z.kind == "stasis" and z.pos.distance_to(at) < z.radius * 2.0) else at
 		"changeling":
 			return u.pos if not sim.near(u.pos, 10.0).is_empty() else Vector2.INF
