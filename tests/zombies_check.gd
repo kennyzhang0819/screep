@@ -293,7 +293,7 @@ func check_boss() -> void:
 	for at: Array in [[5, 0], [5, 1], [10, 0], [10, 1]]:
 		var i: int = at[1]
 		var c := Clash.new()
-		c.open(a_run("marshal", 9).town().merged({"houses": range(12).map(func(p: int) -> Dictionary: return {"plot": p, "kind": "guard" if p > 7 else "archer", "makes": "guard" if p > 7 else "archer", "level": 3})}, true), Zombies.army(at[0], i), 4)
+		c.open(a_run("marshal", 9).town().merged({"houses": range(R.COLS * R.ROWS).map(func(p: int) -> Dictionary: return {"plot": p, "kind": "guard" if p > 5 else "archer", "makes": "guard" if p > 5 else "archer", "level": 3})}, true), Zombies.army(at[0], i), 4)
 		var side: RefCounted = c.sides[1]
 		var boss: Dictionary = side.units.filter(func(u: Dictionary) -> bool: return R.ZOMBIES.houses.get(u.kind, {}).get("boss", false))[0]
 		expect(D.stats(boss.kind).passive.get("leads", false) and side.units.all(func(u: Dictionary) -> bool: return u.id == boss.id or u.pos.x > boss.pos.x + 2.0), "army %d stands behind its boss" % i)
@@ -583,7 +583,7 @@ func bosses(kinds: Array) -> Clash:
 	var f := pair("guard", "zombie", 6.0)
 	var c := Clash.new()
 	var foes := Zombies.army(1, 0)
-	foes.houses = range(kinds.size()).map(func(i: int) -> Dictionary: return {"plot": 9 - 4 * i, "kind": kinds[i], "makes": kinds[i], "level": 1, "n": 1})
+	foes.houses = range(kinds.size()).map(func(i: int) -> Dictionary: return {"plot": 7 - 3 * i, "kind": kinds[i], "makes": kinds[i], "level": 1, "n": 1})
 	c.open(f[0].sides[0].town, foes, 3)
 	for u: Dictionary in c.sides[0].units:
 		u.max_hp = 1e9
@@ -777,7 +777,7 @@ func check_still() -> void:
 	v.run.round = at[0]
 	v.run.picks[at[0] - 1] = at[1]
 	v.run.houses.clear()
-	for p: int in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]:
+	for p: int in [0, 1, 2, 3, 4, 5, 6, 8]:
 		v.run.houses[p] = {"kind": "guard" if p != 4 else "medic", "makes": "guard" if p != 4 else "medic", "level": 1, "parts": 1, "paid": 3, "grown": 0, "honed": 0}
 	v.restart()
 	await frames(10)
@@ -811,8 +811,8 @@ func check_still() -> void:
 	await drag.call(plot.call(0), plot.call(4))
 	expect(v.run.houses[0].kind == "medic" and v.run.houses[4].kind == "guard", "two houses changed places")
 	still.call("swaps two houses")
-	await drag.call(plot.call(5), plot.call(10))
-	expect(v.run.houses.has(10) and not v.run.houses.has(5), "one was moved")
+	await drag.call(plot.call(5), plot.call(7))
+	expect(v.run.houses.has(7) and not v.run.houses.has(5), "one was moved")
 	still.call("moves a house")
 	var many: int = v.run.houses.size()
 	await drag.call(plot.call(1), plot.call(2))

@@ -7,7 +7,7 @@ const R := preload("res://sim/rounds_defs.gd")
 const Clash := preload("res://sim/clash.gd")
 const Fights := preload("res://tests/fights.gd")
 const Late := preload("res://sim/kit_late.gd")
-const FOE := [[8, "guard"], [9, "guard"], [10, "guard"]]
+const FOE := [[8, "guard"], [7, "guard"], [6, "guard"]]
 
 
 static func run(t: SceneTree) -> void:
@@ -82,7 +82,7 @@ static func _grows(t: SceneTree) -> void:
 		t.expect(u.risen == 3 and is_equal_approx(u.max_hp - was[0], 3.0 * s.evened(was[0] * r.step)) and fmod(u.max_hp, R.EVEN) == 0.0, "level %d: its health rises in steps (%s to %s)" % [level, was[0], u.max_hp])
 		t.expect(is_equal_approx(s.unit_stat(u, "dmg") / was[1], (1.0 + was[2] + 3.0 * r.step) / (1.0 + was[2])), "and its damage")
 		t.expect(u.hp == u.max_hp and is_equal_approx(s.army_share(), 1.0), "an army that only waits has all of itself, not more (%.3f)" % s.army_share())
-	var c: Clash = t.a_clash(t.a_town("stoker", [[8, "sporecap"]]), t.a_town("stoker", [[8, "everoak"], [9, "wolf"]]), 0.0)
+	var c: Clash = t.a_clash(t.a_town("stoker", [[8, "sporecap"]]), t.a_town("stoker", [[8, "everoak"], [7, "wolf"]]), 0.0)
 	var o: RefCounted = c.sides[1]
 	for i in roundi(r.every * D.TICK_HZ) * 4 + 1:
 		o._passives()
@@ -207,7 +207,7 @@ static func _beacon(t: SceneTree) -> void:
 
 ## A Barricader's wall stands before the enemy, who goes for it.
 static func _walls(t: SceneTree) -> void:
-	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "barricader"]]), t.a_town("beasts", [[8, "wolf"], [9, "wolf"]]), 0.0)
+	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "barricader"]]), t.a_town("beasts", [[8, "wolf"], [7, "wolf"]]), 0.0)
 	var s: RefCounted = c.sides[0]
 	t.expect(_play(c, 10.0, func(_c: Clash) -> bool: return not s.turrets.is_empty()), "a Barricader sets one up")
 	var wall: Dictionary = s.turrets[0]
@@ -253,7 +253,7 @@ static func _kept(t: SceneTree) -> void:
 	var k: Dictionary = D.stats("herald").passive.upkeep
 	var got: Array = []
 	for n in 3:
-		var c: Clash = t.a_clash(t.a_town("marshal", [[4, "barricader"]] + [[0, "herald"], [1, "herald"]].slice(0, n)), t.a_town("marshal", [[8, "watchpod"], [9, "watchpod"]]), 0.0)
+		var c: Clash = t.a_clash(t.a_town("marshal", [[4, "barricader"]] + [[0, "herald"], [1, "herald"]].slice(0, n)), t.a_town("marshal", [[8, "watchpod"], [7, "watchpod"]]), 0.0)
 		var s: RefCounted = c.sides[0]
 		_play(c, 12.0, func(_c: Clash) -> bool: return not s.turrets.is_empty())
 		var wall: Dictionary = s.turrets[0]
@@ -288,10 +288,10 @@ static func _sleep(t: SceneTree) -> void:
 
 ## Holding out is no way to win by itself: armies who can only bite get through walls, and structures alone hold nothing.
 static func _ends(t: SceneTree) -> void:
-	var walls: Dictionary = t.a_town("grease_monk", [[8, "guard"], [9, "barricader"], [10, "barricader"], [4, "barricader", 2], [5, "ambulance"], [6, "herald"], [0, "drop_beacon"], [1, "medic"]])
-	var teeth := [[8, "wolf", 2], [9, "bear"], [10, "rhino"], [11, "bear"], [5, "wolf"], [6, "rhino"], [4, "bear", 2], [7, "wolf"]]
-	var won: Array = Fights.results(range(4).map(func(i: int) -> Array: return [walls, t.a_town("beasts", teeth.map(func(h: Array) -> Array: return [(h[0] + i) % 4 + h[0] / 4 * 4] + h.slice(1)))]))
-	t.expect(won.count(-1) >= 3, "who can only bite gets through a town of walls (%s)" % [won])
+	var walls: Dictionary = t.a_town("grease_monk", [[6, "guard"], [7, "barricader"], [8, "barricader"], [3, "barricader", 2], [4, "ambulance"], [5, "herald"], [0, "drop_beacon"], [1, "medic"]])
+	var teeth := [[6, "wolf", 2], [7, "bear"], [8, "rhino"], [3, "bear"], [4, "wolf"], [5, "rhino"], [0, "bear", 2], [1, "wolf"]]
+	var won: Array = Fights.results(range(R.ROWS).map(func(i: int) -> Array: return [walls, t.a_town("beasts", teeth.map(func(h: Array) -> Array: return [(h[0] + i) % R.ROWS + h[0] / R.ROWS * R.ROWS] + h.slice(1)))]))
+	t.expect(won.count(-1) >= 2, "who can only bite gets through a town of walls (%s)" % [won])
 	var one := Clash.new()
 	one.open(walls, t.a_town("beasts", teeth), 0)
 	t.expect(one.finish() == -1 and one.left() > 0.0, "and before the clock (%.1f s left)" % one.left())

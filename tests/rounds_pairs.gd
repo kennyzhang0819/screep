@@ -67,7 +67,7 @@ static func run(t: Object) -> void:
 		var bad: Dictionary = t.a_town("stoker", [])
 		bad["pack"] = odd
 		t.expect(not Rounds.fair(bad), "there is no pack %s" % [odd])
-	var two := town(t, "duplicator", "beasts", [[9, "wolf"]])
+	var two := town(t, "duplicator", "beasts", [[7, "wolf"]])
 	t.expect(Rounds.fair(town(t, "stoker", "", [[1, "wolf"]])) and Rounds.fair(two), "a town goes by its pack")
 	two.houses[0].parts = 2
 	t.expect(not Rounds.fair(two) and Rounds.fair(two.merged({"who": "stoker"}, true)), "and all else goes by the commander: two are a level 2 for the Duplicator")
@@ -103,9 +103,9 @@ static func rules(t: Object) -> void:
 	var b: Dictionary = t.a_town("marshal", [[1, "archer"], [8, "guard"]])
 	t.expect(t.a_clash(a, b, 20.0).print_of() == t.a_clash(a.merged({"pack": "beasts"}), b.merged({"pack": "humans"}), 20.0).print_of(), "a town that names its commander's own pack fights as one that does not")
 	# Blood Scent, guns and the plants' finisher come with the pack, whoever plays it.
-	var wolves := [[8, "wolf"], [9, "wolf", 2]]
+	var wolves := [[8, "wolf"], [7, "wolf", 2]]
 	for who: String in ["marshal", "copyvine", "stoker"]:
-		var c: Clash = t.a_clash(town(t, who, "beasts", wolves), town(t, "stoker", "humans", [[8, "flamer", 3], [9, "guard", 3]]), 0.0)
+		var c: Clash = t.a_clash(town(t, who, "beasts", wolves), town(t, "stoker", "humans", [[8, "flamer", 3], [7, "guard", 3]]), 0.0)
 		var s: Clash.ClashSide = c.sides[0]
 		t.expect(s.who.pack == "beasts" and s.units.all(func(u: Dictionary) -> bool: return s.keen(u)), "wolves have the scent with %s" % who)
 		while not c.over() and s.scent == 0:
@@ -113,7 +113,7 @@ static func rules(t: Object) -> void:
 		t.expect(s.scent > 0 and c.sides[1].scent == 0, "and it comes up as they die")
 	var guns := range(5).map(func(i: int) -> Array: return [i + 1, "welder", 3])
 	for pack: Array in [["stoker", "humans"], ["marshal", ""]]:
-		var c: Clash = t.a_clash(town(t, pack[0], pack[1], guns + [[8, "guard", 3]]), town(t, "marshal", "", [[8, "guard", 3], [9, "guard", 3], [10, "guard", 3]]), 0.0)
+		var c: Clash = t.a_clash(town(t, pack[0], pack[1], guns + [[8, "guard", 3]]), town(t, "marshal", "", [[8, "guard", 3], [7, "guard", 3], [6, "guard", 3]]), 0.0)
 		var most := 0
 		for i in 12 * D.TICK_HZ:
 			c.step()

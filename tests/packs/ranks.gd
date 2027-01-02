@@ -64,18 +64,18 @@ static func run(t: SceneTree) -> void:
 	u.ab = 0.0
 	t.expect(c.sides[0].can_use(u, 0), "a stolen one all of it")
 	# Who still stands at the end.
-	c = _with(t, [[4, "archer", 0], [5, "guard", 0], [6, "battle_bus", 0]])
+	c = _with(t, [[4, "archer", 0], [6, "guard", 0], [7, "battle_bus", 0]])
 	s = c.sides[0]
 	s.units = s.units.filter(func(x: Dictionary) -> bool: return x.kind != "archer")
 	_one(c, "battle_bus").hp = 0.0
-	t.expect(s.standing() == [5, 6], "those of a house stand while one of them does, in a bus too (%s)" % [s.standing()])
-	t.expect(s.honored(1) == [5, 6] and s.honored(0) == [5, 6] and s.honored(-1) == [5], "all of them gain by a fight that was won, by a lost one the one in front")
+	t.expect(s.standing() == [6, 7], "those of a house stand while one of them does, in a bus too (%s)" % [s.standing()])
+	t.expect(s.honored(1) == [6, 7] and s.honored(0) == [6, 7] and s.honored(-1) == [6], "all of them gain by a fight that was won, by a lost one the one in front")
 	# Nobody is left: whose last unit fell last, of two at once the one in front.
-	c = _with(t, [[4, "raider", 0], [9, "guard", 0], [1, "archer", 0], [10, "rover", 0]])
+	c = _with(t, [[4, "raider", 0], [7, "guard", 0], [1, "archer", 0], [5, "rover", 0]])
 	s = c.sides[0]
 	for some: Array in [["raider"], ["guard", "archer", "rover"]]:
 		for x: Dictionary in s.units:
 			if x.kind in some:
 				x.hp = 0.0
 		s._reap()
-	t.expect(s.units.is_empty() and s.honored(-1) == [9], "a house that lasted longest gains though the fight is lost (%s)" % [s.honored(-1)])
+	t.expect(s.units.is_empty() and s.honored(-1) == [7], "a house that lasted longest gains though the fight is lost (%s)" % [s.honored(-1)])

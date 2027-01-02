@@ -71,34 +71,34 @@ static func _meals(t: SceneTree) -> void:
 
 ## Ranks: who gets one, how far it goes, and that they are for the pack that has them.
 static func _lessons(t: SceneTree) -> void:
-	t.expect(R.beside(0) == [1, 4] and R.beside(5) == [4, 6, 1, 9] and R.beside(11) == [10, 7] and R.beside(3) == [2, 7], "next to a plot is what lies above, below, behind and before it")
+	t.expect(R.beside(0) == [1, 3] and R.beside(4) == [3, 5, 1, 7] and R.beside(8) == [7, 5] and R.beside(2) == [1, 5], "next to a plot is what lies above, below, behind and before it")
 	var each := [R.RANK, R.RANK]
 	var both := [2 * R.RANK, 2 * R.RANK]
 	var r: Rounds = t.a_run("marshal", 200)
-	for h: Array in [["archer", 4], ["guard", 9], ["raider", 1], ["raider", 10]]:
+	for h: Array in [["archer", 3], ["guard", 7], ["raider", 1], ["raider", 8]]:
 		t.get_one(r, h[0], h[1])
 	r.events.clear()
-	t.expect(r.trained("tinkerer", 5) == [4, 1, 9] and r.trained("archer", 5).is_empty(), "one knows beforehand whom")
-	t.get_one(r, "tinkerer", 5)
-	t.expect(_has(r, 4) == each and _has(r, 1) == each and _has(r, 9) == both, "a Tinkerer gives those next to it a rank, and a Guard two")
-	t.expect(_has(r, 10) == [0, 0] and _has(r, 5) == [0, 0], "nobody farther off, nor itself")
+	t.expect(r.trained("tinkerer", 4) == [3, 1, 7] and r.trained("archer", 4).is_empty(), "one knows beforehand whom")
+	t.get_one(r, "tinkerer", 4)
+	t.expect(_has(r, 3) == each and _has(r, 1) == each and _has(r, 7) == both, "a Tinkerer gives those next to it a rank, and a Guard two")
+	t.expect(_has(r, 8) == [0, 0] and _has(r, 4) == [0, 0], "nobody farther off, nor itself")
 	t.expect(r.events.map(func(e: Dictionary) -> String: return e.type) == ["place", "grow", "grow", "grow"], "and all are told")
-	t.get_one(r, "tinkerer", 5)
-	t.expect(r.houses[5].parts == 2 and _has(r, 4) == both and _has(r, 9) == [R.RANK * R.RANKS, R.RANK * R.RANKS], "one more put on it does so again, up to the last rank")
-	t.expect(r.move(5, 6) and _has(r, 10) == [0, 0] and r.move(6, 5) and _has(r, 4) == both, "moving it does nothing")
-	t.expect(r.sell(5) and _has(r, 4) == both, "and a rank stays when it is sold")
+	t.get_one(r, "tinkerer", 4)
+	t.expect(r.houses[4].parts == 2 and _has(r, 3) == both and _has(r, 7) == [R.RANK * R.RANKS, R.RANK * R.RANKS], "one more put on it does so again, up to the last rank")
+	t.expect(r.move(4, 5) and _has(r, 8) == [0, 0] and r.move(5, 4) and _has(r, 3) == both, "moving it does nothing")
+	t.expect(r.sell(4) and _has(r, 3) == both, "and a rank stays when it is sold")
 	# Who joins those with a rank.
-	t.expect(r.trained("conscript", 8) == [8] and r.trained("conscript", 11).is_empty(), "a Conscript beside one with a rank is told of it")
-	t.get_one(r, "conscript", 8)
-	t.get_one(r, "conscript", 11)
-	t.expect(_has(r, 8) == each and _has(r, 11) == [0, 0], "and has one, elsewhere none")
-	t.get_one(r, "conscript", 8)
-	t.expect(_has(r, 8) == each, "and never a second")
+	t.expect(r.trained("conscript", 6) == [6] and r.trained("conscript", 5).is_empty(), "a Conscript beside one with a rank is told of it")
+	t.get_one(r, "conscript", 6)
+	t.get_one(r, "conscript", 5)
+	t.expect(_has(r, 6) == each and _has(r, 5) == [0, 0], "and has one, elsewhere none")
+	t.get_one(r, "conscript", 6)
+	t.expect(_has(r, 6) == each, "and never a second")
 	# Who comes through a fight.
-	r.settle(1, {}, [4, 10, 7])
-	t.expect(_has(r, 4) == [3 * R.RANK, 3 * R.RANK] and _has(r, 10) == each and _has(r, 11) == [0, 0], "who still stands after a fight has one more")
-	r.settle(1, {}, [4])
-	t.expect(_has(r, 4) == [3 * R.RANK, 3 * R.RANK], "but %d at most" % R.RANKS)
+	r.settle(1, {}, [3, 8, 0])
+	t.expect(_has(r, 3) == [3 * R.RANK, 3 * R.RANK] and _has(r, 8) == each and _has(r, 5) == [0, 0], "who still stands after a fight has one more")
+	r.settle(1, {}, [3])
+	t.expect(_has(r, 3) == [3 * R.RANK, 3 * R.RANK], "but %d at most" % R.RANKS)
 	var other: Rounds = t.a_run("marshal", 100, "beasts")
 	t.get_one(other, "wolf", 4)
 	other.settle(1, {}, [4])
@@ -156,7 +156,7 @@ static func view(t: SceneTree) -> void:
 	t.root.add_child(v)
 	await t.frames(2)
 	v.run.houses.clear()
-	for h: Array in [["archer", 4], ["guard", 9], ["raider", 10]]:
+	for h: Array in [["archer", 3], ["guard", 7], ["raider", 8]]:
 		t.get_one(v.run, h[0], h[1])
 	v.run.shop[0] = {"kind": "tinkerer", "price": 3}
 	v.run.copper = 20
@@ -165,13 +165,13 @@ static func view(t: SceneTree) -> void:
 	var spot := func(i: int) -> Vector2: return v.hud_at_tile(v.m.spot(R.plot_at(i)))
 	await t.click_at(v.hud.slot_rect(0, R.SHOP).get_center(), true, false)
 	var over := InputEventMouseMotion.new()
-	over.position = t.root.get_final_transform() * spot.call(5)
+	over.position = t.root.get_final_transform() * spot.call(4)
 	t.root.push_input(over)
 	await t.frames(1)
-	t.expect(v.dragging() and v.gainers() == [4, 9], "whom a Tinkerer would promote is framed (%s)" % [v.gainers()])
-	await t.click_at(spot.call(5), false, true)
-	t.expect(_has(v.run, 4) == [R.RANK, R.RANK] and _has(v.run, 9) == [2 * R.RANK, 2 * R.RANK], "and promoted")
-	var u: Dictionary = v.m.units.filter(func(x: Dictionary) -> bool: return x.plot == 4)[0]
+	t.expect(v.dragging() and v.gainers() == [3, 7], "whom a Tinkerer would promote is framed (%s)" % [v.gainers()])
+	await t.click_at(spot.call(4), false, true)
+	t.expect(_has(v.run, 3) == [R.RANK, R.RANK] and _has(v.run, 7) == [2 * R.RANK, 2 * R.RANK], "and promoted")
+	var u: Dictionary = v.m.units.filter(func(x: Dictionary) -> bool: return x.plot == 3)[0]
 	var n: Dictionary = v.card.numbers(u)
 	t.expect(v.card.parts_of(n.hp)[2] == 1 and v.card.parts_of(n.dmg)[2] == 1 and "From: Rank" in "\n".join(v.card.squares_of(u).map(func(q: Dictionary) -> String: return q.tip)), "his box says how much health he gained, and from what (%s)" % v.card.said_of(n.hp))
 	t.expect(v.card.statuses(u).is_empty(), "and no status says it")
