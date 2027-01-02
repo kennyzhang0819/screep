@@ -1,5 +1,5 @@
-# Builds the game for browsers and puts it on GitHub Pages (docs/web.md): main at the root, and on demand another branch beside it, under
-# preview/<branch>/, until the next build.
+# Builds the game for browsers and puts it on GitHub Pages (docs/web.md): the branch named in GAME at the root, and on demand another branch beside it,
+# under preview/<branch>/, until the next build. If a build fails nothing is put up, and the page stays as it is.
 name: Web
 
 on:
@@ -8,9 +8,13 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: Branch to try, beside main (empty for main alone)
+        description: Branch to try, beside the game (empty for the game alone)
         required: false
         default: ""
+
+# The branch whose game the page is. Write main to have that again.
+env:
+  GAME: claude/banners
 
 permissions: {}
 
@@ -29,8 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: main
-          path: main
+          ref: ${{ env.GAME }}
+          path: game
           persist-credentials: false
       - if: inputs.branch != ''
         uses: actions/checkout@v6
@@ -51,7 +55,7 @@ jobs:
             web-${{ hashFiles('*/tools/web/build.py', '*/rust/**/*.rs', '*/rust/**/*.toml', '*/rust/Cargo.lock') }}-
             web-
       - run: pip install --break-system-packages pyoxipng==9.1.1
-      - run: python3 main/tools/web/build.py --out site
+      - run: python3 game/tools/web/build.py --out site
       - if: inputs.branch != ''
         env:
           BRANCH: ${{ inputs.branch }}

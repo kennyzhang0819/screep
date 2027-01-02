@@ -34,7 +34,7 @@ They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack 
 
 One has pictures of its own (`tools/pixel/rich/zombies_run.py`): the Lurker. The others wear the sheets of the old horde (`SAME` in `view/rich.gd`).
 
-**The giants are never held up by their own small fry.** They strike over a row of plain zombies, Hulk and Crawler step over everybody (`stride`), and whoever strides goes round another strider who stands and fights (`_veer` in `sim/clash_side.gd`, as walkers do round walkers). Against 8 towns of players who merge, one of each hero, on average for each giant, from its first wound or from 5 tiles off, while there is somebody on the ground to hit:
+**The giants are never held up by their own small fry.** They strike over a row of plain zombies, Hulk and Crawler step over everybody (`stride`), and whoever strides goes round another strider who stands and fights (`sim/clash_paths.gd`, as walkers do round walkers). Against 8 towns of players who merge, one of each hero, on average for each giant, from its first wound or from 5 tiles off, while there is somebody on the ground to hit:
 
 | | Seconds without a blow | Share of its fight | Blows | Never struck |
 |---|---|---|---|---|

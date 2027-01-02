@@ -32,14 +32,12 @@ static func act(sim: RefCounted) -> void:
 			continue
 		if _leads(sim, u) and not (sim.alone and lead.is_empty()):
 			_follow(sim, u, lead, "attack_move")
-		elif fights(u) and not out(sim, u):
+		elif fights(u) and not sim.alone and not out(sim, u):
 			_gather(sim, u)
 		elif not u.cargo.is_empty() or D.stats(u.kind).get("passive", {}).has("drones"):
 			_carry_on(sim, u)
 		elif fights(u):
-			if u.order.type == "stop" or u.has("waited"):
-				u.erase("waited")
-				sim.order([u.id], "attack_move", sim.goal(u))
+			_go_on(sim, u)
 		else:
 			_follow(sim, u, lead)
 
@@ -59,7 +57,7 @@ static func _first(sim: RefCounted) -> Dictionary:
 	var lead := {}
 	var goal: Vector2 = sim.theirs()
 	for u: Dictionary in sim.units:
-		if fights(u) and not _leads(sim, u) and out(sim, u):
+		if fights(u) and not _leads(sim, u) and (sim.alone or out(sim, u)):
 			var left: float = u.pos.distance_squared_to(goal)
 			if left < front:
 				front = left
@@ -112,9 +110,19 @@ static func _carry_on(sim: RefCounted, u: Dictionary) -> void:
 	if u.target != -1:
 		if u.order.type != "stop":
 			sim.order([u.id], "stop")
-	elif u.order.type == "stop" or u.has("waited"):
-		u.erase("waited")
-		sim.order([u.id], "attack_move", sim.goal(u))
+	else:
+		_go_on(sim, u)
+
+
+## Off toward the enemy. In the rounds (`alone`) after whoever is nearest now, not after where somebody was.
+static func _go_on(sim: RefCounted, u: Dictionary) -> void:
+	var fresh: bool = u.order.type == "stop" or u.has("waited")
+	if not fresh and (not sim.alone or sim.marching or u.target != -1 or u.order.type != "attack_move"):
+		return
+	u.erase("waited")
+	var to: Vector2 = sim.goal(u)
+	if fresh or sim.room_point(0, to).distance_to(u.order.at) > 1.5:
+		sim.order([u.id], "attack_move", to)
 
 
 ## Whether this is the commander's hero, who never goes alone.

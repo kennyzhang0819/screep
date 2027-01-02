@@ -1,6 +1,6 @@
 # The game in a browser
 
-Open the link on a phone and play what is on `main`. The page is made of plain files, built by one script and put on GitHub Pages by a workflow.
+Open the link on a phone and play what was last put up. The page is made of plain files, built by one script and put on GitHub Pages by a workflow.
 
 ```
 python3 tools/web/build.py      # makes build/web/site; the first time it fetches Godot, the template and emscripten
@@ -11,6 +11,10 @@ node tools/web/try.js out=a.png # opens it in Chromium as a phone; its header li
 ## Once, by the owner
 
 In the repository on GitHub: Settings, Pages, Source: **GitHub Actions**. From then on every push to `main` is on the page some minutes later, and the title page says which commit is on. To try a branch: Actions, Web, Run workflow (from `main`), and write its name into "Branch". It is then at `preview/<branch>/` beside the game, until the next build.
+
+**For now the page is the branch `claude/banners`**, the game without a grid, and the one of `main` is not up. Which branch it is stands once, as `GAME` at the top of `.github/workflows/web.yml`; write `main` there to go back. A push to that branch alone puts nothing up: a push to `main` or Run workflow does. If it does not build, the run fails and the page stays as it is.
+
+A page on the home screen of a phone takes a new build by itself the next time it is opened: it asks for `version.json` past every cache and loads anew if that names another build. There is no service worker, and the files of every build are in a folder of their own.
 
 On an iPhone, Share, Add to Home Screen gives it an icon and the whole screen.
 
