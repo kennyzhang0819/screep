@@ -12,7 +12,7 @@ from rules import ROOT
 
 
 
-FIELD = types.SimpleNamespace(rows=4)  # of the grid, which zombies.army asks for
+FIELD = types.SimpleNamespace(rows=3)  # of the grid, which zombies.army asks for
 
 
 def jobs(many, seed, game):
