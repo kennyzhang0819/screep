@@ -1005,6 +1005,7 @@ impl Side {
                 }
             }
             Spell::Stasis | Spell::Oil if !c.land.open(at.floor()) => return false,
+            s if crate::wrath::wrathful(s) && self.plan(c, i, a).is_none() => return false,
             _ => {}
         }
         if a.spell == Spell::Build {
@@ -1249,6 +1250,7 @@ impl Side {
                 self.add_zone(z);
             }
             Spell::Hop | Spell::Shade => {}
+            s if crate::wrath::wrathful(s) => self.rage(c, i, a, power, z),
             _ => self.cast_of_casters(c, i, a, at, z, mark),
         }
         true
@@ -1634,6 +1636,7 @@ impl Side {
                     }
                 }
                 Does::Gourd => self.gourd_goes(c, z),
+                Does::Wrath => self.rages(c, z),
                 Does::Oil => {}
                 Does::Leash | Does::Deadeye | Does::Blackout | Does::Corrode | Does::Haze => self.zone_of_casters(c, z),
                 Does::Blast => {

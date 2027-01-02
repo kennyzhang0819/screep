@@ -2428,7 +2428,7 @@ func _draw_plain(u: Dictionary, base: Transform2D) -> void:
 
 
 func _clip(u: Dictionary, s: Dictionary, art: String, ready: float, busy: bool, charging: bool) -> Array:
-	return anim.clip(art, u.id, {"face": u.face, "ready": ready, "walking": u.walking, "busy": busy, "loop": u.firing and s.role in ["cone", "heal", "beam"] or u.get("holding", -1) >= 0,
+	return anim.clip(art, u.id, {"face": u.face, "ready": ready, "walking": u.walking, "busy": busy, "loop": u.firing and s.role in ["cone", "heal", "beam", "ranged"] or u.get("holding", -1) >= 0,
 		"sieged": u.moded or charging, "turn": _turned(u) if u.shift > 0.0 else -1.0, "load": _reloaded(u, s), "flying": u.air, "time": _time, "speed": s.speed, "call": _calling(u, s),
 		"rush": s.get("passive", {}).get("charge", {}).get("speed", 0.0) if u.dash > 0.0 else 0.0})
 

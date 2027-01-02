@@ -25,6 +25,7 @@ pub mod v2;
 pub mod walk;
 pub mod venom;
 pub mod wild;
+pub mod wrath;
 
 /// The sources of the port, for a word that says which one a program was built from.
 const SOURCES: &[&str] = &[
@@ -55,6 +56,7 @@ const SOURCES: &[&str] = &[
     include_str!("walk.rs"),
     include_str!("venom.rs"),
     include_str!("wild.rs"),
+    include_str!("wrath.rs"),
 ];
 
 pub fn port() -> String {
