@@ -11,7 +11,7 @@ Start on the title page: a run against fifteen armies of zombies in three acts, 
 - **Three lives.** A lost fight costs one, and so does a draw. Then there is another turn in the shop, with the copper of a round, growth and step towards the next tier, and the same army waits.
 - **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round (as are the lands), apart from the luck of the shop. The same seed is the same run.
 - **At the top** are the name of the land and five pips for its rounds with a skull on the boss; the word act is never on screen, nor how many rounds there are in all. Nothing there tells of the enemies: one sees them over the land. The lives of the whole run are hearts at the top right. Versus shows its wins five at a time and its lives as hearts too.
-- **Every hero has his rule here too,** and none of them asks who the enemy was: Night Agent steals from other heroes, never from the zombies.
+- **Every hero has his rule here too.** Night Agent's asks who the enemy was: he [steals from the army he has just beaten](#what-night-agent-steals).
 - **Nothing is shared with Versus:** no town of a zombie run is kept for others to meet, `Rounds.fair` turns down an army of zombies, and the best run of a hero is written down under a name of its own (`best_key` in `view/rounds_view.gd`).
 
 ## The zombies
@@ -48,6 +48,20 @@ One has pictures of its own (`tools/pixel/rich/zombies_run.py`): the Lurker. The
 What is left is mostly the walk to the next one. No melee unit can hit a flyer, so an army of flyers alone still shoots them down unharmed. A blow from more than a tile off is drawn as a crack in the ground from the fists to whom it hits (`_rift` in `view/flair.gd`).
 
 **The boss leads** (`leads`): he does not keep in step with his army, presses on while he strikes until he is 2 tiles from whom he hits (`LEADS` in `sim/squad.gd`), and is drawn above everybody on the ground. Without that his long reach had him stop short at the first quick enemy, and his army ran past and hid him. In round 10 he has the front column to himself; the others come behind him and at his sides, without Hulks and with few flyers.
+
+## What Night Agent steals
+
+After each win three units of one kind that stood in the army he has beaten, for nothing: orcs, zombies and dragons fight for him. `"stolen_grunt"` in `data/rounds/houses.json` is the Grunt as one of ours: `"stolen": {"of": "orc_grunt", "tier": 1}` says whom he was and among whom of the shop he belongs, `units` how many one sends. His numbers are in `data/squad/packs/zombies.stolen.json`, `like` the enemy and with health and damage of his own, so changing the enemies changes no army of a player, and the other way round. Art, text, name and all he does are the enemy's.
+
+@@TABLE@@
+
+- **Nobody steals** a boss, the Egg Nest (it stands still, and would never leave its plot), nor whom others bring along: the Whelps.
+- **Whom they call is ours too:** the War Drum's Grunts and the Hurler's Zombies are `stolen_` ones.
+- **A new enemy in a land that is played** needs such an entry, or `tests/zombies_check.gd` names it.
+- **How they are weighed:** `python3 tools/lab/loot.py` puts two houses of each kind into towns of the lab's players, in place of two others, and has all of them fight the same armies. They are to do about as well as the units of their tier in the shop of the Humans. Run it again after a change to them.
+- **Who is whose** shows by the side he stands on, the way he looks and the colour of his health bar, as in Versus when both play one faction.
+
+[After a theft](images/night-agent-shop.png), [orcs](images/night-agent-orcs.png) and [dragons](images/night-agent-dragons.png) fighting for him.
 
 ## The armies
 

@@ -37,7 +37,8 @@ TOGETHER = [("sapper", "canopy_ark"), ("raider", "prowler", "warden", "flamer"),
             ("nightthorn", "nightshade", "burstpod", "tangle_lily"), ("glaive_fern", "bindweed", "snaptrap", "blight_lord", "ember_poppy"), ("sporecaller", "bindweed", "nightshade"), ("bindweed", "dewcup", "grove_mother", "ironthorn"), ("tangle_lily", "burstpod", "glaive_fern", "storm_lotus"), ("sunbloom", "glaive_fern", "bindweed", "glass_bud"), ("sapling", "snaptrap", "dewcup"), ("grove_mother", "dew_lens", "heartwood"), ("bindweed", "tangle_lily", "thornblade")]
 # Units of several packs: only Night Agent can have them in one town.
 STOLEN = [("arbalest", "everoak", "drowsebell", "brood_hive"), ("drop_beacon", "nurse", "brood_egg", "barricader", "ambulance"), ("battle_bus", "ember_poppy", "elder_bloom", "hush_moss"), ("battle_bus", "blight_lord", "flesh_tailor", "conscript"), ("grave_bloom", "devourer", "thornblade", "battle_bus"),
-          ("blight_lord", "flesh_tailor", "wolf", "thornblade"), ("brood_egg", "glass_bud", "war_engine", "hacker", "twinbud"), ("chemist", "dew_lens", "sun_reed", "ironthorn")]
+          ("blight_lord", "flesh_tailor", "wolf", "thornblade"), ("brood_egg", "glass_bud", "war_engine", "hacker", "twinbud"), ("chemist", "dew_lens", "sun_reed", "ironthorn"),
+          ("stolen_grunt", "stolen_spear", "stolen_boar", "stolen_shaman", "stolen_drum"), ("stolen_zombie", "stolen_bloater", "stolen_ghoul", "stolen_hurler", "flesh_tailor"), ("stolen_drake", "stolen_wyvern", "stolen_horn", "stolen_brute", "medic")]
 # Who stuns, throws, drags, lifts or silences others, which a boss does not feel.
 STOPPERS = re.search(r"const STOPPERS := \[(.*?)\]", open(os.path.join(DATA, "..", "..", "tests", "zombies_check.gd"), encoding="utf-8").read())[1].replace('"', "").split(", ")
 GAINS = {k: h for p in PACKS.values() for k, h in p["houses"].items()}  # what the packs say of a house, for good and all
@@ -88,7 +89,7 @@ def named(pair):
 
 def town(rng, pair, kinds, n, levels, i):
     who = pair[0]
-    kinds = [k for k in kinds if k in HOUSES] if who == "night_agent" and rng.random() < 0.7 else shop_of(pair, kinds)
+    kinds = who == "night_agent" and rng.random() < 0.7 and [k for k in kinds if k in HOUSES] or shop_of(pair, kinds)
     plots = rng.sample(range(WHO[who]), min(n, WHO[who]))
     return {"v": VERSION, "id": "rust-%d" % i, "run": 0, **named(pair), "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
             "houses": [grown(rng, {"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice(((), (1, 1, 2), (1, 1, 2, 3), (1,))[l] if who != "duplicator" else (1, 2) if l == 2 else (1,))})

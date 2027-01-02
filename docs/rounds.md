@@ -2,6 +2,8 @@
 
 Versus on the title page. Start is [the zombie run](zombie-run.md), the same rules against fifteen armies one sees, in three acts. Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send units down a lane ([missions/design.md](missions/design.md)). Pick a hero, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; how far they are balanced, and what counts as that, is in [balance/2026-12-29.md](balance/2026-12-29.md), for twelve plots in [balance/2026-12-29-twelve.md](balance/2026-12-29-twelve.md), and for the packs of the heroes in [balance/2026-12-29-heroes.md](balance/2026-12-29-heroes.md).
 
+**Start, the campaign, is the main mode:** a hero, a unit or a rule has to work and be fun there first, Versus comes second.
+
 ## A run
 
 - **Ten wins** end it well, five losses end it. After the tenth one may go on (**endless**) with the same town and the lives that are left, to see how far it goes; the most wins with each hero are kept (`view/best.gd`). Past the rounds the pool has, scripted towns stand in, whose houses gain levels at the pace at which copper comes in (`Bot.town_of`), so it gets harder until everybody has nothing but the highest level.
@@ -126,7 +128,7 @@ As in Super Auto Pets, a cheap unit can be built up over a run until one does no
 
 - **Buying a Tinkerer, placing it and selling it again** promotes its neighbours for 2 copper. That is a way to spend copper, as food is there, and ends with the third rank.
 - **Copies are young:** what Night Agent steals, what the Copy Vine offers again, what a new level offers. **In a fight**, whoever stands in for a unit or comes from it (a mirage, a double, what gets up again, who hatches, a mothling, the Archers in a Battle Bus) has what that unit had; only the Thornblades of a Seed Gate have nothing.
-- **Only his own pack's:** a unit that Night Agent stole from another pack neither eats nor grows, and has no rank.
+- **Only his own pack's:** a unit that Night Agent stole out of another pack, or from an enemy of Start, neither eats nor grows, and has no rank. One of his own faction does all of it.
 - **The ladder of tiers is flatter for it:** in round 12 one fresh unit of tier 5 did on a plot what seven copies of tier 1 do, so nothing could be built up against it. Tiers 1 to 3 have 40, 20 and 5% more `might` since. What it comes to is in [balance/2026-12-29-growth.md](balance/2026-12-29-growth.md).
 
 ## Heroes
@@ -143,7 +145,7 @@ A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded a
 | `free_rolls` | how many rerolls of a round cost nothing. They were free for as long as nothing was bought once: whoever can roll for ever finds whatever he wants, and there is nothing left to decide |
 | `line` | the damage a full row or column adds; whoever is in both has it twice |
 | `income` | copper a round brings him beyond `INCOME` |
-| `steals` | how many units he is offered after a fight for nothing, all of one kind and from another faction: more of one that stands in his town, as long as it is not of the highest level, else a random one, no scout, of any tier that is open to him (`_steal` in `sim/rounds.gd`). So a theft is finished, and he chooses by what he places and sells. When every fight brought another kind, two of each stood about at level 1 for good, and he won 9% of zombie runs. Whom he fought and how it went is no matter, so it is the same in every mode |
+| `steals` | how many units he is offered for nothing after a fight he has won, all of one kind that stood in the army he beat: of the one that is the furthest merged of those he has, else a random one, and one he has at the highest level only if there is no other (`_steal` in `sim/rounds.gd`, `R.spoils`). One rule for both modes; in Start he has orcs, zombies and dragons by it ([zombie-run.md](zombie-run.md#what-night-agent-steals)), in Versus units of the other town. As many as make a level 2, so each theft is a whole house. Nothing for a lost fight or a draw |
 | `digs` | how much more health and damage those behind the enemy have for every round of the run |
 | `level_price` | what the unit offered for a new level costs, the price of any unit for everybody else |
 | `brood` | when light units spawn a second time (`after`, seconds) and with what part of their health (`hp`). They count under the limit of 120, half of each house now and half later, and lie on their plots meanwhile, as the Stoker's shells do (`wave` in `husks`): nobody can hit them, and she has not lost while they are to come |
@@ -156,7 +158,7 @@ Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side
 
 Every hero has the whole pack of his [faction](#packs), the same as every other hero of it; what sets them apart is their rule. For two days each had a list of some 26 units of his own, with guests from other factions ([packs-plan.md](packs-plan.md#8-a-pack-for-every-hero)); the owner took that back on 29 December 2026.
 
-- **Nobody buys a unit of another faction.** Only Night Agent has some, whom he steals.
+- **Nobody buys a unit of another faction.** Only Night Agent has some, whom he steals from whom he has beaten.
 - **Never without an answer:** `tests/rounds_heroes.gd` holds every pack to one scout, a healer (but Plants have none), guns against flyers early and late, three answers each to many small ones, armored ones and long guns, somebody to build up and somebody to end with.
 - **Any hero with any pack:** `R.who(hero, pack)` with another pack than his own has all of that, and a town may say so. The game just never asks for it.
 
@@ -180,7 +182,7 @@ A pack is what a hero stands on: 38 to 41 houses, six to eleven in a tier, in `d
 | Plants | Copy Vine, The Architect, Duplicator | [Growth](#what-a-house-gains-for-good) from round to round, and the Elder Bloom who lifts those who grow ([below](#the-plants-pack)) |
 | Humans | Night Agent, Grease Monk, The Marshal | Builders, at most 12 guns and 6 other structures, the War Engine that ends them, the Battle Bus, oil |
 
-All goes by `pool` of the hero, kind -> tier: what is on offer, in the shop and for a new level, scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. Only Night Agent has units of another pack: what he steals is any unit of the other factions' packs (`R.loot`). It can be merged with others of its kind and saved, is as strong as it is out of the shared shop, and is on offer to him only then. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, with a `might` of 0.75 instead of the 0.88 it has in tier 2 of the shared shop, so with 325 health instead of 380, and as much less damage. Everything a card says goes by it.
+All goes by `pool` of the hero, kind -> tier: what is on offer, in the shop and for a new level, scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. Only Night Agent has units of another pack: what he steals is any unit of the town he has beaten (`R.spoils`; a scout only where there is nobody else). It can be merged with others of its kind and saved, is as strong as it is out of the shared shop, and is on offer to him only then. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, with a `might` of 0.75 instead of the 0.88 it has in tier 2 of the shared shop, so with 325 health instead of 380, and as much less damage. Everything a card says goes by it.
 
 What belongs to a pack is a key of its entry (`scent`), and which units it is for is said at their houses (`"scent": true`), so any unit can have it. `trait` is what the box of a unit calls it, and `icon` the sign of the pack.
 
