@@ -53,7 +53,24 @@ What is left is mostly the walk to the next one. No melee unit can hit a flyer, 
 
 After each win three units of one kind that stood in the army he has beaten, for nothing: orcs, zombies and dragons fight for him. `"stolen_grunt"` in `data/rounds/houses.json` is the Grunt as one of ours: `"stolen": {"of": "orc_grunt", "tier": 1}` says whom he was and among whom of the shop he belongs, `units` how many one sends. His numbers are in `data/squad/packs/zombies.stolen.json`, `like` the enemy and with health and damage of his own, so changing the enemies changes no army of a player, and the other way round. Art, text, name and all he does are the enemy's.
 
-@@TABLE@@
+| Land | Unit | Tier | Units at level 1, 2, 3 | Health | Damage | As an enemy: health, damage |
+|---|---|---|---|---|---|---|
+| Forest | Grunt | 1 | 6, 18, 36 | 160 | 13 | 230, 17 |
+| Forest | Spear Thrower | 1 | 3, 9, 18 | 75 | 27 | 130, 32 |
+| Forest | Boar Rider | 2 | 2, 6, 12 | 570 | 32 | 720, 42 |
+| Forest | Shaman | 2 | 2, 6, 12 | 230 | 18 | 260, 12 |
+| Forest | War Drum | 3 | 1, 3, 6 | 665 | none | 900, none |
+| Autumn | Zombie | 2 | 4, 12, 24 | 170 | 13 | 240, 16 |
+| Autumn | Slinger | 2 | 3, 9, 18 | 75 | 30 | 110, 32 |
+| Autumn | Bloater | 3 | 3, 9, 18 | 220 | explodes for 115 | 275, explodes for 95 |
+| Autumn | Ghoul | 3 | 3, 9, 18 | 115 | 17 | 180, 22 |
+| Autumn | Brute | 4 | 2, 6, 12 | 590 | 38 | 1170, 65 |
+| Autumn | Hurler | 5 | 1, 3, 6 | 1710 | 114 | 6500, 162 |
+| Inferno | Drake | 4 | 1, 3, 6 | 1950 | 28 | 21500, 109 |
+| Inferno | Wyvern | 4 | 2, 6, 12 | 440 | 28 | 9500, 190 |
+| Inferno | Horned Drake | 5 | 1, 3, 6 | 3230 | 142 | 21500, 276 |
+
+A Shaman of ours heals for 90, the enemy's for 50. The level of a unit adds 10 and 20% to health and damage, as it does for everybody.
 
 - **Nobody steals** a boss, the Egg Nest (it stands still, and would never leave its plot), nor whom others bring along: the Whelps.
 - **Whom they call is ours too:** the War Drum's Grunts and the Hurler's Zombies are `stolen_` ones.
@@ -120,6 +137,8 @@ By hero: The Architect and The Stoker 54%, Brood Matron and Grease Monk 44%, Cop
 | Growth, percent | 0 | 5 | 8 | 9 | 14 | 18 | 21 | 22 | 24 |
 
 The shop is all open from round 12 and the board is full from round 9; from there on only merging adds strength, and it adds a lot: towns of round 10 beat the wall of Brutes of round 8 in 4 of 5 fights and those of round 12 in all, while hardly one of round 8 does. An army has at most 120 bodies, so from round 11 on it takes heavy ones, not more of them.
+
+**Night Agent since he steals from the enemy** (2 January 2027, `answers.py --of 3`): 25% of 72 runs won before (seeds 5, 6 and 7: 17, 29, 29), 47% of 96 now (47, 47, 47). The lab's thief goes through his run fight by fight, as what he is offered hangs on whom he has beaten; the others still shop for a whole run at once. Two units for a win instead of three left him at 20 to 25%, and with units 5% stronger than now he won 61%.
 
 ## Not in it yet
 

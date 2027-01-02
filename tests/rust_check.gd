@@ -50,7 +50,7 @@ const LANDS := [["tomb_guard", "zombie", "zombie_caller", "zombie_hurler", "drag
 	["sea_king", "orc_drum", "sea_siren", "sea_jelly", "tomb_worm", "sea_trident", "ice_ray", "dragon_horn", "ice_lancer", "dragon_drake", "sea_crab", "orc_boar"]] # by plot, the enemies who have rules of their own
 const ALL := ["night_agent"] # who can have anybody, as he steals
 const WANTED := ["strike", "raise", "usurp", "ember", "hush", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "oil", "ignite", "zap", "unload", "gone", "seeds", "venom", "pay", "stand"] # what has to come up in the fights
-const DOES := {"usurp": "blight_lord", "zap": "mechanic", "seeds": "bindweed", "venom": "nightshade", "pay": "rover", "stand": "thunderer"} # whose doing it is, where it is no ability
+const DOES := {"ignite": "chemist", "usurp": "blight_lord", "zap": "mechanic", "seeds": "bindweed", "venom": "nightshade", "pay": "rover", "stand": "thunderer"} # whose doing it is, where it is no ability
 const MORE := 8 # fights at most on top, until all of it has
 const MOST := 1.5 # ms a tick may take the game with everything written back, for small armies: the scripts take several times that
 
