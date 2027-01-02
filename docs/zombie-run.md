@@ -142,6 +142,8 @@ The shop is all open from round 12 and the board is full from round 9; from ther
 
 With the bosses that attack from far off, which came in later that day, every hero of the Humans wins less: against Slag and Cinder in round 15 their towns win 18 to 35% of fights, all heroes together 48 to 60%. So he wins 26% of 96 runs there (25, 38, 16), and 12% of 72 by the rule of before (8, 8, 21), beside The Marshal at 21 and Grease Monk at 25%. He is left at the worth of the units in the shop, as it is that round that has to be set anew and not he.
 
+On nine plots, which came after that, the level of the armies has still to be set: all heroes together win 18 to 26% there (seeds 5, 6 and 7, lessons learned anew), he 4 to 8%, The Marshal 4 to 12% and Grease Monk 0 to 8%. Measure him again once it is, and turn `steals` or the numbers in `zombies.stolen.json` only if he is then apart from the other Humans.
+
 ## Not in it yet
 
 What is meant to come, and what is there for it:
