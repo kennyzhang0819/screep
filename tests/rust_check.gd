@@ -29,7 +29,7 @@ const INNER := {
 	"shot": {"been": "", "chill": "", "done": "a house", "edge": "", "stun": "a stand-in", "toss": "a unit's passive", "venom": "a unit"},
 	"reel": {"then": ""},
 	"gun": {"heal_by": "a unit", "heal_tick": "a unit"},
-	"zone": {"venom": "a unit", "edge": "", "spell": "the stats of a mode"},
+	"zone": {"been": "", "done": "a house", "venom": "a unit", "edge": "", "spell": "the stats of a mode"},
 }
 ## Not said is as good as this, and so the view asks for it.
 const UNSAID := {"raged": 0.0, "venom": 0.0, "stun": 0.0, "low": false, "holding": -1, "rides": -1, "firm": 0.0, "links": []}

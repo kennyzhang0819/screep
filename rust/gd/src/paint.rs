@@ -1298,7 +1298,7 @@ fn clip(now: &Now, camp: &Camp, u: &Seen, k: &Kind, s: &Stat, art: &Art, ready: 
     let mut pre = (u.moded || u.charge >= 0.0) && art.s_idle.many > 0;
     let aim = aim(u.face);
     let of = |row: usize, pre: bool| art.aimed[row][aim + if pre { 5 } else { 0 }];
-    if u.firing && matches!(s.role, Role::Cone | Role::Heal | Role::Beam) || u.holding {
+    if u.firing && matches!(s.role, Role::Cone | Role::Heal | Role::Beam | Role::Ranged) || u.holding {
         let c = of(LOOP, pre);
         if c.many > 0 {
             return (c, (time * 14.0) as i64);

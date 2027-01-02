@@ -352,6 +352,17 @@ def frames():
             draw(front=between(STRUCK, REAR, .65), near=(157, 57, 0), far=(172, 37, -18), head=(-1, -1, 42), clutch=2),
             draw(front=between(STRUCK, REAR, .9), near=(151, 45, 6), far=(167, 20, -18), head=(0, 0, 32)),
         ],
+        # it stands up to its full height, then drives both blades into the ground and leans on them
+        "cast": [
+            draw(front=between(BACK, COCKED, .5), near=(130, -14, -100), far=(144, -14, -100), head=(0, 0, 22), clutch=-4, lift=breath(.1)),
+            draw(front=COCKED, near=(111, -28, -150), far=(127, -27, -144), head=(0, 0, 14), clutch=-10, lift=breath(.3)),
+            draw(front=sway(COCKED, -4, -3), near=(104, -32, -162), far=(121, -32, -156), head=(0, 0, 8), clutch=-14, lift=breath(.5, 2.4)),
+            draw(front=sway(COCKED, -5, -4), near=(103, -33, -168), far=(120, -33, -162), head=(0, 0, 8), clutch=-16, lift=breath(.6, 2.4)),
+            draw(front=sway(STRUCK, 2, 4), near=(176, 104, 6), far=(190, 97, 0), head=(-4, -5, 62), clutch=12, lift=breath(.7, 3)),
+            draw(front=sway(STRUCK, 1, 5), near=(176, 105, 6), far=(190, 98, 0), head=(-4, -5, 62), clutch=14, lift=breath(.9, 3)),
+            draw(front=sway(STRUCK, 1, 4), near=(176, 105, 6), far=(190, 98, 0), head=(-4, -5, 62), clutch=10, lift=breath(1.1, 2.4)),
+            draw(front=between(STRUCK, REAR, .15), near=(173, 92, 0), far=(187, 84, -6), head=(-3, -4, 56), clutch=6, lift=breath(1.3)),
+        ],
         # one torso heaves, and something that was sewn into it falls out and gets up; the body stays whole
         "call": [draw(front=sway(REAR, -2 * math.sin(math.pi * i / 7)), lift=lambda j, h=heave[i]: round(h * max(0, 1 - abs(j - S) * .4)), shed=falls[i], clutch=5 * wave(i / 8), near=(NEAR[0] - 1, NEAR[1] - 1, 6), far=(FAR[0] - 1, FAR[1] - 1, -18), t=i / 8) for i in range(8)],
     }

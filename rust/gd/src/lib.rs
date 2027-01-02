@@ -874,6 +874,27 @@ impl RustClash {
                         put("time", z.time.to_variant());
                         put("dps", z.dps.to_variant());
                     }
+                    Does::Wrath => {
+                        let w = z.wrath.as_ref().unwrap();
+                        put("from", vec(z.from).to_variant());
+                        put("time", z.time.to_variant());
+                        put("dmg", z.dmg.to_variant());
+                        put("stun", z.stun.to_variant());
+                        put("lands", w.lands.to_variant());
+                        put("side", w.side.to_variant());
+                        put("aim", w.aim.to_variant());
+                        if w.spots.is_empty() {
+                            put("to", vec(z.to).to_variant());
+                            put("reach", w.reach.to_variant());
+                            put("arc", w.arc.to_variant());
+                        } else {
+                            put("spots", w.spots.iter().map(|&p| vec(p)).collect::<PackedVector2Array>().to_variant());
+                            put("when", w.when.iter().copied().collect::<PackedFloat64Array>().to_variant());
+                            if w.fuse > 0.0 {
+                                put("fuse", w.fuse.to_variant());
+                            }
+                        }
+                    }
                 }
                 out.to_variant()
             })

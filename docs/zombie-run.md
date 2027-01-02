@@ -30,7 +30,7 @@ They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack 
 | Gravecaller | revives its allies, once each; only in the old armies of the ocean | `revive` | kill it first |
 | Brute | tough, armored, hits groups | `armor`, `cleave`, 1.9 tiles of reach | big hits, bonus vs armored |
 | Hulk | a giant with more of all that | `armor`, `cleave`, `stride`, 2.5 tiles of reach | bonus vs armored, attackers from afar |
-| Crawler | the boss, `zombie_gravemaw` in code: a bigger giant that stomps and keeps spawning Zombies | `spawn`, `quake`, `stride`, `leads`, 2.8 tiles of reach | |
+| Crawler | the boss, `zombie_gravemaw` in code: a bigger giant that sends out a spiral of bone spikes and keeps spawning Zombies | `spawn`, `spiral`, `stride`, `leads`, 2.8 tiles of reach | |
 
 One has pictures of its own (`tools/pixel/rich/zombies_run.py`): the Lurker. The others wear the sheets of the old horde (`SAME` in `view/rich.gd`).
 
@@ -59,16 +59,16 @@ After each win three units of one kind that stood in the army he has beaten, for
 | Forest | Spear Thrower | 1 | 3, 9, 18 | 75 | 27 | 130, 32 |
 | Forest | Boar Rider | 2 | 2, 6, 12 | 570 | 32 | 720, 42 |
 | Forest | Shaman | 2 | 2, 6, 12 | 230 | 18 | 260, 12 |
-| Forest | War Drum | 3 | 1, 3, 6 | 665 | none | 900, none |
+| Forest | War Drum | 3 | 1, 3, 6 | 660 | none | 900, none |
 | Autumn | Zombie | 2 | 4, 12, 24 | 170 | 13 | 240, 16 |
 | Autumn | Slinger | 2 | 3, 9, 18 | 75 | 30 | 110, 32 |
 | Autumn | Bloater | 3 | 3, 9, 18 | 220 | explodes for 115 | 275, explodes for 95 |
 | Autumn | Ghoul | 3 | 3, 9, 18 | 115 | 17 | 180, 22 |
 | Autumn | Brute | 4 | 2, 6, 12 | 590 | 38 | 1170, 65 |
-| Autumn | Hurler | 5 | 1, 3, 6 | 1710 | 114 | 6500, 162 |
+| Autumn | Hurler | 5 | 1, 3, 6 | 1700 | 115 | 6500, 162 |
 | Inferno | Drake | 4 | 1, 3, 6 | 1950 | 28 | 21500, 109 |
 | Inferno | Wyvern | 4 | 2, 6, 12 | 440 | 28 | 9500, 190 |
-| Inferno | Horned Drake | 5 | 1, 3, 6 | 3230 | 142 | 21500, 276 |
+| Inferno | Horned Drake | 5 | 1, 3, 6 | 3200 | 140 | 21500, 276 |
 
 A Shaman of ours heals for 90, the enemy's for 50. The level of a unit adds 10 and 20% to health and damage, as it does for everybody.
 

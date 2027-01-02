@@ -658,6 +658,7 @@ func check_dragons() -> void:
 
 
 func check_bosses() -> void:
+	load("res://tests/zombies_wrath.gd").all(self)
 	var run_on := func(c: Clash, seconds: float) -> void:
 		for i in int(seconds * D.TICK_HZ):
 			c.step()

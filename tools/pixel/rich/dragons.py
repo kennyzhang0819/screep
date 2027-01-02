@@ -180,6 +180,11 @@ def slag():
                 g(d=(11, -2), neck=-20, nod=-18, jaw=12, pitch=-3, feet=still | g(nf=(9, 0)), tail=(10, .0), wings=g(nw=g(arm=9, fan=12), fw=g(arm=7)))],
         "rest": [g(d=(8, 0), neck=-12, nod=-10, jaw=5, feet=still | g(nf=(9, 0)), tail=(8, .1), wings=g(nw=g(arm=5, fan=6), fw=g(arm=4))),
                  g(d=(5, 1), neck=-6, nod=-4, feet=still | g(nf=(7, -3)), tail=(5, .2), wings=g(nw=g(arm=3, fan=3), fw=g(arm=2))), g(d=(2, 1), neck=-2, nod=-1, feet=still | g(nf=(2, -2)), tail=(3, .3)), {}],
+        # he gathers it in his throat, head low, and heaves it up and out
+        "cast": [low(.6) | g(jaw=2), g(d=(-6, 3), pitch=3, neck=16, nod=14, jaw=5, glow=1, feet=still, tail=(8, .3), wings=g(nw=g(arm=6, fan=9), fw=g(arm=5))),
+                 g(d=(-8, 2), pitch=2, neck=20, nod=12, jaw=8, glow=1, feet=still, tail=(9, .4), wings=g(nw=g(arm=9, fan=12), fw=g(arm=7))), g(d=(-9, 2), pitch=1, neck=20, nod=8, jaw=12, glow=1, feet=still, tail=(10, .45), wings=g(nw=g(arm=11, fan=14), fw=g(arm=8))),
+                 g(d=(8, -3), neck=-18, nod=-20, jaw=26, glow=1, pitch=-4, feet=still, tail=(10, .8), wings=g(nw=g(arm=-6, fan=-8), fw=g(arm=-5))), g(d=(9, -4), neck=-22, nod=-22, jaw=28, glow=1, pitch=-4, feet=still, tail=(10, .9), wings=g(nw=g(arm=-3, fan=-4), fw=g(arm=-3))),
+                 g(d=(8, -3), neck=-20, nod=-20, jaw=22, glow=1, pitch=-4, feet=still, tail=(9, .0), wings=g(nw=g(arm=3, fan=3), fw=g(arm=2))), g(d=(5, -1), neck=-10, nod=-9, jaw=10, pitch=-2, feet=still, tail=(7, .1), wings=g(nw=g(arm=4, fan=5), fw=g(arm=3)))],
         "fall": fall,
         "rise": [down(1, 14, -1, 41, .34, 2), down(.92, 8, -4, 32, .26, 1) | g(jaw=4), down(.6, 0, -8, 18, .2) | g(jaw=6), down(.25, -8, -10, 4) | g(jaw=12),
                  g(d=(0, -2), neck=-20, nod=-18, jaw=20, pitch=-3, feet=still, tail=(9, .9), wings=g(nw=g(arm=14, fan=16), fw=g(arm=9))), g(d=(0, -1), neck=-14, nod=-12, jaw=16, pitch=-2, feet=still, tail=(8, 0.), wings=g(nw=g(arm=11, fan=12), fw=g(arm=7))),
@@ -197,6 +202,8 @@ def cinder():
         "idle": breathes(CINDER, 10, 3, 6, 1.6),
         "walk": walks(CINDER, 12, 10, 7, 3, 8, 2.4),
         "wind": [rear(.35), rear(.7) | g(jaw=4), rear(1) | g(jaw=8, glow=1), rear(1.08) | g(jaw=12, glow=1)],
+        # he draws his breath in, longer than for a ball of fire; `loop` is the beam
+        "cast": [rear(.5), rear(.9) | g(jaw=4, glow=1), rear(1.25) | g(jaw=9, glow=1), rear(1.35) | g(jaw=14, glow=1), spit(0, .9, 24)],
         "rest": [g(d=(3, 1), neck=14, nod=-14, jaw=6, feet=still, tail=(6, .9), wings=g(nw=g(arm=-3, fan=-4), fw=g(arm=-2))), g(d=(1, 1), neck=7, nod=-6, feet=still, tail=(4, .0)), g(neck=2, nod=-2, feet=still, tail=(2, .1)), {}],
         "fall": [g(d=(-3, -2), neck=-14, nod=-6, jaw=14, feet=still, wings=g(nw=g(arm=8, fan=10), fw=g(arm=6))), down(.12, -16, -4, -4) | g(jaw=18), down(.4, 14, -10, 14, .1) | g(jaw=12), down(.75, 44, -30, 32, .25) | g(jaw=8),
                  down(1.03, 78, -70, 46, .4, 1), down(.96, 68, -66, 42, .38, 1), down(1, 73, -67, 46, .42, 1) | g(shut=True), down(1, 74, -67, 48, .44, 1) | g(shut=True)],
@@ -206,6 +213,7 @@ def cinder():
     }
     for i, a in enumerate((-60, -30, 0, 30, 60)):
         clips["hit@%d" % i] = [spit(a, .8, 20), spit(a, 1, 24), spit(a, .86, 16)]
+        clips["loop@%d" % i] = [spit(a, .84, 24), spit(a, .8, 26)]
     return CINDER, clips, [CINDER.spot((31, 7), **clips["hit@%d" % i][0]) for i in range(5)]
 
 

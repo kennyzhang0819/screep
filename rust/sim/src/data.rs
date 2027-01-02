@@ -171,6 +171,10 @@ pub enum Spell {
     Tangle,
     Harpoon,
     FuseBomb,
+    Fissure,
+    Spiral,
+    Lobs,
+    Swathe,
 }
 
 /// The guns a side of rounds can set down.
@@ -270,6 +274,10 @@ pub struct Ability {
     pub most: f64,
     pub behind: bool, // its young land on whoever is farthest back
     pub spent: bool, // it costs its caster his life
+    pub tip: Option<(f64, f64)>, // where it leaves him, in tiles ahead and down
+    pub turns: f64,
+    pub first: f64, // seconds into the fight before anybody does it
+    pub arc: f64, // degrees
 }
 
 /// What a unit fights with, as it stands or in its mode. Only the numbers the rules here use.
@@ -736,6 +744,10 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         "harpoon" => (Spell::Harpoon, &["cd", "reach", "radius", "dmg", "stun", "hook", "speed"]),
         "fuse_bomb" => (Spell::FuseBomb, &["cd", "reach", "radius", "grow", "dmg", "share", "most", "time"]),
         "reveal" => (Spell::Reveal, &["cd", "reach", "radius", "more", "time"]),
+        "fissure" => (Spell::Fissure, &["cd", "reach", "radius", "dmg", "speed", "lands"]),
+        "spiral" => (Spell::Spiral, &["cd", "reach", "radius", "dmg", "time", "turns", "n", "lands"]),
+        "lobs" => (Spell::Lobs, &["cd", "reach", "radius", "dmg", "n", "fuse", "lands"]),
+        "swathe" => (Spell::Swathe, &["cd", "reach", "radius", "dmg", "time", "arc", "lands"]),
         x => return Err(format!("ability {x}")),
     };
     if let Some(k) = must.iter().find(|k| !a.d.contains_key(**k)) {
@@ -759,7 +771,19 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         Some(Some("ground")) => true,
         _ => return Err(format!("{name}.hits")),
     };
+    let tip = match a.get("tip").map(Value::as_array) {
+        None => None,
+        Some(Some(v)) => match v.iter().filter_map(Value::as_f64).collect::<Vec<f64>>()[..] {
+            [ahead, down] => Some((ahead, down)),
+            _ => return Err(format!("{name}.tip")),
+        },
+        _ => return Err(format!("{name}.tip")),
+    };
     let out = Ability {
+        tip,
+        turns: a.num("turns", 0.0)?,
+        first: a.num("first", 0.0)?,
+        arc: a.num("arc", 0.0)?,
         hurts: ["dmg", "sows"].iter().any(|k| a.d.contains_key(*k)) || gun.is_some_and(|g| !matches!(g, Gun::Repair | Gun::Barricade)),
         low,
         spell,
