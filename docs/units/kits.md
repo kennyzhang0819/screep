@@ -97,6 +97,7 @@ All have `reach`, `energy` and `cd`. How they end:
 - `like` of a unit: all of another's entry, with what this one says laid over it as a variant's is ([enemy-design.md](../enemy-design.md)).
 - `renews` trait: once, at this share of its health, the shields of all of its side are full again ([enemy-design.md](../enemy-design.md)).
 - `lands` of a `quake` or `nova`: seconds from the cast to the blow, at the place where it stood as it began. A stun does not stop it.
+- `fissure`, `spiral`, `lobs`, `swathe`: what bosses do from far off, in `sim/kit_wrath.gd` ([enemy-design.md](../enemy-design.md)).
 - `unbowed` trait: not turned, not eaten whole, not raised again. For bosses.
 - `sight` {radius, more} trait: bugs within the radius are `expose`d, and in a match those with stealth are detected.
 - `double`: two shots at one bug each time it fires.

@@ -71,7 +71,7 @@ Where one learns. A swarm: 8 bodies in the first round against about 7 of ours, 
 | `orc_boar` | Boar Rider | runs into the first it sees and stuns | 0.8, heavy | tusks and a mace, near | `charge` | a wall in front |
 | `orc_shaman` | Shaman | heals those round it | 0.45, light | small bolt, 5 | `mend`, 3 tiles round it | many hits on one; reaching it |
 | `orc_drum` | War Drum | an orc who beats a drum he carries before him: more Grunts come running, for 15 s | 0.75, heavy | none | `spawn`, 3 every 6 s | reaching it; splash |
-| `orc_warlord` | Warlord, **boss** | leads, hits groups, stomps | 1.5, heavy | great axe, 2.5, in a sweep | `leads`, `cleave`, `quake` | bonus vs heavy, units spread out |
+| `orc_warlord` | Warlord, **boss** | leads, hits groups, sends a line of rock spikes through them | 1.5, heavy | great axe, 2.5, in a sweep | `leads`, `cleave`, `fissure` | bonus vs heavy, units spread out |
 
 ### Desert, act 1: the tomb's guard
 
@@ -124,8 +124,8 @@ The Hermit (`sea_hermit`, then `sea_hermit_bare` once its shell breaks, by `next
 | `dragon_wyvern` | Wyvern | flyer whose scream makes units flee | 0.85, heavy | claws, near | `fear`, 3.5 tiles round it | anti-air; not all in one place |
 | `dragon_nest` | Egg Nest | sends Whelps until it is broken | 1.0, heavy, stands still | none | `building`, `spawn` | reach, flyers |
 | `dragon_horn` | Horned Drake | much health and much armor, hits groups | 1.0, heavy | horns, near | `armor`, `cleave` | big hits, bonus vs armored |
-| `dragon_near` | Slag, **boss** | walks in front; gets up again while Cinder stands | 1.7, heavy | jaws, 2.5, in a sweep | `twin`, `leads` | damage in two places |
-| `dragon_far` | Cinder, **boss** | throws fire at groups from behind; gets up again while Slag stands | 1.5, heavy | ball of fire, 6.5, splash | `twin` | |
+| `dragon_near` | Slag, **boss** | walks in front, lobs molten rock; gets up again while Cinder stands | 1.7, heavy | jaws, 2.5, in a sweep | `twin`, `leads`, `lobs` | damage in two places |
+| `dragon_far` | Cinder, **boss** | throws fire at groups from behind and sweeps a beam over them; gets up again while Slag stands | 1.5, heavy | ball of fire, 6.5, splash | `twin`, `swathe` | |
 
 Both dragons stay on the ground: a boss who flew would beat a town without anti-air for sure.
 
@@ -140,7 +140,6 @@ All in `sim/kit_bosses.gd`, and a rule of the unit's data, so any land can use a
 - **`next`:** where it falls, another form of it comes out. There may be several in a row. *Asks for strength that is left at the end.*
 - **`returns`** is no boss's: whoever has it gets up once by himself, after `time` seconds with the share `hp` of his health, and is then as dead as anybody.
 - **`unbowed`:** nobody takes control of a boss, eats it whole or raises it again, or the fight would be over before it is one, and a form eaten would have no next.
-
   **Nothing keeps a boss from attacking either, or moves it** (the owner, 2 January 2027: "immune to freeze effects or like effects that stop it from attacking"). It says so in its box. `check_steady` in `tests/zombies_check.gd` tries everybody who can do such a thing on every boss, and names a new unit that can and is not tried.
 
   | A boss ignores | Of |
@@ -151,6 +150,32 @@ All in `sim/kit_bosses.gd`, and a rule of the unit's data, so any land can use a
   | being lifted, pulled, dragged, thrown, led astray, eaten | Kite Bloom, Bloodsucker, Antlion, Raider, Sporecap, Mind Leech, Devourer |
 
   **What still works:** all their damage; slows (Sapper, oil, Canopy Ark); poison; less armor; marks that add damage; Tangle Lily's shared damage; taunts, as it goes on attacking; lost energy and shields. Whoever casts for himself does not count a boss for what only stops: no trap, web, scream or sleep for it alone, and no lift or hook on it; what deals damage too is still used on it.
+
+## What bosses do from far off
+
+The owner, on 2 January 2027: "make bosses also attack further ... not just always melee. each one needs to be a bit distinct." Each keeps his blow and has one attack of a shape of its own (`sim/kit_wrath.gd`, `rust/sim/src/wrath.rs`, drawn by `view/extras/wrath.gd`). The stomp they shared is gone; only the parked Lamp Hunter has it.
+
+| Boss | `name` | What one sees | Reach | Hits |
+|---|---|---|---|---|
+| Warlord | `fissure` | the axe goes up, cracks run out over the ground, the axe comes down and rock spikes follow the cracks | a line of 9 tiles from the axe | each once, and stuns |
+| Crawler | `spiral` | it stands up, drives both blades into the ground, and bone spikes turn outwards from there in two arms | 7 tiles round the blades | each once, and stuns briefly |
+| Slag | `lobs` | he gathers fire in his throat and heaves up to five lumps, each at a ring of its own | 14 tiles from him | everybody in the ring as it lands |
+| Cinder | `swathe` | he draws his breath in, the edge of the land he will burn is drawn, and a beam of fire sweeps over 80 degrees | 10 tiles from his mouth | each once, as the beam gets to him |
+
+- **Seen before it hurts:** `lands` seconds of wind-up in his pose (`cast`), in which he stands still. If he falls by then, nothing comes (nor if he is stopped, where a unit that is no boss has the attack). A beam stops with him at any time.
+- **What hurts is what is drawn,** in place and time: each spike as it comes up, each lump as it lands. `tip` is where axe, blades or mouth are in the picture, in tiles ahead of him and down: change it with the pose.
+- **Seen in a crowd:** the warning and the blow are both drawn over the bodies, each bright line in a dark one: split ground with the points of the spikes, a ring and a shadow round whoever a lump will hit, a flash on each whom the beam gets to. Judge it by stills of a crowded fight, on a phone too ([at 844x390](images/wrath-phone.png)).
+- **All of them hit flyers too,** so that no army is safe from a boss; the spikes are taller than flyers hover and are drawn over them.
+- **At the crowd:** the direction or the spots that catch the most, and not at all under three enemies, or a quarter of all that are left if that is fewer. `first` is how many seconds into the fight the first one may come, so that both dragons do not begin at once.
+- **Nothing stays behind:** no burning ground.
+- Their damage was taken out of the blow and the stomp, so that a boss is as hard as before. To see one: `tools/wrath_shot.gd`.
+
+Clips of the four lie beside these pictures (`wrath-*.mp4`).
+
+![The Warlord](images/wrath-fissure.png)
+![The Crawler](images/wrath-spiral.png)
+![Slag](images/wrath-lobs.png)
+![Cinder](images/wrath-swathe.png)
 
 Their health is a bar for each of them under the army's (`_draw_bosses` in `view/rounds_hud.gd`), in pieces for parts and forms.
 

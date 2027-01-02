@@ -370,6 +370,7 @@ impl Side {
                 let to = u.pos - self.ahead.mul(a.range.unwrap_or(0.0));
                 (u.hp < u.max_hp * self.r.HOP_AT && c.land.open(to.floor()) && !self.near(c, u.pos, 1.5).is_empty()).then_some(to)
             }
+            s if crate::wrath::wrathful(s) => self.plan(c, i, a).map(|_| u.pos),
             // Nobody has told them when, or casters.rs has.
             _ => None,
         }

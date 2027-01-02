@@ -284,7 +284,10 @@ func _put_down(h: Dictionary, to: int) -> bool:
 			_take([])
 			rebuild()
 			return true
-		return _sends.at != Vector2.INF and run.shift(h.plot, _sends.at)
+		if _sends.at == Vector2.INF or not run.shift(h.plot, _sends.at):
+			return false
+		_stand()
+		return true
 	var got := -1
 	match _sends.tone:
 		"swap":

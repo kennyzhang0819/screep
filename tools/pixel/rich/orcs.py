@@ -941,10 +941,11 @@ def lord_poses():
         "wind": [g(sway=-1, **raised, **wide), g(sway=1, **dict(raised, by=(-6, 1), haft=-54), **wide)],
         "hit": [g(by=(4, 0), tilt=3, haft=36, hand=(99, 26), slide=26, shrug=(1, -4), sway=-4, **wide), g(sway=6, **landed, **wide), g(sway=2, **dict(landed, by=(9, 7), haft=117), **wide)],
         "rest": [g(sway=-2, **dict(landed, by=(8, 5), tilt=9, haft=108, hand=(107, 74)), **wide), g(by=(5, 3), tilt=6, haft=93, hand=(104, 68), slide=38, sway=-1, **wide), g(by=(2, 1), tilt=3, haft=78, hand=(100, 63), slide=40)],
-        # the foot ahead goes up to his belly and comes down on the ground, all of him behind it
-        "cast": [g(by=(-3, 1), tilt=-3, far=(76, 88, 6), haft=62, hand=(94, 58)), g(by=(-7, 0), tilt=-6, far=(74, 76, -6), haft=54, hand=(91, 54), slide=38, sway=-2, near=(24, 96, -20)),
-                 g(by=(-9, -1), tilt=-9, far=(74, 66, -12), haft=48, hand=(89, 50), slide=36, sway=-3, gape=2, near=(24, 96, -20)), g(by=(-9, -1), tilt=-9, far=(75, 64, -18), haft=48, hand=(89, 50), slide=36, sway=-2, gape=2, near=(24, 96, -20)),
-                 g(by=(3, 5), tilt=6, haft=78, hand=(100, 68), sway=6, gape=2, far=(81, 93, 0)), g(by=(3, 7), tilt=6, haft=80, hand=(100, 70), sway=2, far=(81, 93, 0)), g(by=(2, 4), tilt=3, haft=74, hand=(99, 65), sway=-1, far=(80, 93, 0)), g(by=(0, 1))],
+        # the axe goes up as far as it will and comes down into the ground, all of him behind it
+        "cast": [g(by=(-3, 1), tilt=-6, haft=8, hand=(91, 30), slide=26, head=(0, 0, 3), sway=-2, **wide), g(by=(-5, 0), tilt=-9, haft=-36, hand=(74, 2), slide=15, shrug=(2, -6), head=(1, 0, 6), gape=2, sway=-2, **wide),
+                 g(sway=-2, gape=3, **dict(raised, by=(-7, 0), haft=-60), **wide), g(sway=-1, gape=3, **dict(raised, by=(-7, -1), haft=-63), **wide),
+                 g(sway=6, gape=3, **dict(landed, by=(11, 9), tilt=15, haft=120, hand=(111, 77)), **wide), g(sway=3, gape=2, **dict(landed, by=(11, 10), tilt=15, haft=123, hand=(111, 78)), **wide),
+                 g(sway=1, gape=2, **dict(landed, by=(11, 9), tilt=15, haft=120, hand=(111, 77)), **wide), g(sway=-2, **dict(landed, by=(8, 5), tilt=9, haft=108, hand=(107, 74)), **wide)],
         "call": [g(by=(-1, 3), haft=74, hand=(96, 64)), g(by=(-3, 0), tilt=-6, haft=24, hand=(95, 44), slide=28, head=(-1, 0, -6), gape=2, sway=-2),
                  g(by=(-4, -1), tilt=-9, haft=6, hand=(93, 32), slide=24, head=(-2, 0, -9), gape=3, sway=-2), g(by=(-4, 0), tilt=-9, haft=9, hand=(93, 33), slide=24, head=(-2, 0, -9), gape=3, sway=-1),
                  g(by=(-4, -1), tilt=-9, haft=3, hand=(93, 31), slide=24, head=(-2, 0, -9), gape=3), g(by=(-4, 0), tilt=-9, haft=9, hand=(93, 33), slide=24, head=(-2, 0, -9), gape=3, sway=-1), g(by=(-2, 1), tilt=-3, haft=45, hand=(96, 52), slide=36)],

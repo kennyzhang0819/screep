@@ -38,7 +38,7 @@ The other five heroes are the same.
 
 `python3 tools/lab/banners.py` plays whole runs by scripted players who shop by tier and a taste, place by what a unit does, and in each round have three armies to choose from, in half a minute; `--tune` finds the strengths. `--grid` has the same kind of player in the run with a grid.
 
-On 2 January 2027, with bosses whom nothing stops, the best of three armies in each round: 50% of 64 runs without merging (seed 7), and 56% of 32 with groups that grow, measured before units pushed each other. By a player who takes the first army that comes to his mind it was some 15% before those bosses, and with the grid, by its own scripted player, 21% with the best of three (seed 5), since he knows less than those of `answers.py`.
+On 2 January 2027, with bosses who attack from far off, the best of three armies in each round: 53% of 64 runs without merging and 62% of 32 with groups that grow (seed 7). The bosses are the hardest: rounds 5, 10 and 15 are won 67, 71 and 79% of the times they are fought. By a player who takes the first army that comes to his mind it was some 15% before their attacks, and with the grid, by its own scripted player, 21% with the best of three (seed 5), since he knows less than those of `answers.py`.
 
 **How much the place matters:** the armies of 48 players in six rounds from 4 to 14, 288 fights, each in six orders (as the player puts them, turned round, in a corner, spread wide, all at the back, in two wings): a quarter of them hang on the order, the rest are won or lost in every one. No order is the best: each won 38 to 44%. So a place matters against this army here, not as a rule to learn.
 
