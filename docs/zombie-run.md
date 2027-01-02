@@ -60,22 +60,22 @@ After each win three units of one kind that stood in the army he has beaten, for
 | Forest | Boar Rider | 2 | 2, 6, 12 | 570 | 32 | 720, 42 |
 | Forest | Shaman | 2 | 2, 6, 12 | 230 | 18 | 260, 12 |
 | Forest | War Drum | 3 | 1, 3, 6 | 660 | none | 900, none |
-| Autumn | Zombie | 2 | 4, 12, 24 | 170 | 13 | 240, 16 |
-| Autumn | Slinger | 2 | 3, 9, 18 | 75 | 30 | 110, 32 |
-| Autumn | Bloater | 3 | 3, 9, 18 | 220 | explodes for 115 | 275, explodes for 95 |
-| Autumn | Ghoul | 3 | 3, 9, 18 | 115 | 17 | 180, 22 |
-| Autumn | Brute | 4 | 2, 6, 12 | 590 | 38 | 1170, 65 |
-| Autumn | Hurler | 5 | 1, 3, 6 | 1700 | 115 | 6500, 162 |
-| Inferno | Drake | 4 | 1, 3, 6 | 1950 | 28 | 21500, 109 |
-| Inferno | Wyvern | 4 | 2, 6, 12 | 440 | 28 | 9500, 190 |
-| Inferno | Horned Drake | 5 | 1, 3, 6 | 3200 | 140 | 21500, 276 |
+| Autumn | Zombie | 2 | 4, 12, 24 | 210 | 16 | 240, 16 |
+| Autumn | Slinger | 2 | 3, 9, 18 | 90 | 36 | 110, 32 |
+| Autumn | Bloater | 3 | 3, 9, 18 | 270 | explodes for 160 | 275, explodes for 95 |
+| Autumn | Ghoul | 3 | 3, 9, 18 | 145 | 21 | 180, 22 |
+| Autumn | Brute | 4 | 2, 6, 12 | 740 | 48 | 1170, 65 |
+| Autumn | Hurler | 5 | 1, 3, 6 | 2100 | 140 | 6500, 162 |
+| Inferno | Drake | 4 | 1, 3, 6 | 2700 | 38 | 21500, 109 |
+| Inferno | Wyvern | 4 | 2, 6, 12 | 700 | 45 | 9500, 190 |
+| Inferno | Horned Drake | 5 | 1, 3, 6 | 4700 | 205 | 21500, 276 |
 
 A Shaman of ours heals for 90, the enemy's for 50. The level of a unit adds 10 and 20% to health and damage, as it does for everybody.
 
 - **Nobody steals** a boss, the Egg Nest (it stands still, and would never leave its plot), nor whom others bring along: the Whelps.
 - **Whom they call is ours too:** the War Drum's Grunts and the Hurler's Zombies are `stolen_` ones.
 - **A new enemy in a land that is played** needs such an entry, or `tests/zombies_check.gd` names it.
-- **How they are weighed:** `python3 tools/lab/loot.py` puts two houses of each kind into towns of the lab's players, in place of two others, and has all of them fight the same armies. They are to do about as well as the units of their tier in the shop of the Humans. Run it again after a change to them.
+- **How they are weighed:** `python3 tools/lab/loot.py` puts two houses of each kind into towns of the lab's players, in place of two others, and has all of them fight the same armies. None is to be better than the best of its tier in the shop of the Humans. Run it again after a change to them.
 - **Who is whose** shows by the side he stands on, the way he looks and the colour of his health bar, as in Versus when both play one faction.
 
 [After a theft](images/night-agent-shop.png), [orcs](images/night-agent-orcs.png), [zombies](images/night-agent-zombies.png) and [dragons](images/night-agent-dragons.png) fighting for him.
@@ -146,11 +146,10 @@ By hero: The Architect and The Stoker 54%, Brood Matron and Grease Monk 44%, Cop
 
 The shop is all open from round 12 and the board is full from round 9; from there on only merging adds strength, and it adds a lot: towns of round 10 beat the wall of Brutes of round 8 in 4 of 5 fights and those of round 12 in all, while hardly one of round 8 does. An army has at most 120 bodies, so from round 11 on it takes heavy ones, not more of them.
 
-**Night Agent since he steals from the enemy** (2 January 2027, `answers.py --of 3`): 25% of 72 runs won before (seeds 5, 6 and 7: 17, 29, 29), 47% of 96 now (47, 47, 47). The lab's thief goes through his run fight by fight, as what he is offered hangs on whom he has beaten; the others still shop for a whole run at once. Two units for a win instead of three left him at 20 to 25%, and with units 5% stronger than now he won 61%.
+**Night Agent since he steals from the enemy** (2 January 2027, `answers.py --of 3`, seeds 5, 6 and 7): on nine plots and with the level above he won 6% of his runs by the rule of before, and wins 46% of 96 now (47, 56, 34), in the middle of the eight. On twelve plots, before the bosses attacked from far off, it was 25 and 47%. The lab's thief goes through his run fight by fight, as what he is offered hangs on whom he has beaten; the others still shop for a whole run at once.
 
-With the bosses that attack from far off, which came in later that day, every hero of the Humans wins less: against Slag and Cinder in round 15 their towns win 18 to 35% of fights, all heroes together 48 to 60%. So he wins 26% of 96 runs there (25, 38, 16), and 12% of 72 by the rule of before (8, 8, 21), beside The Marshal at 21 and Grease Monk at 25%. He is left at the worth of the units in the shop, as it is that round that has to be set anew and not he.
-
-On nine plots, which came after that, the level of the armies has still to be set: all heroes together win 18 to 26% there (seeds 5, 6 and 7, lessons learned anew), he 4 to 8%, The Marshal 4 to 12% and Grease Monk 0 to 8%. Measure him again once it is, and turn `steals` or the numbers in `zombies.stolen.json` only if he is then apart from the other Humans.
+- **Three units for a win,** which are a level 2 at once. With two he won 20 to 25%.
+- **Orcs are worth what the shop has in their tiers, zombies a little more, dragons as much as the better units of tier 4 and 5** (`loot.py`: 10 to 16 points over the mean; the Battle Bus has 29). With dragons at the mean he won 28% and lost nearly all runs to Slag and Cinder in round 15: dragons come to him late and never get far in merging.
 
 ## Not in it yet
 

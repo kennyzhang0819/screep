@@ -1,6 +1,6 @@
 """What the units are worth that Night Agent steals from the armies of Start (data/squad/packs/zombies.stolen.json), beside those one can buy: in towns of the lab's
 players, two houses are changed for two of each kind in turn, at level 2, and all of these fight the same army or town. The aim is that a stolen kind does
-about as well as the units of its tier in the shop of the Humans, scouts aside.
+about as well as the units of its tier in the shop of the Humans, scouts aside, and never better than the best of them.
 
     python3 tools/lab/loot.py [--towns 48] [--seed 5] [--draft]      after tools/lab/zombies.py with the same seed, whose lessons it uses"""
 import argparse, json, os, random, statistics
