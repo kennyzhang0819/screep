@@ -10,13 +10,13 @@ Start on the title page: a run against fifteen armies of zombies in three acts, 
 - **The next army stands on its side of the land while one shops,** alive, every unit where it will stand as the fight begins. Whatever one does in the shop, nobody over there stirs: his plots have the same numbers as ours, so what moves a house (`_moved_with` in `view/rounds_view.gd`) asks whose a body is. A press on somebody over there opens the box with his numbers and a plain line on what he does.
 - **Three lives.** A lost fight costs one, and so does a draw. Then there is another turn in the shop, with the copper of a round, growth and step towards the next tier, and the same army waits.
 - **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round (as are the lands), apart from the luck of the shop. The same seed is the same run.
-- **At the top** are the name of the land and five pips for its rounds with a skull on the boss; the word act is never on screen, nor how many rounds there are in all. The lives of the whole run are hearts at the top right. Versus shows its wins five at a time and its lives as hearts too.
+- **At the top** are the name of the land and five pips for its rounds with a skull on the boss; the word act is never on screen, nor how many rounds there are in all. Nothing there tells of the enemies: one sees them over the land. The lives of the whole run are hearts at the top right. Versus shows its wins five at a time and its lives as hearts too.
 - **Every hero has his rule here too,** and none of them asks who the enemy was: Night Agent steals from other heroes, never from the zombies.
 - **Nothing is shared with Versus:** no town of a zombie run is kept for others to meet, `Rounds.fair` turns down an army of zombies, and the best run of a hero is written down under a name of its own (`best_key` in `view/rounds_view.gd`).
 
 ## The zombies
 
-They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack of their own, `data/squad/packs/zombies.json`, which no shop has. What they do is made of traits that other units have too, so nothing about them is new in the rules, nor in the port in Rust.
+They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack of their own, `data/squad/packs/zombies.json`, which no shop has. What they do is made of traits that other units have too. One is their own: all but the Bloater, the Gravecaller and the bosses get up again once, 2.5 s after they fell and with half their health (`returns`, [enemy-design.md](enemy-design.md)).
 
 | Unit | What it does | Made of | What answers it |
 |---|---|---|---|
@@ -27,7 +27,7 @@ They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack 
 | Seer | detects your units near it, which take 35% more damage | `sight` | kill it first |
 | Ghoul | fast flyer | `air` | whoever can hit flyers |
 | Lurker | stealth, few heavy hits | `hidden` | units that detect it, spells |
-| Gravecaller | revives its allies, once each | `revive` | kill it first |
+| Gravecaller | revives its allies, once each; only in the old armies of the ocean | `revive` | kill it first |
 | Brute | tough, armored, hits groups | `armor`, `cleave`, 1.9 tiles of reach | big hits, bonus vs armored |
 | Hulk | a giant with more of all that | `armor`, `cleave`, `stride`, 2.5 tiles of reach | bonus vs armored, attackers from afar |
 | Crawler | the boss, `zombie_gravemaw` in code: a bigger giant that stomps and keeps spawning Zombies | `spawn`, `quake`, `stride`, `leads`, 2.8 tiles of reach | |
@@ -78,6 +78,13 @@ python3 tools/lab/zombies.py            # whole runs by three of the lab's playe
 It says which share of runs is won, where they end, how every army does the first time it is met, and all of it by hero. What was aimed at with it: a player who merges wins 40 to 55% of runs, one who spreads or buys at random clearly less, every hero can win, nearly everybody wins the first two rounds, and no round ends most runs, though the boss may be the hardest. **None of these players looks at the army that waits,** so a person who does should do better.
 
 **Those players never look at the army that waits, so what is even for them is too easy for a person** (the owner found so on 2027-01-01). The level is now set with `python3 tools/lab/answers.py`: a player who has three towns to choose from in each round and takes one that wins. The aim is that he wins about half of his runs, and that the bosses (rounds 5, 10 and 15) are the hardest. Before the enemies were made stronger he won 88% of them, and half of his runs without losing a life; now 47 to 55%, and hardly any without. The blind player who merges wins about 6%.
+
+With the plain factions ([enemy-design.md](enemy-design.md)), on 2 January 2027, 256 runs for each of two seeds (5 and 6), the same players before and after: he won 53 and 41% of runs before and wins 59 and 44% now. Another crowd of players moves it by 15 points, so hold a change against the same seeds.
+
+| Fights won, percent | 1 | 2 | 3 | 4 | **5** | 6 | 7 | 8 | 9 | **10** | 11 | 12 | 13 | 14 | **15** |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| With the rules of before | 100 | 99 | 93 | 88 | 68 | 82 | 93 | 81 | 85 | 66 | 92 | 83 | 88 | 86 | 73 |
+| Now | 100 | 100 | 96 | 87 | 69 | 87 | 91 | 86 | 92 | 61 | 93 | 85 | 86 | 85 | 73 |
 
 It is set with who comes and how many, in the armies; the player's units stay as they are. After a change to the balance of units or to the shop, run it again.
 

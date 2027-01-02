@@ -59,22 +59,30 @@ static func over(lain: float, left: float) -> float:
 	return minf(pow(minf(1.0, lain / FALL), 2.0), smoothstep(0.0, 1.0, minf(1.0, left / RISE)))
 
 
-func draw_floor(ci: CanvasItem) -> void:
+## On the ground while he lies there, but over everybody while he falls and gets up, or nobody would see it in a crowd.
+func _draw(ci: CanvasItem, flat: bool) -> void:
 	for h: Dictionary in _lying():
 		var k := over(h.time - h.t, h.t)
+		if (k >= 1.0) != flat:
+			continue
 		var back := 1.0 if Rich.left(h.face) else -1.0
 		var d := Rich.dims(h.kind)
 		var foot: Vector2 = v.px(h.pos) - Vector2(0, v.rise(h)) + Vector2(0, d.y * 0.5)
 		# He turns about his feet, which slide, so that the middle of him lies where he fell.
 		var at := Pix.snap(foot + Vector2(-back * d.y * 0.4, -d.x * 0.2) * k)
-		Pix.oval(ci, foot + Vector2(0, -2 * T), lerpf(d.x * 0.3, d.y * 0.42, k), 4 * T, Color(0, 0, 0, 0.3))
+		if flat:
+			Pix.oval(ci, foot + Vector2(0, -2 * T), d.y * 0.42, 4 * T, Color(0, 0, 0, 0.3))
 		ci.draw_set_transform_matrix(v.fx.base * Transform2D(back * k * PI / 2.0, at))
 		Rich.draw(ci, h.kind, "idle", 0, Vector2(0, -d.y * 0.5), Rich.left(h.face), v.fx.base, Color.WHITE.lerp(PALE, k))
 		ci.draw_set_transform_matrix(v.fx.base)
 
 
-func draw_over(_ci: CanvasItem) -> void:
-	pass
+func draw_floor(ci: CanvasItem) -> void:
+	_draw(ci, true)
+
+
+func draw_over(ci: CanvasItem) -> void:
+	_draw(ci, false)
 
 
 func draw_zone(_ci: CanvasItem, _z: Dictionary) -> bool:

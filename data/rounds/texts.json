@@ -925,7 +925,7 @@
 			"says": "{range} range. Temporary."
 		},
 		"zombie": {
-			"says": "Comes in numbers. Gets up again once.",
+			"says": "Comes in numbers. Extra damage vs light. Gets up again once.",
 			"tips": {
 				"Ability": "{passive.returns.time} s after it dies it gets up again with {passive.returns.hp%} health, once."
 			}

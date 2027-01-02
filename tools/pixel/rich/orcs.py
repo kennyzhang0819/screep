@@ -975,7 +975,7 @@ KINDS = {
 
 
 def sight(c):
-    """The middle of an orc's eye: where he burns when he is wild (view/extras/orcs.gd)."""
+    """The middle of an orc's eye (`Rich.eye`)."""
     lit = [q for q, v in c.px.items() if isinstance(v, tuple) and v[0] == EYE]
     if not lit:
         return None
