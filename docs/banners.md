@@ -14,7 +14,7 @@ An experiment on the branch `claude/banners`, to be played beside the game, whic
 - **Only a banner takes what is dropped on it,** and it grows and has a rim in the colour of the arrow: somebody from the shop feeds who eats (+30%), or, with nine groups, takes the place of that group, which is sold: then the banner already shows him, and what the old one brings. Anywhere else one only comes to stand among the others. Selling is on its own button, as ever.
 - **Nine groups** at most, counted at the top.
 - **The fight** starts from just there, with the rules of rounds: all march straight ahead in step until the first of them meet somebody, then each goes for whoever is nearest. So who stands at the rim comes round the flank, and who stands at the back comes later.
-- **The enemy** has the armies of the grid, each column of them as groups in a line. Where the line would be longer than the field, two groups of a kind are one.
+- **The enemy** has the same armies as with the grid, but each is drawn up in its own way (see "How the enemy stands").
 
 ## What an army grows by
 
@@ -35,11 +35,25 @@ Nine groups are bought by round 3 or 4, and from then on it is by better tiers i
 
 The other five heroes are the same.
 
+## How the enemy stands
+
+Each of the thirty armies of the three lands has places of its own, written by hand in `data/rounds/banners.armies.json`: a list of groups `[who, x, y, shape]`, who as in `zombies.json` (`KIND HOW_MANY LEVEL`), x and y the middle of the group in tiles as the left side has them, a larger x nearer the front. Who is in an army is as on main, and a test holds the two against each other; only the places are new. An army that is added to `zombies.json` needs its places here, or the run stops at it.
+
+- **Orcs** are a wide, ragged horde, and no two of them alike: a hole in the middle with two wings in front, a crescent whose horns reach round the sides, one strong wing of boars, a wedge of boars that runs ahead, two drums behind a mob.
+- **Zombies** come in loose packs with the slow in front: bloaters as bait, a brute wall with slingers behind each gap, ten brutes on one wing, hulks on their own with a pack between them.
+- **Dragons** are few and far apart: an open jaw, a slant, a ring, and at the end a dragon ahead of his own with the other in the far corner.
+
+![All thirty, the front to the right](images/banners-armies.png)
+
+A shape is where the units of a group stand: `line`, `wedge` (tip in front), `arc` (horns in front), `ragged` (wide, and nobody in line) and `pack`. Who would stand in somebody is moved off, the lighter one further, and nobody leaves `THEIRS`, whose front is where the front of the grid was. How many come grows with `strength`, so a place says where the middle is, not the edge. **The pictures are larger than the bodies:** two dragons or hulks need six tiles between them across or four down, or they are drawn over each other.
+
+![In the game](images/banners-formations.png)
+
 ## How hard it is
 
 `python3 tools/lab/banners.py` plays whole runs by scripted players who shop by tier and a taste, place by what a unit does, and in each round have three armies to choose from, in half a minute; `--tune` finds the strengths. `--grid` has the same kind of player in the run with a grid.
 
-On 2 January 2027, with the armies and the thief of the game with nine plots, the best of three armies in each round: 55% of 64 runs without merging and 56% of 32 with groups that grow (seed 7). Rounds 5 and 15 are the hardest, won 69 and 71% of the times they are fought. By a player who takes the first army that comes to his mind it was some 15% before their attacks, and with the grid, by its own scripted player, 21% with the best of three (seed 5), since he knows less than those of `answers.py`.
+On 2 January 2027, with the enemies in formations of their own, the best of three armies in each round: 55% of 128 runs without merging (47% with seed 7, 62% with seed 5) and 50% of 32 with groups that grow (seed 7). Rounds 5, 10 and 15 are the hardest, won 70, 70 and 71% of the times they are fought, the others 83% and more. With the strengths of before the formations it was 67%. `--tune` finds them too low after round 5, as it has half of its players a turn late there, so they were set by whole runs. Of the two armies of round 15 that with the Wyverns is the harder one (52% against 85%, seed 7). With the grid, by its own scripted player, it was 21% with the best of three (seed 5), since he knows less than those of `answers.py`.
 
 **By hero,** 16 runs each (seed 21), percent of runs won, before the Night Agent stole from the army he had beaten and before the armies of nine plots: he won 38% of 8 runs afterwards, The Architect 62%; the others are not measured again with enough runs to say. The middle columns are trials in copies of the game and not in it:
 
@@ -56,7 +70,7 @@ On 2 January 2027, with the armies and the thief of the game with nine plots, th
 
 With 16 runs a hero may be 25 points off. What is sure all the same: a rule that only saves copper is worth nothing here, for nine groups are bought by round 4 and copper cannot make an army larger after that. And the factions are not even: without any rule Beasts win about half, Plants a quarter, Humans hardly any.
 
-**How much the place matters:** the armies of 48 players in six rounds from 4 to 14, 288 fights, each in six orders (as the player puts them, turned round, in a corner, spread wide, all at the back, in two wings): a quarter of them hang on the order, the rest are won or lost in every one. No order is the best: each won 38 to 44%. So a place matters against this army here, not as a rule to learn.
+**How much the place matters:** the armies of 48 players in six rounds from 4 to 14 against both armies of each, 576 fights, each in six orders (as the player puts them, turned round, in a corner, spread wide, all at the back, in two wings): 29% of them hang on the order, the rest are won or lost in every one. Against the same armies in lines, as they stood before, it was 27%, so the formations look different but do not make placing decide more. The orders won 40 to 52%, all in one corner the most. Every player used the same six orders whatever he saw: what somebody gains who answers the army in front of him is not measured.
 
 **Speed:** a fight of 84 units takes the library 0.16 ms a tick and the scripts 4 ms, of the 33 there are.
 
@@ -98,6 +112,7 @@ It costs 1 to 7 ms once as a group is let go, 16 with all nine on one spot, and 
 |---|---|
 | `sim/banners.gd` | the run: `sim/zombies.gd` with places for plots |
 | `data/rounds/banners.json` | what heroes do here instead, and the strengths |
+| `data/rounds/banners.armies.json` | where the groups of each army stand, and in what shape |
 | `at`, `spots`, `lines`, `bulk` of a house | in a town: where it was put and each of its units is (tiles), in how many lines, how much stronger. `sim/clash_side.gd` and `rust/` know them, so the library plays these fights |
 | `view/banners_view.gd`, `banners_hud.gd` | the screen, on top of that of rounds |
 | `tests/banners_check.gd` | `-- part=rules`, `view` |

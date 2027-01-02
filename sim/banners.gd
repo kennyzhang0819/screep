@@ -10,13 +10,14 @@ const GROUPS := 9
 const PARTS := 2 # times as many units in a group as a house of the grid sends: nothing merges, and groups are to be groups
 const MOST := 3 # times one can buy a kind for one group that `swells`
 const FIELD := Rect2(4.5, 4.5, 14.5, 18.0) # where groups may stand: short of the middle, which is at 21
-const GAP := 0.3 # tiles between two groups of an enemy
 const CLOSE_BY := 1.5 # tiles between two groups at most that count as near each other
 const IN_LINE := 0.8 # tiles groups may be off and still be in line, and
 const LINE := 3 # how many make one
 const COLUMNS := [6.5, 11.5, 16.5] # how far in front somebody is put who is not told where: guns, others, walls
 
 static var EXTRA: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/banners.json")) # what heroes do here instead, and how strong the army of every round is
+static var ARMIES: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/banners.armies.json")) # the armies by name, each a list of groups: [who as in zombies.json, x, y, shape]
+static var _hosts := {} # armies that were drawn up before
 static var swells := false # the other way to play: for the view, tests and tools to set before a run
 
 const DT := 1.0 / D.TICK_HZ
@@ -406,61 +407,101 @@ static func strength_of(n: int) -> float:
 
 
 func ahead() -> Dictionary:
-	return spread(super(), strength_of(stage()))
+	return host(stage(), picks[stage() - 1], acts, strength_of(stage()))
 
 
-## An army of the grid in groups with banners: every column of it is one in line, each group as far from the next as they are large, and where a
-## column is longer than the field two of a kind in it are one. `strength` is
-## how many more of them come, and where they cannot be parted, how much stronger they are.
-static func spread(town: Dictionary, strength := 1.0) -> Dictionary:
-	var out := town.duplicate(true)
-	for h: Dictionary in out.houses:
-		var n: int = maxi(1, roundi(h.n * strength)) if h.n > 2 else h.n
-		if h.n * strength != n:
-			h["bulk"] = h.n * strength / n
-		h.n = n
-	var rear := INF # of the column before
-	for c in range(R.COLS - 1, -1, -1):
-		var col: Array = out.houses.filter(func(h: Dictionary) -> bool: return int(h.plot) / R.ROWS == c)
-		while _long(col) > FIELD.size.y and _join(col):
-			pass
-		var ys: Array = []
-		for k in col.size():
-			var y: float = R.plot_at(col[k].plot)[1]
-			if k > 0:
-				y = maxf(y, ys[k - 1] + half_of(col[k - 1].makes, col[k - 1].n).y + half_of(col[k].makes, col[k].n).y + 2.0 * GAP)
-			ys.append(y)
-		if ys.is_empty():
-			continue
-		var off := 0.0 # back to where the middle of them was
-		for k in col.size():
-			off += (R.plot_at(col[k].plot)[1] - ys[k]) / col.size()
-		off = clampf(off, FIELD.position.y + half_of(col[0].makes, col[0].n).y - ys[0], maxf(FIELD.position.y + half_of(col[0].makes, col[0].n).y - ys[0], FIELD.end.y - half_of(col[-1].makes, col[-1].n).y - ys[-1]))
-		var deep: float = col.map(func(h: Dictionary) -> float: return half_of(h.makes, h.n).x).max()
-		var x: float = minf(R.plot_at(col[0].plot)[0], rear - GAP - deep)
-		rear = x - deep
-		for k in col.size():
-			col[k]["at"] = [snappedf(x, 0.01), snappedf(ys[k] + off, 0.01)]
-	out.houses = out.houses.filter(func(h: Dictionary) -> bool: return h.n > 0)
-	return out
+const THEIRS := Rect2(1.5, 2.5, 17.0, 22.0) # where an enemy may stand, with all of its body
+const ROOMY := 1.06 # how far apart two of them stand at least, in the sum of their radii
+const LOOSE := {"line": 1.15, "wedge": 1.2, "arc": 1.2, "ragged": 1.35, "pack": 1.3} # how far neighbours of a shape stand apart, in their width
+
+## Army `i` of a stage as it stands here: with groups, places and shapes of its own, none of them from a grid. `strength` is how many more of
+## them come, and where they cannot be parted, how much stronger they are.
+static func host(n: int, i: int, of: Array, strength := 1.0) -> Dictionary:
+	var key := [n, i, of, strength]
+	if not _hosts.has(key):
+		_hosts[key] = _drawn_up(army(n, i, of), ARMIES[armies(n, of)[i].name], strength)
+	return _hosts[key].duplicate(true)
 
 
-static func _long(col: Array) -> float:
-	return col.reduce(func(sum: float, h: Dictionary) -> float: return sum + half_of(h.makes, h.n).y * 2.0 + 2.0 * GAP, -2.0 * GAP)
+static func _drawn_up(town: Dictionary, groups: Array, strength: float) -> Dictionary:
+	var all: Array = [] # [group, where, radius, in the air]
+	town.houses = []
+	for g: Array in groups:
+		var words: PackedStringArray = g[0].split(" ")
+		var some := int(words[1])
+		var n: int = maxi(1, roundi(some * strength)) if some > 2 else some
+		var h := {"plot": town.houses.size(), "kind": words[0], "makes": words[0], "level": int(words[2]) if words.size() > 2 else 1, "n": n}
+		if some * strength != n:
+			h["bulk"] = some * strength / n
+		var stats: Dictionary = D.stats(h.makes)
+		var its := shaped(g[3], n, stats.r, town.houses.size())
+		var box: Rect2 = its.reduce(func(sum: Rect2, off: Vector2) -> Rect2: return sum.expand(off), Rect2()).grow(stats.r)
+		var at := Vector2(g[1], g[2]).clamp(THEIRS.position - box.position, (THEIRS.end - box.end).max(THEIRS.position - box.position)) # a large one is moved in
+		for off: Vector2 in its:
+			all.append([h.plot, at + off, stats.r, stats.get("air", false)])
+		town.houses.append(h)
+	_apart(all)
+	for h: Dictionary in town.houses:
+		var its := all.filter(func(b: Array) -> bool: return b[0] == h.plot).map(func(b: Array) -> Vector2: return b[1])
+		var mid: Vector2 = its.reduce(func(sum: Vector2, at: Vector2) -> Vector2: return sum + at, Vector2.ZERO) / its.size()
+		h["at"] = [snappedf(mid.x, 0.01), snappedf(mid.y, 0.01)]
+		h["spots"] = its.map(func(at: Vector2) -> Array: return [snappedf(at.x, 0.01), snappedf(at.y, 0.01)])
+	return town
 
 
-## Two neighbours of a kind in a column become one group, the two smallest. False if no two are alike. The one that is gone has nobody left.
-static func _join(col: Array) -> bool:
-	var at := -1
-	for k in col.size() - 1:
-		if col[k].makes == col[k + 1].makes and col[k].level == col[k + 1].level and (at < 0 or col[k].n + col[k + 1].n < col[at].n + col[at + 1].n):
-			at = k
-	if at < 0:
-		return false
-	col[at].n += col[at + 1].n
-	col[at + 1].n = 0
-	col.remove_at(at + 1)
-	return true
+## Where `n` units of radius `r` stand round the middle of their group, front to the right: a "line" abreast, a "wedge" with its tip in front, an "arc" whose
+## horns reach forward, a "ragged" crowd much wider than deep, or a loose "pack". `salt` has no two groups stray alike.
+static func shaped(shape: String, n: int, r: float, salt := 0) -> Array:
+	var out: Array = []
+	var step: float = r * 2.0 * LOOSE[shape]
+	var wide: int = {"line": 9, "arc": 11, "ragged": maxi(3, ceili(sqrt(n * 3.5)))}.get(shape, 1)
+	for k in n:
+		var at := Vector2.ZERO
+		match shape:
+			"pack":
+				at = Vector2.from_angle(k * 2.4 + salt) * step * 0.56 * sqrt(k) * Vector2(0.9, 1.1)
+			"wedge": # 1, 2, 3 and so on behind each other
+				var row := int((sqrt(8.0 * k + 1.0) - 1.0) / 2.0)
+				at = Vector2(-row * 0.85, k - row * (row + 1) / 2.0 - row / 2.0) * step
+			_:
+				var rank := k / wide
+				var files := mini(wide, n - rank * wide)
+				at = Vector2(-rank, k % wide - (files - 1) / 2.0) * step
+				if shape == "arc":
+					at.x += pow(absf(at.y) / step, 2.0) * step * 0.09
+		if shape in ["pack", "ragged"]:
+			var stray := 0.5 if shape == "ragged" else 0.25
+			at += Vector2(_stray(k, salt), _stray(k + 50, salt)) * step * stray * Vector2(1.5, 1.0)
+		out.append(at)
+	var mid: Vector2 = out.reduce(func(sum: Vector2, at: Vector2) -> Vector2: return sum + at, Vector2.ZERO) / n
+	return out.map(func(at: Vector2) -> Vector2: return at - mid)
+
+
+## -0.5 to 0.5, always the same for the same.
+static func _stray(k: int, salt: int) -> float:
+	return ((k * 7919 + salt * 104729 + 13) % 97) / 96.0 - 0.5
+
+
+## Who stands in somebody is moved off, the lighter one further, and all stay on their side.
+static func _apart(all: Array) -> void:
+	for turn in 60:
+		var still := true
+		for a in all.size():
+			for b in a:
+				var least: float = (all[a][2] + all[b][2]) * ROOMY
+				var way: Vector2 = all[b][1] - all[a][1]
+				if all[a][3] != all[b][3] or way.length_squared() >= least * least:
+					continue
+				still = false
+				var far := way.length()
+				way = way / far if far > 0.01 else Vector2.DOWN
+				var mine: float = pow(all[b][2], 2.0) / (pow(all[a][2], 2.0) + pow(all[b][2], 2.0))
+				all[a][1] -= way * (least - far + 0.01) * mine
+				all[b][1] += way * (least - far + 0.01) * (1.0 - mine)
+		for b: Array in all:
+			b[1] = b[1].clamp(THEIRS.position + Vector2.ONE * b[2], THEIRS.end - Vector2.ONE * b[2])
+		if still:
+			break
 
 
 # --- what a place would do ---

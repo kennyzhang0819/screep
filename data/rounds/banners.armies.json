@@ -1,0 +1,228 @@
+{
+	"Grunts": [
+		["orc_grunt 3", 15, 7.5, "ragged"],
+		["orc_grunt 2", 12, 13.5, "ragged"],
+		["orc_grunt 3", 15, 19.5, "ragged"]
+	],
+	"Grunts and Spears": [
+		["orc_grunt 4", 15.5, 17, "wedge"],
+		["orc_grunt 2", 12, 10, "ragged"],
+		["orc_spear 2", 8.5, 7, "line"]
+	],
+	"Spears behind Grunts": [
+		["orc_grunt 8", 15, 13.5, "arc"],
+		["orc_grunt 6", 12.5, 6.5, "ragged"],
+		["orc_grunt 6", 12.5, 20.5, "ragged"],
+		["orc_spear 2", 9, 10.5, "line"],
+		["orc_spear 2", 9, 16.5, "line"]
+	],
+	"Boar Riders": [
+		["orc_boar 3", 15, 20, "wedge"],
+		["orc_boar 1", 14.5, 6, "line"],
+		["orc_grunt 10", 12.5, 13, "ragged"],
+		["orc_grunt 6", 9, 8, "ragged"]
+	],
+	"Shamans behind Grunts": [
+		["orc_grunt 14", 11.5, 13.5, "ragged"],
+		["orc_grunt 15", 15, 7, "pack"],
+		["orc_grunt 15", 15, 20, "pack"],
+		["orc_shaman 2", 8.5, 11, "line"],
+		["orc_shaman 2", 8.5, 16, "line"],
+		["orc_spear 3", 6.5, 6.5, "line"],
+		["orc_spear 3", 6.5, 20.5, "line"]
+	],
+	"Boars before Spears": [
+		["orc_boar 4", 15.5, 13.5, "wedge"],
+		["orc_grunt 9", 12, 7.5, "ragged"],
+		["orc_grunt 9", 12, 19.5, "ragged"],
+		["orc_spear 7", 8, 10.5, "arc"],
+		["orc_spear 7", 8, 17, "arc"]
+	],
+	"War Drums": [
+		["orc_grunt 20", 15, 9, "ragged"],
+		["orc_grunt 14", 13.5, 19.5, "pack"],
+		["orc_grunt 14", 9.5, 13.5, "pack"],
+		["orc_drum 1", 11, 7, "line"],
+		["orc_drum 1", 9.5, 19.5, "line"],
+		["orc_spear 12", 6, 11.5, "ragged"]
+	],
+	"Drums behind Boars": [
+		["orc_boar 5", 15, 18.5, "wedge"],
+		["orc_boar 4", 15.5, 7, "line"],
+		["orc_grunt 22", 12, 12.5, "ragged"],
+		["orc_drum 1", 9, 17, "line"],
+		["orc_drum 1", 9, 8.5, "line"],
+		["orc_spear 6", 6.5, 19.5, "ragged"],
+		["orc_spear 5", 6.5, 6.5, "ragged"]
+	],
+	"The Warlord and his Grunts": [
+		["orc_warlord 1", 14.5, 11.5, "line"],
+		["orc_grunt 10", 15.5, 5.5, "ragged"],
+		["orc_grunt 10", 13.5, 18.5, "ragged"],
+		["orc_grunt 9", 10, 14, "pack"],
+		["orc_shaman 3", 10, 8.5, "line"],
+		["orc_spear 5", 6.5, 7.5, "ragged"],
+		["orc_spear 5", 7.5, 19.5, "ragged"]
+	],
+	"The Warlord and his Drums": [
+		["orc_warlord 1", 15, 15.5, "line"],
+		["orc_grunt 8", 13, 7.5, "ragged"],
+		["orc_grunt 8", 12.5, 20.5, "ragged"],
+		["orc_drum 1", 10, 12, "line"],
+		["orc_drum 1", 9.5, 18, "line"],
+		["orc_spear 8", 6.5, 11, "arc"]
+	],
+	"Bloaters before Brutes": [
+		["zombie_bloater 5 3", 16, 8, "pack"],
+		["zombie_bloater 4 3", 16, 18.5, "pack"],
+		["zombie_bloater 6 3", 13.5, 13.5, "pack"],
+		["zombie_brute 6 3", 9.5, 10, "pack"],
+		["zombie_brute 5 3", 9, 19, "pack"]
+	],
+	"Ghouls over Brutes": [
+		["zombie_brute 5 3", 14.5, 9, "pack"],
+		["zombie_brute 5 3", 14, 18, "pack"],
+		["zombie_ghoul 8 3", 7.5, 6.5, "pack"],
+		["zombie_ghoul 8 3", 7.5, 20.5, "pack"]
+	],
+	"The dead": [
+		["zombie 12 3", 14.5, 7, "pack"],
+		["zombie 11 3", 15.5, 14, "pack"],
+		["zombie 9 3", 13.5, 20.5, "pack"],
+		["zombie_brute 3 3", 10.5, 10.5, "pack"],
+		["zombie_brute 3 3", 10, 17.5, "pack"],
+		["zombie_slinger 10 3", 6.5, 8, "pack"],
+		["zombie_slinger 8 3", 6.5, 17, "pack"]
+	],
+	"Slingers behind Brutes": [
+		["zombie_brute 4 3", 15, 13.5, "pack"],
+		["zombie_brute 3 3", 12.5, 6.5, "pack"],
+		["zombie_brute 3 3", 12.5, 20.5, "pack"],
+		["zombie_slinger 7 3", 8.5, 13.5, "pack"],
+		["zombie_slinger 6 3", 7, 7, "pack"],
+		["zombie_slinger 5 3", 7, 20, "pack"]
+	],
+	"Hulks throw Zombies": [
+		["zombie_brute 4 3", 15, 13, "pack"],
+		["zombie_hurler 1 3", 12, 20.5, "line"],
+		["zombie_hurler 1 3", 8.5, 8.5, "line"],
+		["zombie_slinger 6 3", 6, 16, "pack"]
+	],
+	"Brutes": [
+		["zombie_brute 10 3", 13.5, 17.5, "pack"],
+		["zombie_brute 5 3", 13.5, 7, "pack"],
+		["zombie_brute 3 3", 8, 12, "pack"],
+		["zombie_slinger 6 3", 6, 19, "pack"]
+	],
+	"The swarm in the air": [
+		["zombie_ghoul 14 3", 15.5, 14, "arc"],
+		["zombie_ghoul 6 3", 4.5, 8.5, "pack"],
+		["zombie_ghoul 6 3", 5, 22.5, "pack"],
+		["zombie_hurler 1 3", 9.5, 9, "line"],
+		["zombie_hurler 1 3", 9.5, 18.5, "line"],
+		["zombie_slinger 5 3", 4.5, 14, "pack"]
+	],
+	"Hulks before Slingers": [
+		["zombie_hurler 1 3", 14, 9, "line"],
+		["zombie_hurler 1 3", 11.5, 18.5, "line"],
+		["zombie_bloater 5 3", 16.5, 14, "pack"],
+		["zombie_bloater 5 3", 15.5, 22, "pack"],
+		["zombie_slinger 12 3", 5.5, 12, "pack"]
+	],
+	"The Crawler and the risen": [
+		["zombie_gravemaw 1 3", 14, 13, "line"],
+		["zombie 8 3", 16.5, 21, "pack"],
+		["zombie 7 3", 6, 14.5, "pack"],
+		["zombie 6 3", 7, 6, "pack"],
+		["zombie_slinger 5 3", 3.5, 9.5, "pack"],
+		["zombie_slinger 5 3", 3.5, 19.5, "pack"],
+		["zombie_brute 3 3", 10, 21, "pack"]
+	],
+	"The Crawler and its Ghouls": [
+		["zombie_gravemaw 1 3", 14, 17, "line"],
+		["zombie_brute 4 3", 10, 7.5, "pack"],
+		["zombie_brute 3 3", 5, 20.5, "pack"],
+		["zombie_ghoul 8 3", 16, 6, "pack"],
+		["zombie_ghoul 7 3", 4, 12, "pack"]
+	],
+	"Drakes": [
+		["dragon_drake 1", 16, 14.5, "line"],
+		["dragon_drake 1", 12, 8.5, "line"],
+		["dragon_drake 1", 12.5, 21, "line"],
+		["dragon_drake 1", 5.5, 12.5, "line"],
+		["dragon_drake 1", 6, 18.5, "line"]
+	],
+	"Wyverns": [
+		["dragon_wyvern 1", 16, 7, "line"],
+		["dragon_wyvern 1", 16, 22.5, "line"],
+		["dragon_wyvern 1", 11, 11, "line"],
+		["dragon_wyvern 1", 11, 18.5, "line"],
+		["dragon_wyvern 1", 5.5, 14.7, "line"]
+	],
+	"Egg Nests": [
+		["dragon_drake 1", 16, 14.5, "line"],
+		["dragon_drake 1", 13, 8.5, "line"],
+		["dragon_drake 1", 12, 20.5, "line"],
+		["dragon_nest 1", 5.5, 7.5, "line"],
+		["dragon_nest 1", 5.5, 21.5, "line"]
+	],
+	"Wyverns over Drakes": [
+		["dragon_drake 1", 16, 9.5, "line"],
+		["dragon_drake 1", 15.5, 16, "line"],
+		["dragon_drake 1", 10, 22, "line"],
+		["dragon_drake 1", 9, 12.8, "line"],
+		["dragon_wyvern 1", 10, 6.5, "line"],
+		["dragon_wyvern 1", 4.5, 17.5, "line"],
+		["dragon_wyvern 1", 4, 9, "line"]
+	],
+	"Horned Drakes": [
+		["dragon_horn 1", 16, 18, "line"],
+		["dragon_horn 1", 13.5, 11, "line"],
+		["dragon_drake 1", 10, 22.5, "line"],
+		["dragon_drake 1", 8, 15, "line"],
+		["dragon_drake 1", 6.5, 8.5, "line"],
+		["dragon_wyvern 1", 13, 6.5, "line"],
+		["dragon_wyvern 1", 4, 19.5, "line"]
+	],
+	"Wyverns and Drakes": [
+		["dragon_drake 1", 16, 8, "line"],
+		["dragon_drake 1", 13, 14, "line"],
+		["dragon_drake 1", 11, 19.5, "line"],
+		["dragon_drake 1", 6, 15.5, "line"],
+		["dragon_wyvern 1", 17, 23.3, "line"],
+		["dragon_wyvern 1", 9, 7, "line"],
+		["dragon_wyvern 1", 3.5, 10, "line"],
+		["dragon_wyvern 1", 4.5, 21, "line"]
+	],
+	"Nests behind horns": [
+		["dragon_horn 1", 16, 10, "line"],
+		["dragon_horn 1", 16, 19, "line"],
+		["dragon_drake 1", 11, 14.5, "line"],
+		["dragon_drake 1", 11, 6.8, "line"],
+		["dragon_drake 1", 9.5, 22.5, "line"],
+		["dragon_nest 1", 4.5, 10.5, "line"],
+		["dragon_nest 1", 4.5, 18, "line"]
+	],
+	"The brood": [
+		["dragon_drake 1", 16.5, 14.5, "line"],
+		["dragon_drake 1", 13, 9, "line"],
+		["dragon_drake 1", 13, 20, "line"],
+		["dragon_drake 1", 9, 14.5, "line"],
+		["dragon_wyvern 1", 8, 6.5, "line"],
+		["dragon_wyvern 1", 8, 23, "line"],
+		["dragon_wyvern 1", 3.5, 10, "line"],
+		["dragon_wyvern 1", 3.5, 19, "line"],
+		["dragon_wyvern 1", 3, 14.5, "line"]
+	],
+	"The dragons and their Drake": [
+		["dragon_near 1", 15.5, 18.5, "line"],
+		["dragon_far 1", 9, 10, "line"],
+		["dragon_drake 1", 5.5, 20, "line"]
+	],
+	"The dragons and their Wyverns": [
+		["dragon_near 1", 15.5, 10.5, "line"],
+		["dragon_far 1", 8, 20.5, "line"],
+		["dragon_wyvern 1", 6.5, 8, "line"],
+		["dragon_wyvern 1", 16, 22.8, "line"]
+	]
+}

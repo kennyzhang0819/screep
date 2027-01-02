@@ -217,16 +217,31 @@ func rested(run: Banners) -> int:
 
 
 func check_armies() -> void:
-	for a: Dictionary in R.ZOMBIES.acts:
-		if a.get("parked", false):
-			continue
-		for n in range(int(a.place) * 5 - 4, int(a.place) * 5 + 1):
-			var of: Array = range(1, 4).map(func(p: int) -> String: return Banners.lands(p)[0].id)
-			for i in Banners.armies(n, of).size():
-				var t := Banners.spread(Banners.army(n, i, of), Banners.strength_of(n))
-				var boxes: Array = t.houses.map(func(h: Dictionary) -> Rect2: return Rect2(Vector2(h.at[0], h.at[1]) - Banners.half_of(h.makes, h.n), Banners.half_of(h.makes, h.n) * 2.0))
-				expect(boxes.all(func(r: Rect2) -> bool: return r.position.y > 2.0 and r.end.y < 25.0 and r.position.x > 1.0 and r.end.x < 20.0), "army %d of round %d stands on its own side" % [i, n])
-				expect(range(boxes.size()).all(func(j: int) -> bool: return range(j).all(func(k: int) -> bool: return not boxes[j].grow(-0.05).intersects(boxes[k]))), "and no group of it on another (round %d, %d)" % [n, i])
+	var of: Array = range(1, 4).map(func(p: int) -> String: return Banners.lands(p)[0].id)
+	var shapes := {}
+	var met := 0
+	for n in range(1, 16):
+		for i in Banners.armies(n, of).size():
+			var name := "army %d of round %d" % [i, n]
+			var count := func(t: Dictionary) -> Dictionary: return t.houses.reduce(func(sum: Dictionary, h: Dictionary) -> Dictionary: return sum.merged({[h.makes, h.level]: sum.get([h.makes, h.level], 0) + h.n}, true), {})
+			expect(count.call(Banners.host(n, i, of)) == count.call(Banners.army(n, i, of)), "%s is who it is with a grid" % name)
+			met += 1
+			for strength: float in [Banners.strength_of(n), 1.4]:
+				var t := Banners.host(n, i, of, strength)
+				expect(t.houses.size() <= Banners.GROUPS and t.houses.all(func(h: Dictionary) -> bool: return h.spots.size() == h.n), "%s has a place for everybody" % name)
+				var all: Array = []
+				for h: Dictionary in t.houses:
+					var s: Dictionary = D.stats(h.makes)
+					all += h.spots.map(func(at: Array) -> Array: return [Vector2(at[0], at[1]), s.r, s.get("air", false)])
+				expect(all.all(func(b: Array) -> bool: return Banners.THEIRS.grow(0.02).encloses(Rect2(b[0], Vector2.ZERO).grow(b[1]))), "%s stands on its own side" % name)
+				var worst := 9.0
+				for a in all.size():
+					for b in a:
+						if all[a][2] == all[b][2]:
+							worst = minf(worst, all[a][0].distance_to(all[b][0]) / (all[a][1] + all[b][1]))
+				expect(worst > 0.97, "nobody of %s stands in another (%.2f)" % [name, worst])
+			shapes[Banners.host(n, i, of).houses.map(func(h: Dictionary) -> Array: return h.at)] = true
+	expect(shapes.size() == met, "no two armies stand alike")
 
 
 func check_rules_of_heroes() -> void:

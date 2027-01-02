@@ -31,7 +31,7 @@ func _initialize() -> void:
 		for n in range(1, 16):
 			for i in Zombies.armies(n, of).size():
 				var a := Zombies.army(n, i, of)
-				out.store_line(JSON.stringify({"n": n, "i": i, "name": Zombies.armies(n, of)[i].name, "grid": a, "army": Banners.spread(a, said[n - 1].to_float() if not said.is_empty() else Banners.strength_of(n))}))
+				out.store_line(JSON.stringify({"n": n, "i": i, "name": Zombies.armies(n, of)[i].name, "grid": a, "army": Banners.host(n, i, of, said[n - 1].to_float() if not said.is_empty() else Banners.strength_of(n))}))
 		quit()
 		return
 	for k in int(args[1]):

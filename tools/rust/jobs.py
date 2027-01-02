@@ -102,8 +102,8 @@ def bannered(rng, town):
         h["at"] = [round(rng.uniform(3, 20), 2), round(rng.uniform(3, 24), 2)]
         if "n" not in h:
             h.update({"level": 1, "parts": rng.randint(1, 4), "lines": rng.randint(0, 2)})
-            if rng.random() < 0.6:  # a loose crowd, as its units stand once they have pushed each other aside
-                h["spots"] = [[round(h["at"][0] + rng.gauss(0, 1.5), 2), round(h["at"][1] + rng.gauss(0, 1.5), 2)] for _ in range(rng.randint(1, 30))]
+        if rng.random() < 0.6:  # a loose crowd, as its units stand once they have pushed each other aside, or as an enemy is drawn up
+            h["spots"] = [[round(h["at"][0] + rng.gauss(0, 1.5), 2), round(h["at"][1] + rng.gauss(0, 1.5), 2)] for _ in range(rng.randint(1, 30))]
         if rng.random() < 0.4:
             h["bulk"] = round(rng.uniform(0.6, 1.6), 3)
     return town
