@@ -75,7 +75,9 @@ Every round asks another question, not only a bigger one, and its armies ask dif
 python3 tools/lab/zombies.py            # whole runs by three of the lab's players, half a minute with --ideas
 ```
 
-It says which share of runs is won, where they end, how every army does the first time it is met, and all of it by hero. What is aimed at: a player who merges wins 40 to 55% of runs, one who spreads or buys at random clearly less, every hero can win, nearly everybody wins the first two rounds, and no round ends most runs, though the boss may be the hardest. **None of these players looks at the army that waits,** so a person who does should do better.
+It says which share of runs is won, where they end, how every army does the first time it is met, and all of it by hero. What was aimed at with it: a player who merges wins 40 to 55% of runs, one who spreads or buys at random clearly less, every hero can win, nearly everybody wins the first two rounds, and no round ends most runs, though the boss may be the hardest. **None of these players looks at the army that waits,** so a person who does should do better.
+
+**Those players never look at the army that waits, so what is even for them is too easy for a person** (the owner found so on 2027-01-01). The level is now set with `python3 tools/lab/answers.py`: a player who has three towns to choose from in each round and takes one that wins. The aim is that he wins about half of his runs, and that the bosses (rounds 5, 10 and 15) are the hardest. Before the enemies were made stronger he won 88% of them, and half of his runs without losing a life; now 47 to 55%, and hardly any without. The blind player who merges wins about 6%.
 
 It is set with who comes and how many, in the armies; the player's units stay as they are. After a change to the balance of units or to the shop, run it again.
 
