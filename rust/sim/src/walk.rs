@@ -259,6 +259,7 @@ impl Side {
                 if gap > reach + farther {
                     u.shut = self.tick + self.r.WAY_WAITS as i64;
                 }
+                (u.tries, u.slips) = (0, 0); // before a leader's step, which goes by it
                 if u.dash > 0.0 {
                     self.land(c, i, k);
                 }
@@ -267,8 +268,6 @@ impl Side {
                     self.all[i].walking = true;
                     self.walk(c, i, k, at, k.speed, true);
                 }
-                self.all[i].tries = 0;
-                self.all[i].slips = 0;
                 self.attack(c, i, k, f);
                 return;
             }
