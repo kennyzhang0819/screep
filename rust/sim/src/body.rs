@@ -348,6 +348,7 @@ pub enum Does {
     Blast, // goes off when its time is up
     Mine,
     Fuse, // a bomb on an enemy
+    Wrath, // of a boss
 }
 
 #[derive(Clone, Debug)]
@@ -389,6 +390,7 @@ pub struct Zone {
     pub lit: bool,
     pub body: usize, // whose own body waits over there
     pub gun: Option<Gun>, // what comes down
+    pub wrath: Option<Box<crate::wrath::Wrath>>,
 }
 
 impl Zone {
@@ -431,6 +433,7 @@ impl Zone {
             lit: false,
             body: 0,
             gun: None,
+            wrath: None,
         }
     }
 }

@@ -1727,6 +1727,10 @@ func check_spells() -> void:
 				for v: Dictionary in c.sides[1].units:
 					c.sides[1]._set_down(v, Vector2(50.0, 9.5))
 				c.sides[1]._set_down(x, here + Vector2(5.0 if a.get("aim", false) else 2.7, 0.0))
+				if a.has("tip"): # of a boss: it leaves him far ahead, and not in the first moments
+					c.sides[1]._set_down(x, here + Vector2(a.tip[0] + (1.0 if a.name == "spiral" else 3.0), a.tip[1]))
+					c.sides[1].units = [x] # nor for one alone out of many
+					s.tick += 1000
 				x.merge({"max_hp": 1e5, "hp": 1e5, "aura_armor": 50.0, "aura_cut": 0.5, "firm": 99.0, "murk": 0.5, "murk_until": 1 << 30, "veil": 99.0 if hides else 0.0, "energy": 50.0}, true)
 				c._watch()
 				s._fill_buckets()
