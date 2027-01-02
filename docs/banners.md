@@ -40,7 +40,7 @@ The other five heroes are the same.
 
 On 2 January 2027, with the armies and the thief of the game with nine plots, the best of three armies in each round: 55% of 64 runs without merging and 56% of 32 with groups that grow (seed 7). Rounds 5 and 15 are the hardest, won 69 and 71% of the times they are fought. By a player who takes the first army that comes to his mind it was some 15% before their attacks, and with the grid, by its own scripted player, 21% with the best of three (seed 5), since he knows less than those of `answers.py`.
 
-**By hero,** 16 runs each (seed 21), percent of runs won, before the Night Agent stole from the army he had beaten and before the armies of nine plots: he won 38% of 8 runs afterwards, the others were about where they were. The middle columns are trials in copies of the game and not in it:
+**By hero,** 16 runs each (seed 21), percent of runs won, before the Night Agent stole from the army he had beaten and before the armies of nine plots: he won 38% of 8 runs afterwards, The Architect 62%; the others are not measured again with enough runs to say. The middle columns are trials in copies of the game and not in it:
 
 | Hero | Now | Without his rule | Tried | With that |
 |---|---|---|---|---|
