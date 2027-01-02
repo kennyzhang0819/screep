@@ -23,7 +23,7 @@ const Zombies := preload("res://sim/zombies.gd")
 ## Fields the view does not get, since only the rules read them. Everything else is compared, so a new field is either passed on (rust/gd/src/lib.rs)
 ## or named here; and here it may not be if anything in view/ reads it (`check_inner`). A word behind a name says who else has one like it.
 const INNER := {
-	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "veer": "", "idle": "a picture", "jam": "a stand-in", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "urge": "", "post": "", "built": "a building", "rise_t": "", "fed_by": "", "served": "", "call_cd": "", "jolt_at": "", "dew_cd": "", "reaped": ""},
+	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "path": "a way of its own", "shut": "", "tries": "", "slips": "", "idle": "a picture", "jam": "a stand-in", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "urge": "", "post": "", "built": "a building", "rise_t": "", "fed_by": "", "served": "", "call_cd": "", "jolt_at": "", "dew_cd": "", "reaped": ""},
 	"order": {"n": "all sorts", "round": "all sorts", "rounds": ""},
 	"stand-in": {"bound": "", "hauled": "a lodestone's, which no round has", "sear": "", "sear_t": "", "mark": "a unit", "stuck": ""},
 	"shot": {"been": "", "chill": "", "done": "a house", "edge": "", "stun": "a stand-in", "toss": "a unit's passive", "venom": "a unit"},
@@ -34,7 +34,7 @@ const INNER := {
 ## Not said is as good as this, and so the view asks for it.
 const UNSAID := {"raged": 0.0, "venom": 0.0, "stun": 0.0, "low": false, "holding": -1, "rides": -1, "firm": 0.0, "links": []}
 ## Of a side itself: what it reckons with during a tick, and how the match goes that a round is not.
-const INNER_SIDE := ["_lusher", "sheltered_at", "upkeep", "kept_at", "_at", "_bug_body", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "embers", "town", "events", "_bulk", "cosy", "cosy_at", "dead"]
+const INNER_SIDE := ["_lusher", "sheltered_at", "upkeep", "kept_at", "_at", "_bug_body", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "embers", "town", "events", "_bulk", "cosy", "cosy_at", "dead", "_ways"]
 ## A zone in the library has a value for these whatever it is, and the view asks for none that it need not have.
 const ZONE_MORE := ["serial", "owner", "dps", "dmg", "stun", "slow", "low", "fuse"]
 const RUNS_OUT := ["brace", "taunt_t"] # seconds left: how long ago it ended is of no account
