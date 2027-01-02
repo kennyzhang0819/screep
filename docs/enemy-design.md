@@ -160,10 +160,11 @@ The owner, on 2 January 2027: "make bosses also attack further ... not just alwa
 | Warlord | `fissure` | the axe goes up, cracks run out over the ground, the axe comes down and rock spikes follow the cracks | a line of 9 tiles from the axe | each once, and stuns |
 | Crawler | `spiral` | it stands up, drives both blades into the ground, and bone spikes turn outwards from there in two arms | 7 tiles round the blades | each once, and stuns briefly |
 | Slag | `lobs` | he gathers fire in his throat and heaves up to five lumps, each at a ring of its own | 14 tiles from him | everybody in the ring as it lands |
-| Cinder | `swathe` | he draws his breath in, a thin line shows where it begins, and a beam sweeps over 80 degrees | 10 tiles from his mouth | each once, as the beam gets to him |
+| Cinder | `swathe` | he draws his breath in, the edge of the land he will burn is drawn, and a beam of fire sweeps over 80 degrees | 10 tiles from his mouth | each once, as the beam gets to him |
 
 - **Seen before it hurts:** `lands` seconds of wind-up in his pose (`cast`), in which he stands still. If he falls by then, nothing comes (nor if he is stopped, where a unit that is no boss has the attack). A beam stops with him at any time.
 - **What hurts is what is drawn,** in place and time: each spike as it comes up, each lump as it lands. `tip` is where axe, blades or mouth are in the picture, in tiles ahead of him and down: change it with the pose.
+- **Seen in a crowd:** the warning and the blow are both drawn over the bodies, each bright line in a dark one: split ground with the points of the spikes, a ring and a shadow round whoever a lump will hit, a flash on each whom the beam gets to. Judge it by stills of a crowded fight, on a phone too ([at 844x390](images/wrath-phone.png)).
 - **All of them hit flyers too,** so that no army is safe from a boss; the spikes are taller than flyers hover and are drawn over them.
 - **At the crowd:** the direction or the spots that catch the most, and not at all under three enemies, or a quarter of all that are left if that is fewer. `first` is how many seconds into the fight the first one may come, so that both dragons do not begin at once.
 - **Nothing stays behind:** no burning ground.

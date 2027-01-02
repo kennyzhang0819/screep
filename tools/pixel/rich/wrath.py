@@ -64,7 +64,7 @@ def risen(px, k):
     return {(x, y + low): c for (x, y), c in px.items() if y + low <= FOOT + 2 - (abs(x - 23) // 6)}
 
 
-def lump(i, r=9.4, c=29):
+def lump(i, r=13.2, c=39):
     """Crust that has cracked, turning: what is inside shows between the plates."""
     px, m, a = {}, c // 2, i * math.pi / 4
     seeds = [(r * .8 * math.cos(t), r * .8 * math.sin(t)) for t in (.2, 1.3, 2.5, 3.6, 4.9)] + [(0, 1)]
@@ -78,18 +78,50 @@ def lump(i, r=9.4, c=29):
                 continue
             near = sorted(math.hypot(u - p, v - q) for p, q in seeds)
             crack = near[1] - near[0]
-            if crack < 1.9:
-                px[x, y] = ("w_heat", 4 if crack < .8 else 3 if crack < 1.3 else 2)
+            if crack < r * .27:
+                k = crack / r
+                px[x, y] = ("w_heat", 5 if k < .05 else 4 if k < .12 else 3 if k < .19 else 2)
             else:
                 light = (-dx - dy * 1.3) / r
                 px[x, y] = ("w_crust", max(1, min(5, round(2.6 + 1.7 * light))))
     return fx.lined(px)
 
 
+def burst(i, n=8, R=25, c=91):
+    """Where a lump lands: it splits, a crown of fire opens as far as it hurts, and the plates of its crust fly on."""
+    px, m, t = {}, c // 2, (i + .6) / n
+    out = R * (1 - (1 - min(1, t * 1.5)) ** 2)
+    deep = R * (.95 - 1.05 * t)
+    for y in range(c):
+        for x in range(c):
+            dx, dy = x - m, y - m
+            a = math.atan2(dy, dx)
+            d = math.hypot(dx, dy)
+            edge = out + 3.4 * math.sin(9 * a + i * .5) * min(1, t * 3) + 1.6 * math.sin(17 * a - i)
+            if d > edge or d < edge - deep:
+                continue
+            u = (edge - d) / max(1, deep)
+            if t > .55 and (x * 3 + y * 5 + i) % 7 < (t - .5) * 12:
+                continue
+            s = 1 if u < .1 else 2 if u < .24 else 3 if u < .42 else 4 if u < .68 else 5
+            px[x, y] = ("w_heat", max(1, s - (t > .5) - (t > .75)))
+    rng = random.Random(4)
+    for k in range(11):
+        a, far, big = k * math.tau / 11 + rng.uniform(-.2, .2), rng.uniform(.8, 1.35), rng.choice((2, 3, 3, 4))
+        x0, y0 = m + math.cos(a) * out * far, m + math.sin(a) * out * far - 11 * math.sin(math.pi * min(1, t * 1.1)) * far
+        if t > .9 and k % 2:
+            continue
+        bit = {(round(x0) + p, round(y0) + q): ("w_crust", 4 if q == 0 else 2) for p in range(big) for q in range(max(2, big - 1))}
+        bit[round(x0), round(y0) + 1] = ("w_heat", 4)
+        px.update(fx.lined(bit))
+    return px
+
+
 def build_fx():
     for kind in ("rock", "bone"):
         fx.sheet("spike_" + kind, CELL, [[risen(cluster(kind, v), k) for k in OUT] for v in range(3)], names=["a", "b", "c"])
-    fx.sheet("slag_lump", 29, [[lump(i) for i in range(8)]], names=["lump"])
+    fx.sheet("slag_lump", 39, [[lump(i) for i in range(8)]], names=["lump"])
+    fx.sheet("slag_burst", 91, [[burst(i) for i in range(8)]], names=["burst"])
 
 
 # --- their icons ---
