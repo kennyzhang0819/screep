@@ -12,14 +12,15 @@ const CLOTH_LOW := Vector2(26, 28)
 const OVER := 5.0 # and how far it is over the heads
 const PLACES := [Vector2(0, -1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 1), Vector2(1, 1)] # where a banner may hang, from the middle of its group: over it if nothing is in the way
 const FURL := 0.7 # seconds banners take to go once the armies have met
-const ABOUT := ["trains", "joins", "drills"] # what of an entry of a pack asks who is near
+const LANDS := 0.16 # seconds who was bought is in the air
+const TAKES := 1.25 # times as big is a banner that would take what is held over it
+const CHIPS := {"rank": "icon_trains", "line": "icon_attack", "eat": "icon_feeds"} # what a gain shows beside its number
 
 var _sends := {} # the target of what was just let go
 var _known := {} # what was worked out in this frame, by what it is (`_kept`), and
 var _them_at := [0, -100, []] # the groups over there: whose they are, in which frame they were looked at, and how they stand
 var _hanging := [{}, {}] # by side: group -> which of PLACES its banner has, and
 var _hung_for := [[], []] # how the groups stood for that
-var _bonds := {} # groups that have to do with the one in the hand -> the colour of it
 var _known_at := -1 # which frame that is
 var _met := 0.0 # seconds since the armies have met
 
@@ -319,16 +320,29 @@ func _put_down(h: Dictionary, to: int) -> bool:
 			got = to if run.buy(h.slot, to) else -1
 		_:
 			got = run.place(h.slot, _sends.at) if _sends.at != Vector2.INF else -1
-	return _bought(got, h.slot)
+	return _bought(got, h.slot, _sends.tone in ["eat", "merge"])
 
 
-func _bought(got: int, slot: int) -> bool:
+func _bought(got: int, slot: int, joins := false) -> bool:
 	if got < 0:
 		hud.refuse(WHY.copper if run.copper < run.slot(slot).get("price", 0) else "Army full")
 		return false
 	_take([])
 	rebuild()
+	if joins:
+		_hops[got] = [Motion.now, 9.0]
+	else:
+		_land_at(got)
 	return true
+
+
+## They come down on their places: a short fall, and dust where each lands.
+func _land_at(i: int) -> void:
+	_drop(i, Vector2(0, -1.0 * TILE))
+	if atk is Flair:
+		for b: Dictionary in run.bodies[i]:
+			if not b.air:
+				atk.dust(px(b.pos) + Vector2(0, 6.0), "earth", 4, 60.0, {"delay": LANDS, "life": 0.4, "dir": -PI / 2.0, "cone": PI * 1.2})
 
 
 ## Buys what is in slot `i` with nobody saying where.
@@ -336,18 +350,21 @@ func _buy_in_front(i: int) -> void:
 	if i < 0 or run.slot(i).is_empty():
 		return
 	var mates := run.takers(run.slot(i).kind)
-	_bought(mates[0] if not mates.is_empty() and run.buy(i, mates[0]) else run.place(i), i)
+	var joins: bool = not mates.is_empty() and run.buy(i, mates[0])
+	_bought(mates[0] if joins else run.place(i), i, joins)
 
 
-func gains() -> Dictionary:
-	var held := taken()
+## Who gains what if what is in the hand goes where the arrow points (`effects` in sim/banners.gd).
+func _effects() -> Array:
+	var h := taken()
 	var over := target()
-	if held.has("slot") and over.at != Vector2.INF:
-		var kind: String = run.slot(held.slot).kind
-		run.trial = {"kind": kind, "makes": kind, "at": over.at}
-	var out := super()
-	run.trial = {}
-	return out
+	if h.is_empty() or over.at == Vector2.INF or not dragging() or over.tone == "bad":
+		return []
+	return _kept(["effects", over.at, h.get("slot", -1), h.get("plot", -1)], func() -> Array:
+		if h.has("slot"):
+			var kind: String = run.slot(h.slot).kind
+			return run.effects({"kind": kind, "makes": kind}, over.at)
+		return run.effects(run.houses[h.plot], over.at, h.plot))
 
 
 ## The same arrow for who is in the shop and who is on the land.
@@ -371,7 +388,11 @@ func _draw_arrow() -> void:
 	elif over.at != Vector2.INF:
 		goal = hud_at_tile(over.at)
 	elif run.houses.has(over.plot):
-		goal = _cloth(over.plot).get_center()
+		# Its tip touches the banner and leaves it to be read.
+		var r := _cloth(over.plot)
+		r = Rect2(r.get_center() - r.size * TAKES / 2.0, r.size * TAKES)
+		var off := from - r.get_center()
+		goal = r.get_center() + off * minf(r.size.x / 2.0 / maxf(0.01, absf(off.x)), r.size.y / 2.0 / maxf(0.01, absf(off.y)))
 	arrow.aim(from, goal, over.tone)
 	arrow.draw(ui)
 
@@ -407,47 +428,52 @@ func _draw_unknown() -> void:
 	pass
 
 
-## Nothing lies on the ground but, while somebody is dragged, lines to all who are near or in line with whom that matters to.
+## Nothing lies on the ground but, while somebody is dragged, lines between who gains and whom he gains by.
 func _draw_plots() -> void:
-	_bonds.clear()
 	if phase != "build":
 		return
-	var held := taken()
-	for i: int in gainers():
-		_bonds[i] = Ui.UP
-	if held.has("slot") and run.swells:
-		for i: int in run.houses:
-			if _merges(held, i):
-				_bonds[i] = AMBER
-	var aim := target()
-	if aim.at != Vector2.INF:
-		var h: Dictionary = {"kind": run.slot(held.slot).kind, "makes": run.slot(held.slot).kind} if held.has("slot") else run.houses[held.plot]
-		_draw_bonds(held.get("plot", -1), h, aim.at)
-	elif held.has("plot"):
-		_draw_bonds(held.plot, run.houses[held.plot], run.houses[held.plot].at)
+	var h := taken()
+	var over := target()
+	var me: int = h.get("plot", -1)
+	for e: Dictionary in _effects():
+		var ends := [e.from, e.to].map(func(i: int) -> Vector2: return px(over.at) if i == me else _plot(i))
+		Pix.line(self, ends[0], ends[1], AMBER if e.sort == "line" else Ui.UP)
 
 
-## Thin lines from group `h`, if it stands at `at`, to those it has something to do with, whose banners light up.
-func _draw_bonds(i: int, h: Dictionary, at: Vector2) -> void:
-	var was: Dictionary = run.houses.get(i, {})
-	run.houses.erase(i)
-	run.trial = {"kind": h.kind, "makes": h.makes, "parts": h.get("parts", Banners.PARTS), "at": at}
-	if run.who.has("line"):
-		for l: Array in run.in_line(-1):
-			for j: int in l:
-				_bond(at, j, AMBER)
-	var mine := R.entry(run.who, h.kind)
-	for j: int in run.beside(-1):
-		if ABOUT.any(func(k: String) -> bool: return mine.has(k)) or R.entry(run.who, run.houses[j].kind).has("drills"):
-			_bond(at, j, Ui.UP)
-	run.trial = {}
-	if not was.is_empty():
-		run.houses[i] = was
+## On the banner of whoever would gain, what he would; at the tip of the arrow for who is in the hand himself. Over a banner that would take him, what comes of that.
+func _draw_gains() -> void:
+	if phase != "build" or not dragging() or menu:
+		return
+	var h := taken()
+	var over := target()
+	var at := {} # group -> how many chips it has
+	for e: Dictionary in _effects():
+		var me: bool = e.to == h.get("plot", -1)
+		var foot: Vector2 = hud_at_tile(over.at) + Vector2(0, 30) if me else Vector2(_cloth(e.to).get_center().x, _cloth(e.to).end.y + 14.0)
+		_chip(foot + Vector2(0, 24.0 * at.get(e.to, 0)), CHIPS[e.sort], "+%d%%" % e.by, AMBER if e.sort == "line" else Ui.UP)
+		at[e.to] = at.get(e.to, 0) + 1
+	if over.to != "plot" or over.at != Vector2.INF or not run.houses.has(over.plot):
+		return
+	var r := _cloth(over.plot)
+	var foot := Vector2(r.get_center().x, r.end.y + r.size.y * (TAKES - 1.0) + 14.0)
+	match over.tone:
+		"eat":
+			_chip(foot, CHIPS.eat, "+%d%%" % run.meal(over.plot, run.slot(h.slot).kind), Arrow.TONES.eat)
+		"merge":
+			_chip(foot, "", "x%d" % ((run.houses[over.plot].parts + (run.houses[h.plot].parts if h.has("plot") else Banners.PARTS)) / Banners.PARTS), Arrow.TONES.merge)
+		"swap":
+			_chip(foot, "", "+%d%s" % [run.worth(over.plot), Ui.COPPER], Arrow.TONES.swap)
 
 
-func _bond(from: Vector2, j: int, col: Color) -> void:
-	Pix.line(self, px(from), px(run.houses[j].at), col)
-	_bonds[j] = col
+## A small dark plate with a sign and a number, its middle at `at`.
+func _chip(at: Vector2, icon: String, says: String, col: Color) -> void:
+	var wide := Ui.text_w(says) + (22.0 if icon != "" else 0.0) + 12.0
+	var r := Rect2(Ui.snap(at - Vector2(wide, 22.0) / 2.0), Vector2(wide, 22.0))
+	Ui.slab(ui, r.grow(Ui.P), col.darkened(0.25))
+	Ui.slab(ui, r, Ui.INK)
+	if icon != "":
+		_pixel_icon(ui, Sprites.pixel(icon), r.position + Vector2(14.0, 11.0), 16.0)
+	Ui.text(ui, Vector2(r.end.x - 6.0, r.get_center().y), says, Ui.BODY, col, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 ## Banners are in place of the labels of a grid.
@@ -586,10 +612,18 @@ func _draw_banner(g: Array, seen: float) -> void:
 		r.position = Pix.snap(Vector2(g[2], g[4]) + Vector2(Motion.to(key + " x", off.x, Motion.GLIDE), Motion.to(key + " y", off.y, Motion.GLIDE)))
 	var lit: bool = ours and phase == "build" and (i == taken().get("plot", -1) or i == _over_plot and not dragging())
 	var aim := target() if ours and phase == "build" and not taken().is_empty() else {}
-	var tone: Color = Arrow.TONES[aim.tone] if aim.get("to", "") == "plot" and aim.at == Vector2.INF and aim.plot == i else _bonds.get(i, Color.TRANSPARENT) if ours else Color.TRANSPARENT
+	var tone: Color = Arrow.TONES[aim.tone] if aim.get("to", "") == "plot" and aim.at == Vector2.INF and aim.plot == i else Color.TRANSPARENT
 	var col: Color = TIERS[R.tier_of(run.who, g[1])].darkened(0.3) if ours else Color("b8382e")
-	lit = lit or tone.a > 0.0
-	var ink := Color(tone if tone.a > 0.0 else Ui.TEXT if lit else Ui.INK, seen)
+	var takes := tone.a > 0.0
+	if takes: # one that would take what is held over it stands out, and shows who comes in his place
+		r = Rect2(r.get_center() - r.size * TAKES / 2.0, r.size * TAKES)
+		p *= 1.5
+		if aim.tone == "swap":
+			g = g.duplicate()
+			g[1] = run.slot(taken().slot).kind
+			col = TIERS[R.tier_of(run.who, g[1])].darkened(0.3)
+	lit = lit or takes
+	var ink := Color(tone if takes else Ui.TEXT if lit else Ui.INK, seen)
 	var part := func(at: Rect2, c: Color) -> void: draw_rect(at, Color(c, c.a * seen))
 	var mid := r.get_center().x
 	# The pole, the bar, then the cloth with its two tails.

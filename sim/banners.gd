@@ -21,15 +21,12 @@ static var swells := false # the other way to play: for the view, tests and tool
 
 const DT := 1.0 / D.TICK_HZ
 const ELBOW := 1.12 # how far apart two bodies come to stand, in the sum of their radii
-const WALK := 1.1 # seconds a walk takes, as long as that is no slower than SLOW and no faster than FAST, in tiles a second
-const SLOW := 5.0
-const FAST := 14.0
 const YIELD := 0.5 # share of an overlap that is undone in a tick while somebody walks through
-const PATIENCE := 2.0 # seconds after which who still is on his way walks through the others
-const GATE := 0.8 # how far from our edge of the land those come in who were just bought
+const PATIENCE := 2.0 # seconds longer than his way takes, after which who still is on it walks through the others
+const STILL := 1e4 # times as heavy is who cannot walk: nobody shoves him but another of his sort
 
 var live := false # whether somebody watches: then they walk, else they are there at once
-var bodies := {} # number of a group -> its units that one sees: {pos, spot: where he goes, r, w: his weight, air, pace, t: seconds on the way, goes}
+var bodies := {} # number of a group -> its units that one sees: {pos, spot: where he goes, r, w: his weight, air, speed: in tiles a second, as in a fight, t: seconds he may still be on the way before he walks through others, goes}
 var calm := true # nobody is on his way
 
 var trial := {} # {kind, at, parts}: a group that is not there yet, to ask what it would do there
@@ -269,19 +266,18 @@ func _arrange() -> void:
 		for k: int in heads[i]:
 			var to: Vector2 = h.at + R.in_rank(k, heads[i], s.r)
 			if k >= mine.size():
-				mine.append({"pos": Vector2(GATE, to.y), "spot": Vector2.INF, "pace": SLOW, "t": 0.0, "goes": false})
-			mine[k].merge({"r": float(s.r), "w": float(s.r) * float(s.r), "air": bool(s.get("air", false))}, true)
+				mine.append({"pos": Vector2.INF, "spot": Vector2.INF, "t": 0.0, "goes": false}) # he comes down where he was dropped
+			mine[k].merge({"r": float(s.r), "w": float(s.r) * float(s.r) * (1.0 if s.speed > 0.0 else STILL), "air": bool(s.get("air", false)), "speed": float(s.speed)}, true)
 			all.append(mine[k])
 			pos.append(to)
 	_part(all, pos)
 	for k in all.size():
 		var b: Dictionary = all[k]
 		var to := Vector2(snappedf(pos[k].x, 0.01), snappedf(pos[k].y, 0.01))
-		if not live:
+		if not live or b.pos == Vector2.INF or b.speed <= 0.0:
 			b.pos = to
 		elif to != b.spot:
-			b.pace = clampf(b.pos.distance_to(to) / WALK, SLOW, FAST)
-			b.t = 0.0
+			b.t = b.pos.distance_to(to) / b.speed + PATIENCE
 		b.spot = to
 		b.goes = b.pos != to
 	calm = all.all(func(b: Dictionary) -> bool: return not b.goes)
@@ -345,15 +341,15 @@ func walk() -> void:
 		all.append_array(bodies.get(i, []))
 	for b: Dictionary in all:
 		if b.goes:
-			b.t += DT
-			pos.append(b.pos.move_toward(b.spot, b.pace * DT))
+			b.t -= DT
+			pos.append(b.pos.move_toward(b.spot, b.speed * DT))
 		else:
 			pos.append(b.pos)
 	var pairs := _near(all, pos, 0.0)
 	for p in range(0, pairs.size(), 2):
 		var a: Dictionary = all[pairs[p]]
 		var b: Dictionary = all[pairs[p + 1]]
-		if not a.goes and not b.goes or a.t > PATIENCE or b.t > PATIENCE:
+		if not a.goes and not b.goes or a.goes and a.t < 0.0 or b.goes and b.t < 0.0:
 			continue
 		var off := pos[pairs[p + 1]] - pos[pairs[p]]
 		var far := off.length()
@@ -367,14 +363,13 @@ func walk() -> void:
 	calm = true
 	for k in all.size():
 		var b: Dictionary = all[k]
-		b.pos = pos[k]
+		b.pos += (pos[k] - b.pos).limit_length(b.speed * DT) # nobody is faster than he walks, shoved or not
 		var was: bool = b.goes
-		b.goes = b.pos.distance_squared_to(b.spot) > 0.0001
+		b.goes = b.pos.distance_squared_to(b.spot) > 1e-8
 		if b.goes:
 			calm = false
 			if not was:
-				b.pace = SLOW
-				b.t = 0.0
+				b.t = PATIENCE
 		else:
 			b.pos = b.spot
 
@@ -399,7 +394,7 @@ func town() -> Dictionary:
 		var at: Vector2 = houses[h.plot].at
 		h["at"] = [snappedf(at.x, 0.01), snappedf(at.y, 0.01)]
 		if who.has("line"):
-			h["lines"] = in_line(h.plot).filter(func(l: Array) -> bool: return not l.is_empty()).size()
+			h["lines"] = _lines_of(h.plot)
 		if twins(h.kind):
 			h["bulk"] = 1.0 + who.twins
 	return out
@@ -466,3 +461,45 @@ static func _join(col: Array) -> bool:
 	col[at + 1].n = 0
 	col.remove_at(at + 1)
 	return true
+
+
+# --- what a place would do ---
+
+## What changes if group `h` stands at `at`: number `i` if it is one of ours, -1 if it comes from the shop. Each is {from, to: numbers, -1 for the group
+## itself, sort: "rank" or "line", by: percent}: who gains, and by whom. Nothing is changed by asking.
+func effects(h: Dictionary, at: Vector2, i := -1) -> Array:
+	var keep := houses
+	var me := i if i >= 0 else GROUPS
+	houses = houses.duplicate()
+	houses[me] = {"level": 1, "parts": PARTS, "grown": 0, "honed": 0}.merged(h, true).merged({"at": at}, true)
+	var out: Array = []
+	var add := func(from: int, to: int, sort: String, by: int) -> void:
+		if not out.any(func(e: Dictionary) -> bool: return e.to == to and e.sort == sort):
+			out.append({"from": from, "to": to, "sort": sort, "by": by})
+	if i < 0:
+		for j: int in trained(h.kind, me):
+			if j != me:
+				add.call(me, j, "rank", rises(j))
+			else: # he joins one who has a rank
+				var some := beside(me).filter(func(k: int) -> bool: return R.ranks(who, houses[k].get("grown", 0)) > 0)
+				add.call(some[0], me, "rank", rises(me))
+	for s: int in houses:
+		for j: int in drilled(s):
+			if s == me or j == me:
+				add.call(s, j, "rank", rises(j))
+	if who.has("line"):
+		for l: Array in in_line(me):
+			for j: int in l:
+				add.call(me, j, "line", roundi(100.0 * who.line * _lines_of(j)))
+			if not l.is_empty():
+				add.call(l[0], me, "line", roundi(100.0 * who.line * _lines_of(me)))
+	houses = keep
+	for e: Dictionary in out:
+		if i < 0:
+			e.from = -1 if e.from == me else e.from
+			e.to = -1 if e.to == me else e.to
+	return out
+
+
+func _lines_of(i: int) -> int:
+	return in_line(i).filter(func(l: Array) -> bool: return not l.is_empty()).size()

@@ -5,12 +5,13 @@ An experiment on the branch `claude/banners`, to be played beside the game, whic
 ## How it goes
 
 - **A group** is twice as many units as a house of the grid sends, in ranks and files, for the same 3 copper. Over it hangs a banner in the colour of its tier with who stands there; the enemy's are red. While one prepares, a banner that would lie on another, on other units or on the land's name hangs beside or under its group instead. They are carried along and furled once the armies have met.
-- **Dragging:** the banner or anybody of the group takes hold of it. It stays where it is, and the arrow of the shop points from it to where it would go, with the shapes of its units faintly at the tip. Let go, they walk there on their own feet, in a second or so, and can be sent elsewhere on the way. Under a finger the place is a little over the fingertip.
+- **Dragging:** the banner or anybody of the group takes hold of it. It stays where it is, and the arrow of the shop points from it to where it would go, with the shapes of its units faintly at the tip. Let go, they walk there on their own feet, each at the speed in its box, as in a fight: a slow group takes longer. They can be sent elsewhere on the way, and nobody waits for them. What cannot walk, as a tower, is there at once. Under a finger the place is a little over the fingertip.
 - **Anywhere on our side** is allowed, also on top of others. Only the edge of our side holds: the arrow and the shapes stop there, however far the finger goes.
-- **Out of the shop** it is the same arrow and the same shapes. Who is bought comes in from our edge of the land. Ctrl or Shift and a click finds it a spot by what it does: walls in front, guns behind. A tap in the shop and one on the land does it too.
-- **Bodies push each other aside,** by weight: who walks through others shoves them, and they step back to their places. Groups on one spot settle into a loose crowd, in which big ones have pushed small ones out. Flyers pass over those on the ground.
+- **Out of the shop** it is the same arrow and the same shapes. Who is bought, stolen or found a place for by a click comes down where he is dropped, with a short fall and some dust. Ctrl or Shift and a click finds it a spot by what it does: walls in front, guns behind. A tap in the shop and one on the land does it too.
+- **Bodies push each other aside,** by weight: who walks through others shoves them, and they step back to their places, nobody ever faster than he walks. Groups on one spot settle into a loose crowd, in which big ones have pushed small ones out. Flyers pass over those on the ground.
 - **Where a unit stands is where it fights,** each by itself. Ready while some still walk has them start from where they are at that moment.
-- **Only a banner takes what is dropped on it,** and it lights up: somebody from the shop feeds who eats, or, with nine groups, takes the place of that group, which is sold. Anywhere else one only comes to stand among the others. Selling is on its own button, as ever.
+- **What a place would do** shows while one drags, and only if something would happen: a thin line from who gives to who gains, and on the banner of who gains a chip with the sign and the number, +15% for a rank, +60% in amber for the lines of The Architect. Who is in the hand has his at the tip of the arrow. A Tinkerer and a Conscript do what they do as they are placed out of the shop, so moving them shows nothing.
+- **Only a banner takes what is dropped on it,** and it grows and has a rim in the colour of the arrow: somebody from the shop feeds who eats (+30%), or, with nine groups, takes the place of that group, which is sold: then the banner already shows him, and what the old one brings. Anywhere else one only comes to stand among the others. Selling is on its own button, as ever.
 - **Nine groups** at most, counted at the top.
 - **The fight** starts from just there, with the rules of rounds: all march straight ahead in step until the first of them meet somebody, then each goes for whoever is nearest. So who stands at the rim comes round the flank, and who stands at the back comes later.
 - **The enemy** has the armies of the grid, each column of them as groups in a line. Where the line would be longer than the field, two groups of a kind are one.
@@ -61,6 +62,7 @@ With 16 runs a hero may be 25 points off. What is sure all the same: a rule that
 
 ![Preparation](images/banners-preparation.png)
 ![Dragging](images/banners-dragging.png)
+![What a place would do: a Conscript, a Tinkerer, a Sergeant, the lines of The Architect, food, a group that grows, a replacement, and nothing](images/banners-cases.png)
 ![The start of a fight](images/banners-fight.png)
 ![Later in it](images/banners-clash.png)
 ![Groups that grow, with three marks](images/banners-swells.png)
@@ -70,6 +72,10 @@ With 16 runs a hero may be 25 points off. What is sure all the same: a rule that
 A stolen orc looks like the orcs it fights: only the side and the colour of the health bar tell. A mock-up, not in the game: below, what is red and what is dark iron on the stolen ones is violet, the colour of the Night Agent, by a rule over the finished sheets.
 
 ![Stolen orcs, as they are and in violet](images/stolen-orcs-mockup.png)
+
+## Is anybody faster than his speed in a fight?
+
+Not on his own feet. Of 418,000 ticks of units in 14 fights, 2% went farther than their speed allows, without a charge: they walked and were shoved on by others at the same time, up to twice as fast, as pushing adds to walking there (`PUSH_SPEED`). 91 ticks went farther than that; throws, pulls and leaps are the likely reasons, but not each was looked at. Nothing was changed.
 
 ## A proposal: flanking and holding
 

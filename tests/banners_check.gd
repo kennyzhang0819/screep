@@ -26,6 +26,7 @@ func _initialize() -> void:
 		check_places()
 		check_bodies()
 		check_walk()
+		check_effects()
 		check_armies()
 		check_rules_of_heroes()
 		check_near()
@@ -122,20 +123,21 @@ func check_walk() -> void:
 	var run := started("marshal")
 	run.live = true
 	var one := put(run, "guard", Vector2(15, 12))
-	expect(not run.calm and run.bodies[one].all(func(b: Dictionary) -> bool: return b.pos.x < 2.0), "who was bought comes in from our edge")
-	var ticks := rested(run)
-	expect(ticks > 15 and ticks < 60, "and is there in a second or two (%d ticks)" % ticks)
+	expect(run.calm and run.bodies[one].all(func(b: Dictionary) -> bool: return b.pos == b.spot), "who is bought stands at once where he is dropped")
 	var wall := put(run, "conscript", Vector2(9, 12))
-	rested(run)
 	var stood: Array = run.bodies[wall].map(func(b: Dictionary) -> Vector2: return b.pos)
 	run.shift(one, Vector2(5.5, 12))
 	var shoved := 0.0
-	for n in 90:
-		run.walk()
+	var fast := 0.0
+	var ticks := 0
+	while not run.calm and ticks < 900:
+		fast = maxf(fast, fastest(run))
+		ticks += 1
 		for k in stood.size():
 			shoved = maxf(shoved, run.bodies[wall][k].pos.distance_to(stood[k]))
-	expect(shoved > 0.15 and shoved < 2.0, "who walks through others shoves them aside (%.2f)" % shoved)
+	expect(shoved > 0.1 and shoved < 2.0, "who walks through others shoves them aside (%.2f)" % shoved)
 	expect(run.calm and range(stood.size()).all(func(k: int) -> bool: return run.bodies[wall][k].pos == stood[k]), "and they step back to their places")
+	expect(ticks >= floori(9.5 / D.stats("guard").speed * D.TICK_HZ) - 1, "a walk takes as long as the way is at their speed (%d ticks)" % ticks)
 	run.shift(one, Vector2(16, 20))
 	for n in 8:
 		run.walk()
@@ -147,12 +149,62 @@ func check_walk() -> void:
 	var c := Clash.new()
 	c.open(t, run.ahead(), 1)
 	expect(c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.plot == one)[0].pos.distance_to(run.bodies[one][0].pos) < 0.02, "Ready while he walks: the fight has him where he is")
+	var was: Array = run.bodies[one].map(func(b: Dictionary) -> Vector2: return b.pos)
 	for i in 7:
 		put(run, ["howitzer", "conscript", "chopper", "archer", "guard", "walker", "conscript"][i], Vector2(12, 13))
+	expect(range(was.size()).all(func(k: int) -> bool: return run.bodies[one][k].pos == was[k]), "buying moves nobody in a jump")
 	for i: int in run.houses:
 		run.shift(i, Vector2(12, 13))
-	ticks = rested(run)
-	expect(ticks < 150, "nine groups on one spot come to rest (%d ticks)" % ticks)
+	ticks = 0
+	while not run.calm and ticks < 900:
+		fast = maxf(fast, fastest(run))
+		ticks += 1
+	expect(run.calm, "nine groups on one spot come to rest (%d ticks)" % ticks)
+	expect(fast <= 1.001, "nobody is ever faster than his own speed, shoved or not (%.3f of it)" % fast)
+	var post := started("marshal")
+	post.live = true
+	var tower := put(post, "guard_tower", Vector2(8, 8))
+	post.shift(tower, Vector2(14, 15))
+	expect(post.calm and post.bodies[tower][0].pos.distance_to(Vector2(14, 15)) < 1.5, "what cannot walk is there at once")
+	var two: Array = post.bodies[tower].map(func(b: Dictionary) -> Vector2: return b.pos)
+	put(post, "conscript", Vector2(14, 15))
+	expect(range(two.size()).all(func(k: int) -> bool: return post.bodies[tower][k].spot.distance_to(two[k]) < 0.02), "and nobody pushes it away")
+
+
+## A tick, and the share of his speed that the fastest made in it.
+func fastest(run: Banners) -> float:
+	var was := {}
+	for i: int in run.bodies:
+		was[i] = run.bodies[i].map(func(b: Dictionary) -> Vector2: return b.pos)
+	run.walk()
+	var most := 0.0
+	for i: int in run.bodies:
+		for k in was[i].size():
+			var b: Dictionary = run.bodies[i][k]
+			if b.pos != was[i][k]:
+				most = maxf(most, b.pos.distance_to(was[i][k]) / maxf(0.001, b.speed * Banners.DT))
+	return most
+
+
+func check_effects() -> void:
+	var run := started("marshal")
+	var ranked := put(run, "guard", Vector2(8, 8))
+	run.gain(ranked, 15, 15)
+	var far := put(run, "archer", Vector2(8, 20))
+	var it := {"kind": "conscript", "makes": "conscript"}
+	expect(run.effects(it, Vector2(11, 8)) == [{"from": ranked, "to": -1, "sort": "rank", "by": 15}], "a Conscript near one with a rank is told his gain")
+	expect(run.effects(it, Vector2(16, 14)).is_empty() and run.effects({"kind": "medic", "makes": "medic"}, Vector2(11, 8)).is_empty(), "nothing where nothing would happen")
+	it = {"kind": "tinkerer", "makes": "tinkerer"}
+	expect(run.effects(it, Vector2(11, 8)) == [{"from": -1, "to": ranked, "sort": "rank", "by": 30}] and run.houses.size() == 2, "a Tinkerer trains who is near, and asking changes nothing")
+	var tink := put(run, "tinkerer", Vector2(14, 20))
+	expect(run.effects(run.houses[tink], Vector2(11, 8), tink).is_empty(), "but only as he is placed, not as he is moved")
+	var serge := put(run, "sergeant", Vector2(15, 13))
+	expect(run.effects(run.houses[serge], Vector2(8, 16.5), serge) == [{"from": serge, "to": far, "sort": "rank", "by": 15}], "a Sergeant who is moved near somebody drills him")
+	var line := started("architect")
+	for x in [6.0, 11.0]:
+		put(line, "thornblade", Vector2(x, 10))
+	var got := line.effects({"kind": "thornblade", "makes": "thornblade"}, Vector2(16, 10))
+	expect(got.size() == 3 and got.all(func(e: Dictionary) -> bool: return e.sort == "line" and e.by == 60), "a third in line tells all three of them")
 
 
 ## Ticks until nobody walks.
@@ -321,7 +373,7 @@ func under(v: Node, tile: Vector2) -> Vector2:
 
 ## They walk to where they were sent.
 func arrive(v: Node) -> void:
-	for n in 200:
+	for n in 900:
 		if v.run.calm:
 			break
 		v._advance()

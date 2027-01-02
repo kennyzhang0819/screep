@@ -458,15 +458,21 @@ func _drill() -> void:
 	var at := houses.keys()
 	at.sort()
 	for i: int in at:
-		var n := int(R.entry(who, houses[i].kind).get("drills", 0)) * int(houses[i].level)
-		if n > 0:
-			var some := beside(i).filter(func(k: int) -> bool: return rises(k) > 0)
-			some.sort_custom(func(a: int, b: int) -> bool:
-				var x: Dictionary = houses[a]
-				var y: Dictionary = houses[b]
-				return x.get("grown", 0) < y.get("grown", 0) if x.get("grown", 0) != y.get("grown", 0) else x.level > y.level if x.level != y.level else a < b)
-			for j: int in some.slice(0, n):
-				promote(j)
+		for j: int in drilled(i):
+			promote(j)
+
+
+## Whom the house on `plot` would promote as a round ends.
+func drilled(plot: int) -> Array:
+	var n := int(R.entry(who, houses[plot].kind).get("drills", 0)) * int(houses[plot].level)
+	if n <= 0:
+		return []
+	var some := beside(plot).filter(func(k: int) -> bool: return rises(k) > 0)
+	some.sort_custom(func(a: int, b: int) -> bool:
+		var x: Dictionary = houses[a]
+		var y: Dictionary = houses[b]
+		return x.get("grown", 0) < y.get("grown", 0) if x.get("grown", 0) != y.get("grown", 0) else x.level > y.level if x.level != y.level else a < b)
+	return some.slice(0, n)
 
 
 ## Everybody who grows gains by the round he was kept, and whom a Root Smith tends twice as much.

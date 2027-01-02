@@ -109,10 +109,16 @@ def bannered(rng, town):
     return town
 
 
+_ZOMBIE_UNITS = json.load(open(os.path.join(DATA, "..", "squad", "packs", "zombies.json"), encoding="utf-8"))["units"]
+GIANTS = [k for k, u in _ZOMBIE_UNITS.items() if u.get("passive", {}).get("stride")]
+
+
 def horde(rng, kinds, n, i, boss=False):
     """An army of a run against zombies, which says how many stand on a plot (sim/zombies.gd)."""
     some = [k for k in kinds if k in ZOMBIES] + rng.sample(kinds, 2)
     led = rng.choice([k for k in some if ZOMBIES.get(k, {}).get("boss")] or some) if boss else None
+    if boss and rng.random() < 0.5:  # only giants, who hold up him who leads and each other
+        some = [k for k in some if k in GIANTS] or some
     return {"v": VERSION, "id": "rust-%d" % i, "run": 0, "who": "zombies", "round": rng.randint(1, 10), "wins": 0, "losses": 0, "hero": False, "tier": 5,
             "houses": [{"plot": p, "kind": k, "makes": k, "level": rng.choice((1, 1, 2, 3)), "n": rng.choice((1, 2, 3, 5, 8, 20))} for p in rng.sample(range(CELLS - bool(led)), n) for k in [rng.choice(some)]]
             + ([{"plot": CELLS - 1, "kind": led, "makes": led, "level": 1, "n": 1}] if led else [])}
