@@ -15,7 +15,8 @@ const ABOUT := ["trains", "joins", "drills"] # what of an entry of a pack asks w
 var _new := {} # a group out of the shop that is in the hand over the land: {id, kind, makes, parts, at}
 var _sends := {} # the target of what was just let go
 var _held_at := Vector2.INF # where whom the hand holds would stand now, in tiles, looked up once a frame
-var _went := [] # the last place that was worked out, and for what: it is asked for several times in a frame
+var _known := {} # what was worked out in this frame, by what it is (`_kept`), and
+var _known_at := -1 # which frame that is
 var _met := 0.0 # seconds since the armies have met
 
 
@@ -41,7 +42,14 @@ func _town() -> Dictionary:
 	return out
 
 
+func rebuild(moved := {}) -> void:
+	_known.clear()
+	super(moved)
+	_known.clear()
+
+
 func restart(game_seed := 0) -> void:
+	_known.clear()
 	_new = {}
 	_met = 0.0
 	super(game_seed)
@@ -93,6 +101,21 @@ func _plot_box(i: int) -> Rect2:
 
 ## The group whose banner, or one of whose units, is at a point of the HUD; of several the one in front. The one in the hand never is.
 func plot_under(at: Vector2) -> int:
+	return _kept(["under", at, pan, zoom, _in_hand(), _hits.size()], _find_under.bind(at))
+
+
+## What is asked for several times in a frame is worked out once; a rebuild forgets it.
+func _kept(key: Array, work: Callable) -> Variant:
+	var now := Engine.get_process_frames()
+	if now != _known_at:
+		_known_at = now
+		_known.clear()
+	if not _known.has(key):
+		_known[key] = work.call()
+	return _known[key]
+
+
+func _find_under(at: Vector2) -> int:
 	if _over_ui(at):
 		return -1
 	var held := _in_hand()
@@ -158,10 +181,7 @@ func _in_hand() -> int:
 
 ## Where a group goes if the pointer is at `at`: what was taken by its edge is held by its edge, and out of the shop it is over the fingertip.
 func _goes(h: Dictionary, at: Vector2) -> Vector2:
-	var key := [Engine.get_process_frames(), at, pan, zoom, h.get("slot", -1), h.get("plot", -1)]
-	if _went.is_empty() or _went[0] != key:
-		_went = [key, _spot_for(h, at)]
-	return _went[1]
+	return _kept(["goes", at, pan, zoom, h.get("slot", -1), h.get("plot", -1)], _spot_for.bind(h, at))
 
 
 func _spot_for(h: Dictionary, at: Vector2) -> Vector2:
@@ -404,6 +424,10 @@ func _draw_hand(_over: Dictionary) -> void:
 
 ## All groups of a side: [number, kind, the middle at the top of them in board units], from the back of the land to its front.
 func _groups(theirs_: bool) -> Array:
+	return _kept(["groups", theirs_, _drawing], _gather.bind(theirs_))
+
+
+func _gather(theirs_: bool) -> Array:
 	var by := {}
 	for x: Dictionary in foes() if theirs_ else m.units:
 		var u: Dictionary = x.body if theirs_ else x
