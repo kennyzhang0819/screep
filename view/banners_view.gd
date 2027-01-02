@@ -16,6 +16,7 @@ const ABOUT := ["trains", "joins", "drills"] # what of an entry of a pack asks w
 
 var _sends := {} # the target of what was just let go
 var _known := {} # what was worked out in this frame, by what it is (`_kept`), and
+var _them_at := [0, -100, []] # the groups over there: whose they are, in which frame they were looked at, and how they stand
 var _hanging := [{}, {}] # by side: group -> which of PLACES its banner has, and
 var _hung_for := [[], []] # how the groups stood for that
 var _bonds := {} # groups that have to do with the one in the hand -> the colour of it
@@ -33,6 +34,23 @@ func _new_run() -> Rounds:
 	var out := Banners.new()
 	out.live = true
 	return out
+
+
+## For measuring: a full army before round `n`, in which `swells` counts too. `-- stage=10`, or ?stage=10 in a browser (docs/web.md).
+func stage(n: int) -> void:
+	run.wins = n - 1
+	run.round = n
+	run.tier = R.TIERS
+	run.copper = 999
+	for kind: String in ["guard", "conscript", "archer", "medic", "howitzer", "rover", "conscript", "archer", "walker"]:
+		run.shop[0] = {"kind": kind, "price": 0}
+		run.place(0)
+	if run.swells:
+		for i: int in run.houses:
+			run.houses[i].parts = Banners.MOST * Banners.PARTS
+		run._arrange()
+	run.rest()
+	restart()
 
 
 func _exit_tree() -> void:
@@ -143,7 +161,7 @@ func _find_under(at: Vector2) -> int:
 	if _over_ui(at):
 		return -1
 	var flag := flag_under(at, 0.0)
-	if flag >= 0:
+	if flag >= 0 or dragging(): # what is dragged goes among units, only banners take it
 		return flag
 	var p := board_at(at)
 	var best := -1
@@ -152,7 +170,7 @@ func _find_under(at: Vector2) -> int:
 	var least: float = Hand.reach() / zoom / TILE
 	for u: Dictionary in m.units:
 		var i := int(u.get("plot", -1))
-		if not run.houses.has(i):
+		if absf(u.pos.x - p.x) > 5.0 or absf(u.pos.y - p.y) > 6.0 or not run.houses.has(i): # nothing is drawn that far from where it stands
 			continue
 		var half := _unit_dims(u) * 0.42 / TILE
 		var off := (p - _unit_drawn(u)).abs() - half
@@ -234,6 +252,11 @@ func _spot_for(h: Dictionary, at: Vector2) -> Vector2:
 
 ## As in rounds, but with `at`, the place a group would stand at, in tiles. With a full army, somebody from the shop takes the place of whom he is held over (swap).
 func target(at := _mouse) -> Dictionary:
+	var h := taken()
+	return _kept(["target", at, pan, zoom, h.get("slot", -1), h.get("plot", -1), dragging(), menu, _feeding.size(), run.copper, run.houses.size()], _find_target.bind(at))
+
+
+func _find_target(at: Vector2) -> Dictionary:
 	var out := {"to": "", "plot": -1, "tone": "", "at": Vector2.INF}
 	var h := taken()
 	if h.is_empty() or menu:
@@ -360,7 +383,7 @@ func _draw_goal() -> void:
 	if h.is_empty() or over.at == Vector2.INF or not dragging():
 		return
 	var g: Dictionary = {"makes": run.slot(h.slot).kind} if h.has("slot") else run.houses[h.plot]
-	var one: Dictionary = _sample(g.makes, 1)[1]
+	var one := {"kind": g.makes, "air": D.stats(g.makes).get("air", false)} # all that its size and height ask for
 	var art := Sprites.pixel(g.makes)
 	if art == null:
 		return
@@ -384,15 +407,12 @@ func _draw_unknown() -> void:
 	pass
 
 
-## Nothing lies on the ground but, while somebody is dragged, the line he does not get over, and lines to all who are near or in line with whom that matters to.
+## Nothing lies on the ground but, while somebody is dragged, lines to all who are near or in line with whom that matters to.
 func _draw_plots() -> void:
 	_bonds.clear()
 	if phase != "build":
 		return
 	var held := taken()
-	if dragging():
-		var f := Banners.FIELD
-		Pix.line(self, px(Vector2(f.end.x, f.position.y)), px(f.end), Color(Ui.TEXT, 0.35))
 	for i: int in gainers():
 		_bonds[i] = Ui.UP
 	if held.has("slot") and run.swells:
@@ -455,7 +475,12 @@ func _draw_hand(_over: Dictionary) -> void:
 
 ## All groups of a side from the back of the land to its front: [number, kind, left, right and top of them as drawn, in board units, whether they are theirs, bottom].
 func _groups(theirs_: bool) -> Array:
-	return _kept(["groups", theirs_, _drawing], _gather.bind(theirs_))
+	if theirs_ and phase == "build": # nobody over there stirs, but for flyers that bob: a look now and then will do
+		var now := Engine.get_process_frames()
+		if _them_at[0] != m.rival.get_instance_id() or now - _them_at[1] >= 12 or now < _them_at[1]:
+			_them_at = [m.rival.get_instance_id(), now, _gather(true)]
+		return _them_at[2]
+	return _kept(["groups", theirs_], _gather.bind(theirs_))
 
 
 func _gather(theirs_: bool) -> Array:
@@ -560,7 +585,7 @@ func _draw_banner(g: Array, seen: float) -> void:
 		var key := "flag %s %d" % [ours, i]
 		r.position = Pix.snap(Vector2(g[2], g[4]) + Vector2(Motion.to(key + " x", off.x, Motion.GLIDE), Motion.to(key + " y", off.y, Motion.GLIDE)))
 	var lit: bool = ours and phase == "build" and (i == taken().get("plot", -1) or i == _over_plot and not dragging())
-	var aim := target() if ours and phase == "build" else {}
+	var aim := target() if ours and phase == "build" and not taken().is_empty() else {}
 	var tone: Color = Arrow.TONES[aim.tone] if aim.get("to", "") == "plot" and aim.at == Vector2.INF and aim.plot == i else _bonds.get(i, Color.TRANSPARENT) if ours else Color.TRANSPARENT
 	var col: Color = TIERS[R.tier_of(run.who, g[1])].darkened(0.3) if ours else Color("b8382e")
 	lit = lit or tone.a > 0.0

@@ -6,7 +6,7 @@ An experiment on the branch `claude/banners`, to be played beside the game, whic
 
 - **A group** is twice as many units as a house of the grid sends, in ranks and files, for the same 3 copper. Over it hangs a banner in the colour of its tier with who stands there; the enemy's are red. While one prepares, a banner that would lie on another, on other units or on the land's name hangs beside or under its group instead. They are carried along and furled once the armies have met.
 - **Dragging:** the banner or anybody of the group takes hold of it. It stays where it is, and the arrow of the shop points from it to where it would go, with the shapes of its units faintly at the tip. Let go, they walk there on their own feet, in a second or so, and can be sent elsewhere on the way. Under a finger the place is a little over the fingertip.
-- **Anywhere on our side** is allowed, also on top of others. Only the edge of our side holds; a line shows its front while one drags.
+- **Anywhere on our side** is allowed, also on top of others. Only the edge of our side holds: the arrow and the shapes stop there, however far the finger goes.
 - **Out of the shop** it is the same arrow and the same shapes. Who is bought comes in from our edge of the land. Ctrl or Shift and a click finds it a spot by what it does: walls in front, guns behind. A tap in the shop and one on the land does it too.
 - **Bodies push each other aside,** by weight: who walks through others shoves them, and they step back to their places. Groups on one spot settle into a loose crowd, in which big ones have pushed small ones out. Flyers pass over those on the ground.
 - **Where a unit stands is where it fights,** each by itself. Ready while some still walk has them start from where they are at that moment.
@@ -40,6 +40,21 @@ The other five heroes are the same.
 
 On 2 January 2027, with bosses who attack from far off, the best of three armies in each round: 53% of 64 runs without merging and 62% of 32 with groups that grow (seed 7). The bosses are the hardest: rounds 5, 10 and 15 are won 67, 71 and 79% of the times they are fought. By a player who takes the first army that comes to his mind it was some 15% before their attacks, and with the grid, by its own scripted player, 21% with the best of three (seed 5), since he knows less than those of `answers.py`.
 
+**By hero,** 16 runs each (seed 21), percent of runs won. The middle columns are trials in copies of the game and not in it:
+
+| Hero | Now | Without his rule | Tried | With that |
+|---|---|---|---|---|
+| The Architect (Plants) | 100 | 25 | 30% more damage a line, not 60 | 75 |
+| The Stoker (Beasts) | 81 | 44 | revive with 35% health, not 50 | 75 |
+| Duplicator (Plants) | 69 | 12 | 15% for twins, not 25 | 50 |
+| Brood Matron (Beasts) | 62 | 56 | | |
+| The Marshal (Humans) | 62 | 6 | | |
+| Night Agent (Humans) | 12 | 12 | steals from a tier above his shop's | 50 |
+| Copy Vine (Plants) | 12 | 31 | the last unit again for nothing | 19 |
+| Grease Monk (Humans) | 12 | 6 | 5 more copper, 2 free rerolls | 6 |
+
+With 16 runs a hero may be 25 points off. What is sure all the same: a rule that only saves copper is worth nothing here, for nine groups are bought by round 4 and copper cannot make an army larger after that. And the factions are not even: without any rule Beasts win about half, Plants a quarter, Humans hardly any.
+
 **How much the place matters:** the armies of 48 players in six rounds from 4 to 14, 288 fights, each in six orders (as the player puts them, turned round, in a corner, spread wide, all at the back, in two wings): a quarter of them hang on the order, the rest are won or lost in every one. No order is the best: each won 38 to 44%. So a place matters against this army here, not as a rule to learn.
 
 **Speed:** a fight of 84 units takes the library 0.16 ms a tick and the scripts 4 ms, of the 33 there are.
@@ -63,7 +78,7 @@ Holding alone first: it is the one that gives a player something to decide, need
 
 `sim/banners.gd` has a body for every unit one sees. After each change it works out at once where all of them come to rest (`_arrange`): everybody in the ranks of his group, then pushed out of whoever is in the same place, over and over, until nobody stands in anybody. It starts from the ranks each time and goes only by where the groups were put, so the same groups always stand alike, nothing drifts and nothing jitters. `walk` is a tick of those on their way there; the view calls it, and tools and the lab, where nobody watches, have them there at once. The pushing is its own and not that of the fight, which needs a whole clash and never has to come to rest. A town has the place of each unit as `spots`, and the fight, in scripts and in Rust, sets them down there.
 
-It costs 1 to 7 ms once as a group is let go, 16 with all nine on one spot, and 1.2 ms a tick while somebody walks (nine groups of 70 units, on the machine here).
+It costs 1 to 7 ms once as a group is let go, 16 with all nine on one spot, and 1 ms a tick while somebody walks (nine groups of 70 units, on the machine here). In the browser build, on the same machine without a graphics chip, a frame with that army before the Crawler takes 14 ms at rest, 15 dragging, 16 walking and 16 to 19 in the fight, his spiral too; with groups three times as large 15, 17, 20 and 22 to 28 (`?stage=10`, `&swells=1`; medians).
 
 ## Code
 

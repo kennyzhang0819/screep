@@ -24,6 +24,7 @@ On an iPhone, Share, Add to Home Screen gives it an icon and the whole screen.
 |---|---|
 | `?perf=12` | plays the two biggest shipped towns of round 12 for ten seconds, then says what a frame took. Any round; `&army=120` picks the towns whose armies are nearest to that, `&at=5` begins in the fifth second |
 | `?perf=shop` | the same for the shop; `&round=4` for another arena, and any setting, as `&living_maps=0` |
+| `?stage=10` | the run with banners before round 10, with a full army of nine groups, to measure it; with `&swells=1` three times as large |
 | `?fight=scripts` | the scripts play the fights, not the library |
 | `?draw=scripts` | the scripts draw the units, not the library |
 | `?sharp=3` | draws every pixel of the screen; without it at most two to a point |

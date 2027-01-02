@@ -47,7 +47,10 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_turned)
 	if Perf.asked().has("prints"):
 		Perf.prints(int(Perf.asked().prints))
-	if Perf.asked().has("perf"):
+	if Perf.asked().has("stage"):
+		play_rounds("banners", "marshal")
+		screen.stage(int(Perf.asked().stage))
+	elif Perf.asked().has("perf"):
 		_swap(Perf.new(), "perf")
 	else:
 		show_title()
