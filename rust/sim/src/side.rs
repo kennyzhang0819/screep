@@ -54,6 +54,7 @@ struct Scratch {
     cap: Vec<f32>,
     sent: Vec<u8>,
     rolls: Vec<bool>,
+    slips: Vec<bool>,
     span: Vec<i32>,
     cell: Vec<i32>,
     moved: Vec<V2>,
@@ -118,6 +119,7 @@ pub struct Side {
     pub kills: i64, // of theirs that we saw fall
     serial: i64,
     pub routed: (i64, bool), // the tick it was last looked at, and what was seen
+    pub ways: crate::paths::Ways,
     bucket: Chains,
     s: Scratch,
 }
@@ -195,6 +197,7 @@ impl Side {
             cosy: (0.0, -9),
             serial: 0,
             routed: (-1, false),
+            ways: Default::default(),
             bucket: Chains::default(),
             s: Scratch::default(),
         }
@@ -315,7 +318,6 @@ impl Side {
             relit: false,
             limb: None,
             gone: false,
-            waited: false,
             idle: 0.0,
             holding: NONE,
             hold_t: 0.0,
@@ -380,9 +382,11 @@ impl Side {
             since: 0.0,
             left: INF,
             returning: false,
-            round: None,
+            path: None,
             trail: None,
-            veer: 0.0,
+            shut: 0,
+            tries: 0,
+            slips: 0,
         }
     }
 
@@ -1114,6 +1118,7 @@ impl Side {
         s.doze.clear();
         s.sent.clear();
         s.rolls.clear();
+        s.slips.clear();
         s.left_out.clear();
         let mut gone = 0;
         for &i in &self.bugs {
@@ -1138,6 +1143,7 @@ impl Side {
             s.doze.push(true);
             s.cross.push(if b.biting { 0.0 } else { 1.0 });
             s.sent.push(0);
+            s.slips.push(false);
             s.rolls.push(false);
             s.cap.push((k.speed * DT * self.r.PUSH_SPEED) as f32);
         }
@@ -1155,6 +1161,7 @@ impl Side {
                 s.side.push(2);
                 s.cross.push(0.0);
                 s.sent.push(0);
+                s.slips.push(false);
                 s.rolls.push(false);
                 s.cap.push(0.0);
                 continue;
@@ -1178,6 +1185,7 @@ impl Side {
             } else {
                 1
             });
+            s.slips.push(u.slips > self.tick);
             s.rolls.push(self.rolling(d, i));
             s.cap.push((k.speed * DT * self.r.PUSH_SPEED) as f32);
         }
@@ -1227,7 +1235,7 @@ impl Side {
                             continue;
                         }
                         let sj = s.side[j];
-                        if sj == 4 || si != sj && (si >= 3 || sj >= 3) || si == 1 && sj == 1 && s.rolls[i] != s.rolls[j] {
+                        if sj == 4 || si != sj && (si >= 3 || sj >= 3) || si == 1 && sj == 1 && s.rolls[i] != s.rolls[j] || si > 0 && sj > 0 && (s.slips[i] || s.slips[j]) {
                             continue;
                         }
                         let len = len2.sqrt();
@@ -1393,7 +1401,9 @@ impl Side {
             }
             let u = &mut self.all[i];
             let k = &d.kinds[u.kind];
-            let grid = if roll {
+            let grid = if u.slips > self.tick {
+                &s.foes
+            } else if roll {
                 &s.ahead
             } else if u.walking {
                 &s.stop
