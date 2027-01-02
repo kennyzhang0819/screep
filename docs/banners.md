@@ -4,7 +4,7 @@ An experiment on the branch `claude/banners`, to be played beside the game, whic
 
 ## How it goes
 
-- **A group** is twice as many units as a house of the grid sends, in ranks and files, for the same 3 copper. Over it hangs a banner in the colour of its tier with who stands there; the enemy's are red. They are carried along and furled once the armies have met.
+- **A group** is twice as many units as a house of the grid sends, in ranks and files, for the same 3 copper. Over it hangs a banner in the colour of its tier with who stands there; the enemy's are red. While one prepares, a banner that would lie on another, on other units or on the land's name hangs beside or under its group instead. They are carried along and furled once the armies have met.
 - **Dragging:** the banner or anybody of the group takes all of it along; the units trot after the pointer. It is held where it was taken. A thin line shows the field while one drags. Nobody gets over the middle or off the land.
 - **Out of the shop** a group stands on the land while it is still in the hand, where it will stand. Ctrl or Shift and a click finds it a spot by what it does: walls in front, guns behind. A tap in the shop and one on the land does it too.
 - **Groups push each other apart softly.** The one in the hand gives way, never those that stand: it slides round them to the nearest spot. Only where that would be a long way round, or the field is full, do they stand partly among each other. What one sees while dragging is what one gets.
@@ -46,6 +46,15 @@ On 2 January 2027, with bosses whom nothing stops, the best of three armies in e
 ![The start of a fight](images/banners-fight.png)
 ![Later in it](images/banners-clash.png)
 ![Groups that grow, with three marks](images/banners-swells.png)
+
+## A proposal: flanking and holding
+
+Not in the game, and not tried. A place decides too little, as everybody marches straight ahead and then goes for the nearest. Two rules in their plainest form:
+
+- **Flanking:** a unit that is hit from behind or from the side by somebody on the ground takes 30% more damage. The sides are all that lies more than 90 degrees off the way it faces, so whoever fights two at once has one of them there. Flyers and shells do not count, or everything would be a flank. On screen: the hit in amber, nothing else. It pays to have a group at the rim, and a second one at the back against theirs.
+- **Holding:** a tap on a banner plants it. That group stays where it stands until an enemy comes as near as its units can see (5 tiles) or reach, or until nobody of ours is between it and the enemy; then it fights as everybody does. On screen: a planted banner has its pole in the ground. Guns keep their distance behind a wall of their own, and a reserve is one.
+
+Holding alone first: it is the one that gives a player something to decide, needs no new number, and a tap is free (it only selects). What could go wrong: both sides wait, so a group without an enemy in sight for 15 seconds marches. Both are rules of the fight, so they have to be ported to `rust/`; where a unit looks is known there already. The level has to be set anew, and the lab should then show more than a quarter of fights that hang on the order, and one order that beats another rather than none.
 
 ## Code
 

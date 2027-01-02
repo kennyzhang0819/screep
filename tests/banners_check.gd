@@ -281,6 +281,21 @@ func check_finger_drag() -> void:
 	await drag(here(v, at), here(v, goes))
 	expect(v.run.houses[0].at.distance_to(goes) < 0.5, "and moves it (%s)" % v.run.houses[0].at)
 	await settle()
+	v.run.copper = 99
+	for i in 8:
+		v.run.shop[0] = {"kind": ["spotter", "conscript", "archer", "medic"][i % 4], "price": R.PRICE}
+		v.run.place(0)
+	v.rebuild()
+	await settle()
+	var flags: Array = v.run.houses.keys().map(func(i: int) -> Rect2: return v._cloth(i))
+	expect(flags.size() == 9 and range(9).all(func(i: int) -> bool: return range(i).all(func(j: int) -> bool: return not flags[i].intersects(flags[j]))), "no banner lies on another with all nine groups there")
+	expect(flags.all(func(r: Rect2) -> bool: return not r.intersects(v.hud.title_rect())), "nor on the name of the land")
+	expect(v.run.houses.keys().all(func(i: int) -> bool: return v.plot_under(flags[i].get_center()) == i), "and each takes its own group")
+	for i: int in range(1, 9):
+		v.run.houses.erase(i)
+	v.run.shop[0] = {"kind": "guard", "price": R.PRICE}
+	v.rebuild()
+	await settle()
 	var flag: Vector2 = v._cloth(0).get_center()
 	await drag(flag, flag + here(v, Vector2(8, 16)) - here(v, goes))
 	expect(v.run.houses[0].at.distance_to(Vector2(8, 16)) < 0.6, "by its banner as well (%s)" % v.run.houses[0].at)

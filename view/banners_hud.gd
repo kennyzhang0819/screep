@@ -4,6 +4,13 @@ extends "res://view/rounds_hud.gd"
 const FLAG := ["#.....", "#####.", "######", "#####.", "#.....", "#....."]
 
 
+## Where the name of the land and its pips are.
+func title_rect() -> Rect2:
+	var x := roundf(v.screen.get_center().x + (shop_w() / 2.0 if Ui.low else 0.0))
+	var wide := maxf(Ui.text_w(v.run.act().name, Ui.HEAD), 84.0) + 12.0
+	return Rect2(x - wide / 2.0, v.screen.position.y, wide, 46.0 if Ui.low else 62.0)
+
+
 func _draw_score(x: float, off := 0.0) -> void:
 	super(x, off)
 	if v.phase != "build":

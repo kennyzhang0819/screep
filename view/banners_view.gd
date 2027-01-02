@@ -6,9 +6,10 @@ extends "res://view/rounds_view.gd"
 const Banners := preload("res://sim/banners.gd")
 const BannersHud := preload("res://view/banners_hud.gd")
 
-const CLOTH := Vector2(32, 34) # HUD units a banner is wide and high, without its tails
-const CLOTH_LOW := Vector2(30, 32)
+const CLOTH := Vector2(28, 30) # HUD units a banner is wide and high, without its tails
+const CLOTH_LOW := Vector2(26, 28)
 const OVER := 5.0 # and how far it is over the heads
+const PLACES := [Vector2(0, -1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 1), Vector2(1, 1)] # where a banner may hang, from the middle of its group: over it if nothing is in the way
 const FURL := 0.7 # seconds banners take to go once the armies have met
 const ABOUT := ["trains", "joins", "drills"] # what of an entry of a pack asks who is near
 
@@ -16,6 +17,8 @@ var _new := {} # a group out of the shop that is in the hand over the land: {id,
 var _sends := {} # the target of what was just let go
 var _held_at := Vector2.INF # where whom the hand holds would stand now, in tiles, looked up once a frame
 var _known := {} # what was worked out in this frame, by what it is (`_kept`), and
+var _hanging := [{}, {}] # by side: group -> which of PLACES its banner has, and
+var _hung_for := [[], []] # how the groups stood for that
 var _known_at := -1 # which frame that is
 var _met := 0.0 # seconds since the armies have met
 
@@ -422,7 +425,7 @@ func _draw_hand(_over: Dictionary) -> void:
 	pass
 
 
-## All groups of a side: [number, kind, the middle at the top of them in board units], from the back of the land to its front.
+## All groups of a side from the back of the land to its front: [number, kind, left, right and top of them as drawn, in board units, whether they are theirs, bottom].
 func _groups(theirs_: bool) -> Array:
 	return _kept(["groups", theirs_, _drawing], _gather.bind(theirs_))
 
@@ -434,11 +437,12 @@ func _gather(theirs_: bool) -> Array:
 		if not u.has("plot") or u.hp <= 0.0:
 			continue
 		var c := _middle(x, _bug_air(x)) if theirs_ else _unit_drawn(x) * TILE
-		var top := c.y - (_bug_dims(x) if theirs_ else _unit_dims(x)).y * 0.42
-		var g: Array = by.get_or_add(int(u.plot), [int(u.plot), u.kind, INF, -INF, INF, theirs_])
-		g[2] = minf(g[2], c.x)
-		g[3] = maxf(g[3], c.x)
-		g[4] = minf(g[4], top)
+		var half := (_bug_dims(x) if theirs_ else _unit_dims(x)) * Vector2(0.34, 0.42)
+		var g: Array = by.get_or_add(int(u.plot), [int(u.plot), u.kind, INF, -INF, INF, theirs_, -INF])
+		g[2] = minf(g[2], c.x - half.x)
+		g[3] = maxf(g[3], c.x + half.x)
+		g[4] = minf(g[4], c.y - half.y)
+		g[6] = maxf(g[6], c.y + half.y)
 	var out := by.values()
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[4] < b[4])
 	return out
@@ -458,8 +462,63 @@ func _cloth(i: int) -> Rect2:
 
 
 func _cloth_at(g: Array) -> Rect2:
+	return _hung(g, PLACES[_hangs(g[5]).get(g[0], 0)])
+
+
+## The cloth of a group if it hangs at `place`. At the upper and lower corners it still is over or under the group, flush with its side.
+func _hung(g: Array, place: Vector2) -> Rect2:
 	var size := _cloth_size() / zoom
-	return Rect2(Pix.snap(Vector2((g[2] + g[3]) / 2.0 - size.x / 2.0, g[4] - size.y - OVER / zoom)), size)
+	var gap := OVER / zoom
+	var mid := Vector2(g[2] + g[3], g[4] + g[6]) / 2.0
+	if place.y == 0.0:
+		mid.x = g[2] - gap - size.x / 2.0 if place.x < 0.0 else g[3] + gap + size.x / 2.0
+	else:
+		mid.x += place.x * maxf(size.x * 0.6, (g[3] - g[2] - size.x) / 2.0)
+		mid.y = g[4] - gap - size.y / 2.0 if place.y < 0.0 else g[6] + gap + size.y / 2.0
+	return Rect2(Pix.snap(mid - size / 2.0), size)
+
+
+## Which of PLACES every banner of a side has: each where it covers least of other banners, of what stands at the top of the screen and of other groups.
+## In a fight they stay as they were.
+func _hangs(theirs_: bool) -> Dictionary:
+	var side := int(theirs_)
+	if phase != "build":
+		return _hanging[side]
+	var all := _groups(theirs_)
+	var key := [roundi(zoom * 100), all.map(func(g: Array) -> Array: return [g[0], roundi(g[2] / 9.0), roundi(g[3] / 9.0), roundi(g[4] / 9.0), roundi(g[6] / 9.0)])]
+	if key == _hung_for[side]:
+		return _hanging[side]
+	_hung_for[side] = key
+	var bodies := all.map(func(g: Array) -> Rect2: return Rect2(g[2], g[4], g[3] - g[2], g[6] - g[4]))
+	var head := Rect2(hud.title_rect().position - pan, hud.title_rect().size)
+	head = Rect2(head.position / zoom, head.size / zoom)
+	var top: float = (screen.position.y - pan.y) / zoom
+	var hung: Array = []
+	var out := {}
+	var grip := 4.0 / zoom
+	for k in all.size():
+		var best := 0
+		var least := INF
+		for i in PLACES.size():
+			var r := _hung(all[k], PLACES[i]).grow(grip)
+			var cost := 0.04 * i + 8.0 * _covers(r, head) + (8.0 if r.position.y < top else 0.0)
+			for h: Rect2 in hung:
+				cost += 6.0 * _covers(r, h)
+			for j in bodies.size():
+				if j != k:
+					cost += _covers(r, bodies[j])
+			if cost < least:
+				least = cost
+				best = i
+		out[all[k][0]] = best
+		hung.append(_hung(all[k], PLACES[best]))
+	_hanging[side] = out
+	return out
+
+
+## How much of `r` lies on `other`, 0 to 1.
+static func _covers(r: Rect2, other: Rect2) -> float:
+	return r.intersection(other).get_area() / r.get_area()
 
 
 ## A cloth on a pole with a bar across, in the colour of the tier and with who stands under it: theirs is red.
@@ -468,6 +527,10 @@ func _draw_banner(g: Array, seen: float) -> void:
 	var i: int = g[0]
 	var p := Ui.P / zoom
 	var r := _cloth_at(g)
+	if phase == "build": # from one place to another it glides; where it can be pressed is where it goes
+		var off := r.position - Vector2(g[2], g[4])
+		var key := "flag %s %d" % [ours, i]
+		r.position = Pix.snap(Vector2(g[2], g[4]) + Vector2(Motion.to(key + " x", off.x, Motion.GLIDE), Motion.to(key + " y", off.y, Motion.GLIDE)))
 	var lit: bool = ours and phase == "build" and (i == _in_hand() or i == taken().get("plot", -1) or i == _over_plot and not dragging())
 	var col: Color = TIERS[R.tier_of(run.who, g[1])].darkened(0.3) if ours else Color("b8382e")
 	var ink := Color(Ui.TEXT if lit else Ui.INK, seen)
